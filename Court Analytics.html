@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10151f">
+<title>Court Analytics</title>
+<style>
+:root{--bg:#0b0f17;--panel:#131b28;--line:#243044;--text:#eef2f7;--muted:#8d9bb0;--accent:#ff7a1a;--ok:#2fd08a;--bad:#ff5c5c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0f17;--panel:#131b28;--line:#243044;--text:#eef2f7;--muted:#8d9bb0}}
+:root[data-theme="dark"]{--bg:#0b0f17;--panel:#131b28;--line:#243044;--text:#eef2f7;--muted:#8d9bb0}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.12em;font-size:15px}.brand span{color:var(--accent)}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--accent);font-weight:700}
+h1{font-size:clamp(26px,5vw,38px);margin:4px 0 6px;line-height:1.1}h1 span{color:var(--accent)}h2{font-size:17px;margin:0}
+.muted{color:var(--muted)}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:26px 0 18px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:#1a0d00;border:0;border-radius:10px;padding:11px 18px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card small{display:block;font-size:11px;letter-spacing:.1em;color:var(--muted)}
+.card b{display:block;font-size:28px;margin:6px 0 2px}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:160px;margin-top:14px;overflow-x:auto}
+.bar{flex:1 0 34px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted)}
+.bar i{display:block;width:100%;background:linear-gradient(var(--accent),#c04e00);border-radius:6px 6px 0 0;min-height:3px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+label{display:grid;gap:4px;font-size:12px;color:var(--muted)}label.full{grid-column:1/-1}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;font:inherit;width:100%}
+input:focus{outline:2px solid var(--accent);outline-offset:0}
+.msg{grid-column:1/-1;min-height:18px;font-size:13px;color:var(--bad)}
+.list{display:grid;gap:8px;margin-top:12px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px}
+.row strong{display:block}.row small{color:var(--muted)}
+.pct{text-align:right;font-weight:800}.pct small{display:block;font-weight:400}
+.del{background:transparent;border:0;color:var(--muted);font-size:18px;padding:4px 8px;border-radius:8px}.del:hover{color:var(--bad)}
+.note{margin-top:14px;font-size:12px;color:var(--muted)}
+footer{margin-top:28px;font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.camctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.camctl label.btn{display:inline-block;color:var(--text);font-size:15px;cursor:pointer}
+.stage canvas{width:100%;max-width:560px;border-radius:12px;background:#000;touch-action:none;display:block;margin-top:12px}
+.ev{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:4px 9px;font-size:13px}.ev.ok{border-color:var(--ok);color:var(--ok)}.ev.no{border-color:var(--bad);color:var(--bad)}
+#evs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.btn.full-m{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">COURT<span>ANALYTICS</span></div><div class="chip" id="mode">Carregando…</div></header>
+
+<section class="hero">
+<div><span class="eyebrow">PAINEL DE DESEMPENHO</span><h1>Seu jogo, <span>em números.</span></h1><p class="muted" style="margin:0">Registre cada treino e acompanhe sua evolução.</p></div>
+<button class="btn full-m" id="newBtn">+ Novo treino</button>
+</section>
+
+<section class="grid">
+<div class="card"><small>APROVEITAMENTO</small><b id="sPct">0%</b><span class="muted" id="sPctD">Sem dados</span></div>
+<div class="card"><small>ARREMESSOS CERTOS</small><b id="sMade">0</b><span class="muted" id="sMadeD">0 tentativas</span></div>
+<div class="card"><small>TREINOS</small><b id="sCount">0</b><span class="muted" id="sBest">—</span></div>
+<div class="card"><small>TEMPO TOTAL</small><b id="sTime">0h 0min</b><span class="muted">Duração acumulada</span></div>
+</section>
+
+<section class="panel" id="cam" style="margin-top:12px">
+<h2>Análise por câmera</h2>
+<p class="muted" style="margin:4px 0 0;font-size:13px">Enquadre a cesta com a bola laranja visível. Primeiro toque na bola, depois no aro, para calibrar. Os arremessos são contados automaticamente.</p>
+<div class="camctl"><button class="btn" id="camOn" type="button">Abrir câmera</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label></div>
+<div class="muted" id="camErr" style="margin-top:8px;font-size:13px"></div>
+<div id="camBox" hidden>
+<div class="stage"><canvas id="cv" width="320" height="240"></canvas></div>
+<div id="camHint" style="margin-top:8px;font-weight:600"></div>
+<label style="max-width:340px;margin-top:8px">Tamanho do aro na imagem<input id="hoopW" type="range" min="8" max="45" value="20"></label>
+<div class="camctl"><span class="chip" id="camCnt">0 acertos · 0 tentativas</span><button class="btn ghost" id="mMade" type="button">+ Acerto</button><button class="btn ghost" id="mMiss" type="button">+ Erro</button><button class="btn ghost" id="mUndo" type="button">Desfazer</button><button class="btn" id="camEnd" type="button">Encerrar e revisar</button></div>
+<div id="evs"></div>
+<p class="note">Toque em um arremesso da lista para corrigir (acerto ou erro). A detecção é por cor e posição, então confira o resultado antes de salvar.</p>
+</div></section>
+
+<section class="two">
+<div class="panel"><h2>Evolução do aproveitamento</h2><div class="muted" style="font-size:13px">Últimos treinos, do mais antigo ao mais recente</div><div class="bars" id="bars"></div></div>
+<div class="panel" id="formPanel"><h2>Registrar treino</h2>
+<form id="f" novalidate>
+<label class="full">Nome do treino<input id="title" maxlength="60" placeholder="Ex.: Arremessos de três pontos"></label>
+<label>Data<input id="date" type="date"></label>
+<label>Duração (min)<input id="dur" type="number" min="0" max="600" inputmode="numeric" placeholder="45"></label>
+<label>Acertos<input id="made" type="number" min="0" inputmode="numeric" placeholder="30"></label>
+<label>Tentativas<input id="att" type="number" min="0" inputmode="numeric" placeholder="50"></label>
+<div class="msg" id="msg" role="alert"></div>
+<button class="btn" style="grid-column:1/-1" type="submit">Salvar treino</button>
+</form></div>
+</section>
+
+<section class="panel" style="margin-top:12px"><h2>Histórico</h2><div class="list" id="list"></div></section>
+<p class="note" id="note"></p>
+<footer>COURT ANALYTICS · VERSÃO 0.2 · ETAPA DE FUNDAÇÃO</footer>
+</div>
+
+<script>
+(function(){
+var col=null,uid=null,sessions=[],LS='court-analytics-sessions';
+var $=function(i){return document.getElementById(i)};
+function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}}
+function lsWrite(){try{localStorage.setItem(LS,JSON.stringify(sessions))}catch(e){}}
+function fmtPct(n){return n.toFixed(1).replace('.',',')+'%'}
+function fmtDate(d){var x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('pt-BR')}
+function pct(s){return s.att?s.made/s.att*100:0}
+
+function render(){
+  var s=sessions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(b.created||0)-(a.created||0)});
+  var made=0,att=0,min=0,best=null;
+  s.forEach(function(x){made+=x.made;att+=x.att;min+=x.dur||0;if(!best||pct(x)>pct(best))best=x});
+  $('sPct').textContent=att?fmtPct(made/att*100):'0%';
+  $('sPctD').textContent=att?'Em todos os treinos':'Sem dados';
+  $('sMade').textContent=made;$('sMadeD').textContent=att+' tentativas';
+  $('sCount').textContent=s.length;
+  $('sBest').textContent=best?'Melhor: '+fmtPct(pct(best)):'—';
+  $('sTime').textContent=Math.floor(min/60)+'h '+(min%60)+'min';
+
+  var bars=$('bars');bars.textContent='';
+  var recent=s.slice(0,8).reverse();
+  if(!recent.length){var p=document.createElement('p');p.className='muted';p.textContent='Registre seu primeiro treino para ver o gráfico.';bars.appendChild(p)}
+  recent.forEach(function(x){
+    var b=document.createElement('div');b.className='bar';
+    var v=document.createElement('span');v.textContent=Math.round(pct(x))+'%';
+    var i=document.createElement('i');i.style.height=Math.max(pct(x),2)+'%';i.title=x.title;
+    var d=document.createElement('span');d.textContent=fmtDate(x.date).slice(0,5);
+    b.appendChild(v);b.appendChild(i);b.appendChild(d);bars.appendChild(b);
+  });
+
+  var list=$('list');list.textContent='';
+  if(!s.length){var e=document.createElement('p');e.className='muted';e.textContent='Nenhum treino cadastrado ainda.';list.appendChild(e)}
+  s.forEach(function(x){
+    var r=document.createElement('div');r.className='row';
+    var a=document.createElement('div');
+    var t=document.createElement('strong');t.textContent=x.title;
+    var m=document.createElement('small');m.textContent=fmtDate(x.date)+' · '+(x.dur!=null?x.dur+' min':'—');
+    a.appendChild(t);a.appendChild(m);
+    var c=document.createElement('div');c.className='pct';c.textContent=fmtPct(pct(x));
+    var sm=document.createElement('small');sm.textContent=x.made+'/'+x.att;c.appendChild(sm);
+    var del=document.createElement('button');del.className='del';del.type='button';del.textContent='×';del.setAttribute('aria-label','Excluir treino');
+    del.onclick=function(){remove(x)};
+    r.appendChild(a);r.appendChild(c);r.appendChild(del);list.appendChild(r);
+  });
+}
+
+async function remove(x){
+  if(!confirm('Excluir este treino?'))return;
+  try{
+    if(col)await col.doc(x.id).delete();
+    else{sessions=sessions.filter(function(y){return y.id!==x.id});lsWrite();render()}
+  }catch(e){$('msg').textContent='Não foi possível excluir. Tente de novo.'}
+}
+
+$('f').addEventListener('submit',async function(ev){
+  ev.preventDefault();
+  var title=$('title').value.trim(),date=$('date').value,
+      dur=$('dur').value===''?null:parseInt($('dur').value,10),
+      made=parseInt($('made').value,10),att=parseInt($('att').value,10),msg=$('msg');
+  msg.textContent='';
+  if(!title){msg.textContent='Dê um nome ao treino.';return}
+  if(!date){msg.textContent='Escolha a data.';return}
+  if(isNaN(made)||isNaN(att)||made<0||att<0){msg.textContent='Informe acertos e tentativas (números a partir de 0).';return}
+  if(made>att){msg.textContent='Os acertos não podem ser maiores que as tentativas.';return}
+  if(dur!==null&&(isNaN(dur)||dur<0)){msg.textContent='Duração inválida.';return}
+  var rec={title:title,date:date,dur:dur,made:made,att:att,created:Date.now()};
+  try{
+    if(col)await col.add(rec);
+    else{rec.id='l'+rec.created;sessions.push(rec);lsWrite();render()}
+    $('f').reset();$('date').value=today();
+    msg.style.color='var(--ok)';msg.textContent='Treino salvo!';
+    setTimeout(function(){msg.textContent='';msg.style.color=''},2500);
+  }catch(e){msg.style.color='';msg.textContent='Não foi possível salvar. Tente de novo.'}
+});
+
+$('newBtn').onclick=function(){$('formPanel').scrollIntoView({behavior:'smooth'});$('title').focus({preventScroll:true})};
+function today(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+$('date').value=today();
+
+function useLocal(why){
+  col=null;sessions=lsRead();
+  $('mode').textContent='Modo local';
+  $('note').textContent=why+' Seus treinos ficam salvos apenas neste navegador.';
+  render();
+}
+
+async function init(){
+  render();
+  var timer=new Promise(function(r){setTimeout(function(){r('timeout')},10000)});
+  try{
+    if(!window.claude||!claude.use){useLocal('Conta não disponível aqui.');return}
+    var pair=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),timer]);
+    if(pair==='timeout'||!pair[0]||!pair[1]){useLocal('Entre na sua conta Claude para salvar online.');return}
+    uid=await pair[1].id();
+    col=pair[0].collection('data/users/'+uid);
+    $('mode').textContent='Conta conectada';
+    $('note').textContent='Seus treinos são privados e ficam salvos na sua conta.';
+    col.onSnapshot(function(snap){
+      sessions=snap.docs.map(function(d){var v=d.data()||{};v.id=d.id;return v})
+        .filter(function(v){return typeof v.title==='string'&&typeof v.made==='number'});
+      render();
+    },function(){useLocal('Não foi possível ler os dados da conta.')});
+  }catch(e){useLocal('Não foi possível conectar à conta.')}
+}
+/* ---- Câmera ---- */
+var cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true}),vid=document.createElement('video');
+vid.muted=true;vid.playsInline=true;
+var cam={on:false,step:0,ball:null,hoop:null,ev:[],t0:0,raf:0,stream:null,ph:'idle',tA:0,lA:null,tS:0,cool:0,last:0};
+var HH=0,SS=0,VV=0;
+function hsv(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;VV=mx;SS=mx?d/mx:0;
+  if(!d){HH=0;return}
+  HH=mx===r?60*(((g-b)/d+6)%6):mx===g?60*((b-r)/d+2):60*((r-g)/d+4)}
+function camCount(){var m=0,box=$('evs');cam.ev.forEach(function(e){if(e.m)m++});
+  $('camCnt').textContent=m+' acertos · '+cam.ev.length+' tentativas';box.textContent='';
+  cam.ev.forEach(function(e,i){var b=document.createElement('button');b.type='button';b.className='ev '+(e.m?'ok':'no');
+    b.textContent=(i+1)+(e.m?' ✓':' ✗');b.title='Corrigir';b.onclick=function(){e.m=!e.m;camCount()};box.appendChild(b)})}
+function addEv(m){cam.ev.push({m:m});camCount()}
+function hint(t){$('camHint').textContent=t}
+function begin(){
+  var W=cv.width;cv.height=Math.round(W*(vid.videoHeight||240)/(vid.videoWidth||320));
+  $('camBox').hidden=false;$('camErr').textContent='';
+  cam.on=true;cam.step=1;cam.ball=null;cam.hoop=null;cam.ev=[];cam.ph='idle';cam.t0=Date.now();camCount();
+  hint('1) Toque sobre a bola na imagem.');cancelAnimationFrame(cam.raf);cam.raf=requestAnimationFrame(loop)}
+function stopCam(){cam.on=false;cancelAnimationFrame(cam.raf);
+  if(cam.stream){cam.stream.getTracks().forEach(function(t){t.stop()});cam.stream=null}vid.pause()}
+$('camOn').onclick=async function(){
+  $('camErr').textContent='';
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('sem suporte');
+    var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    cam.stream=s;vid.srcObject=s;await vid.play();begin();
+  }catch(e){$('camErr').textContent='Não consegui acessar a câmera aqui (permissão negada ou bloqueada pela página). Use Enviar vídeo: no celular ele abre a câmera para gravar. Também dá para registrar com os botões + Acerto e + Erro.';
+    $('camBox').hidden=false;cam.ev=cam.ev||[];camCount()}
+};
+$('vidIn').onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  stopCam();vid.srcObject=null;vid.src=URL.createObjectURL(f);
+  vid.onloadedmetadata=function(){vid.play().then(begin).catch(function(){$('camErr').textContent='Não foi possível reproduzir esse vídeo.'})};
+  vid.onended=function(){if(cam.on)finish()};
+  this.value='';
+};
+cv.addEventListener('pointerdown',function(e){
+  if(!cam.on||cam.step>2)return;
+  var r=cv.getBoundingClientRect(),x=Math.round((e.clientX-r.left)*cv.width/r.width),y=Math.round((e.clientY-r.top)*cv.height/r.height);
+  if(cam.step===1){
+    var d=cx.getImageData(Math.max(x-3,0),Math.max(y-3,0),7,7).data,R=0,G=0,B=0,n=d.length/4;
+    for(var i=0;i<d.length;i+=4){R+=d[i];G+=d[i+1];B+=d[i+2]}
+    hsv(R/n,G/n,B/n);cam.ball={h:HH,s:SS,v:VV};cam.step=2;hint('2) Agora toque no centro do aro (a borda da cesta).');
+  }else{cam.hoop={x:x,y:y};cam.step=3;hint('Pronto! Arremesse. Se o aro ficar pequeno ou grande, ajuste o tamanho abaixo.')}
+});
+function findBall(d){
+  var c=cam.ball,sx=0,sy=0,n=0,W=cv.width,H=cv.height,smin=Math.max(.3,c.s-.35),vmin=Math.max(.2,c.v-.4);
+  for(var y=0;y<H;y++){for(var x=0;x<W;x++){var i=(y*W+x)*4;hsv(d[i],d[i+1],d[i+2]);
+    var dh=Math.abs(HH-c.h);if(dh>180)dh=360-dh;
+    if(dh<16&&SS>smin&&VV>vmin){sx+=x;sy+=y;n++}}}
+  return n>=10&&n<4000?{x:sx/n,y:sy/n}:null}
+function done(m,t){addEv(m);cam.ph='cool';cam.cool=t+1800;hint(m?'Acerto detectado ✓':'Erro detectado ✗')}
+function track(b,t){
+  var h=cam.hoop,R=+$('hoopW').value;if(b)cam.tS=t;
+  if(cam.ph==='cool'){if(t>cam.cool)cam.ph='idle';return}
+  var dx=b?Math.abs(b.x-h.x):0,above=b&&b.y<h.y-.3*R&&b.y>h.y-6*R&&dx<3*R;
+  if(cam.ph==='idle'){if(above){cam.ph='air';cam.tA=t;cam.lA=b}return}
+  if(above){cam.tA=t;cam.lA=b;return}
+  var close=cam.lA&&Math.abs(cam.lA.x-h.x)<2.5*R&&cam.lA.y>h.y-4*R,thru=cam.lA&&Math.abs(cam.lA.x-h.x)<1.2*R;
+  if(b&&close&&b.y>h.y+.6*R&&b.y<h.y+4*R&&dx<1.2*R&&t-cam.tA<1500){done(true,t);return}
+  if(b&&(dx>3*R||b.y>h.y+4*R)){if(close)done(false,t);else cam.ph='idle';return}
+  if(!b&&t-cam.tS>800){if(close&&thru&&t-cam.tA<2500)done(true,t);else if(close)done(false,t);else cam.ph='idle';return}
+  if(t-cam.tA>2500)cam.ph='idle'}
+function draw(b){
+  if(cam.hoop){var R=+$('hoopW').value;cx.strokeStyle='#2fd08a';cx.lineWidth=2;cx.beginPath();cx.ellipse(cam.hoop.x,cam.hoop.y,R,R*.35,0,0,6.3);cx.stroke()}
+  if(b){cx.strokeStyle='#ff7a1a';cx.lineWidth=2;cx.beginPath();cx.arc(b.x,b.y,10,0,6.3);cx.stroke()}}
+function loop(ts){
+  if(!cam.on)return;cam.raf=requestAnimationFrame(loop);
+  if(ts-cam.last<50||vid.readyState<2)return;cam.last=ts;
+  cx.drawImage(vid,0,0,cv.width,cv.height);
+  if(cam.step<3){draw(null);return}
+  var b=findBall(cx.getImageData(0,0,cv.width,cv.height).data);
+  track(b,Date.now());draw(b)}
+function finish(){
+  stopCam();var m=0;cam.ev.forEach(function(e){if(e.m)m++});
+  $('made').value=m;$('att').value=cam.ev.length;
+  $('dur').value=Math.max(1,Math.round((Date.now()-cam.t0)/60000));
+  if(!$('title').value)$('title').value='Treino por câmera';
+  $('date').value=today();
+  $('msg').style.color='';$('msg').textContent='Confira os números e toque em Salvar treino.';
+  $('formPanel').scrollIntoView({behavior:'smooth'})}
+$('mMade').onclick=function(){addEv(true)};
+$('mMiss').onclick=function(){addEv(false)};
+$('mUndo').onclick=function(){cam.ev.pop();camCount()};
+$('camEnd').onclick=finish;
+init();
+})();
+</script>
+</body>
+</html>
