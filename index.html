@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
 </head>
 <body><main class="wrap">
-<header><div class="brand">COURT<span>ANALYTICS</span></div><div class="chip">MODO LOCAL · DADOS NESTE NAVEGADOR</div></header>
+<header><div class="brand">COURT<span>ANALYTICS</span></div><div class="chip">SUPABASE · SINCRONIZAÇÃO OPCIONAL</div></header>
 <section class="hero"><div><small>PAINEL DE DESEMPENHO</small><h1>Seu jogo, <span>em números.</span></h1><p class="muted">Registre cada treino e acompanhe sua evolução.</p></div><button class="btn" id="newBtn">+ Novo treino</button></section>
 <section class="grid">
 <div class="card"><small>APROVEITAMENTO</small><b id="sPct">0%</b><span class="muted" id="sPctD">Sem dados</span></div>
@@ -25,7 +25,7 @@
 <label>Acertos<input id="made" type="number" min="0" required placeholder="30"></label><label>Tentativas<input id="att" type="number" min="0" required placeholder="50"></label>
 <div class="msg" id="msg"></div><button class="btn" style="grid-column:1/-1" type="submit">Salvar treino</button></form></div></section>
 <section class="panel"><h2>Histórico</h2><div class="list" id="list"></div></section>
-<p class="muted">COURT ANALYTICS · VERSÃO 0.3 · Dados armazenados localmente no navegador.</p></main>
+<p class="muted">COURT ANALYTICS · SUPABASE + POSTGRESQL · Dados locais e sincronização autenticada.</p></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
@@ -59,5 +59,91 @@ async function detectLoop(){if(!aiRunning||inferenceBusy)return;inferenceBusy=tr
 if(chosen){const [x,y,w,h]=chosen.bbox,cx=x+w/2,cy=y+h/2;if(lastBall){const py=lastBall.y+lastBall.h/2;const inX=cx>=rim.x1-w*.15&&cx<=rim.x2+w*.15;const passedDown=py<rim.y1+(rim.y2-rim.y1)*.35&&cy>rim.y1+(rim.y2-rim.y1)*.55;const cooldown=Date.now()-lastCount>1800;if(inX&&passedDown&&cy<rim.y2+h*1.5&&cooldown){events.push(true);lastCount=Date.now();count();setStatus('Passagem descendente detectada: cesta provável adicionada. Confira o resultado no fim do treino.')}}lastBall={x,y,w,h};drawOverlay([{bbox:chosen.bbox,score:chosen.score}])}else{lastBall=null;drawOverlay()}}}catch(e){setStatus('Erro durante a análise: '+e.message);aiRunning=false;$('aiOn').textContent='Retomar contagem automática'}finally{inferenceBusy=false;if(aiRunning)setTimeout(detectLoop,120)}}
 $('vidIn').onchange=()=>{let f=$('vidIn').files[0];if(!f)return;stop();video.srcObject=null;video.src=URL.createObjectURL(f);video.hidden=false;canvas.hidden=true;video.play().catch(()=>{$('camErr').textContent='Não foi possível reproduzir o vídeo.'});setStatus('Vídeo carregado para visualização. A análise automática está habilitada apenas para câmera ao vivo nesta versão.')};
 window.addEventListener('beforeunload',stop);render();
+})();
+</script>
+<section class="panel" id="accountPanel">
+<h2>Conta e sincronização na nuvem</h2>
+<p class="muted">Entre ou crie uma conta para sincronizar treinos, arremessos e análises com o Supabase.</p>
+<div class="camctl"><label>Email<input id="caEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="caPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label></div>
+<div class="camctl"><button class="btn" id="caSignup">Criar conta</button><button class="btn ghost" id="caLogin">Entrar</button><button class="btn ghost" id="caLogout" hidden>Sair</button></div>
+<p class="muted" id="caStatus">Não conectado. Os treinos atuais continuam salvos neste navegador até entrar.</p>
+</section>
+<section class="panel" id="aiPanel">
+<h2>Agente de análise técnica</h2>
+<p class="muted">O serviço seguro de análise por IA está instalado. Ele recebe métricas de movimento e devolve pontos fortes, prioridades técnicas e exercícios. A análise biomecânica automática diretamente do vídeo ainda requer integração do estimador de pose e configuração da chave do provedor.</p>
+<label>Observações/métricas do arremesso<textarea id="caMetrics" rows="4" placeholder="Descreva o que foi observado no vídeo: alinhamento do cotovelo, equilíbrio, extensão, ponto de soltura, flexão dos joelhos..."></textarea></label>
+<div class="camctl"><button class="btn" id="caAnalyze">Analisar com IA</button></div>
+<div id="caAiResult" class="muted"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=> {
+ const URL='https://tcxarrizpixjgjlihqpj.supabase.co';
+ const KEY='sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb';
+ const sb=window.supabase.createClient(URL,KEY);
+ const $=id=>document.getElementById(id);
+ let user=null, syncing=false;
+ const localKey='court-analytics-sessions';
+ const say=t=>$('caStatus').textContent=t;
+ const uuid=()=>crypto.randomUUID();
+ async function syncLocal(){
+   if(!user||syncing)return; syncing=true;
+   try{
+     const items=JSON.parse(localStorage.getItem(localKey)||'[]');
+     for(const s of items){
+       s.supabase_id=s.supabase_id||uuid();
+       const {error}=await sb.from('training_sessions').upsert({
+         id:s.supabase_id,user_id:user.id,title:s.title||'Treino',
+         started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),
+         ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,
+         shots_attempted:s.att,shots_made:s.made,notes:s.notes||null
+       });
+       if(error)throw error;
+     }
+     localStorage.setItem(localKey,JSON.stringify(items));
+     const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);
+     if(error)throw error;
+     const remote=(data||[]).map(s=>({id:s.id,supabase_id:s.id,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}));
+     const merged=new Map(remote.map(s=>[s.supabase_id,s]));
+     items.forEach(s=>merged.set(s.supabase_id,s));
+     localStorage.setItem(localKey,JSON.stringify([...merged.values()]));
+     say('Conectado como '+user.email+'. '+data.length+' treinos encontrados na nuvem. Sincronização ativa.');
+     $('caLogout').hidden=false;
+     location.reload();
+   }catch(e){say('Falha ao sincronizar: '+e.message)}finally{syncing=false}
+ }
+ async function sessionChanged(session){
+   user=session?.user||null;
+   if(user){say('Autenticado como '+user.email+'. Sincronizando...');await syncLocal()}
+   else {say('Não conectado. Os dados permanecem neste navegador.');$('caLogout').hidden=true}
+ }
+ $('caSignup').onclick=async()=>{
+   const email=$('caEmail').value.trim(),password=$('caPassword').value;
+   if(!email||password.length<8){say('Informe email e senha com pelo menos 8 caracteres.');return}
+   const {data,error}=await sb.auth.signUp({email,password});
+   if(error){say(error.message);return}
+   if(data.session)await sessionChanged(data.session);else say('Conta criada. Verifique seu email para confirmar o cadastro e depois entre.')
+ };
+ $('caLogin').onclick=async()=>{
+   const {data,error}=await sb.auth.signInWithPassword({email:$('caEmail').value.trim(),password:$('caPassword').value});
+   if(error){say(error.message);return} await sessionChanged(data.session)
+ };
+ $('caLogout').onclick=async()=>{await sb.auth.signOut();user=null;say('Sessão encerrada.')};
+ sb.auth.getSession().then(({data})=>{if(data.session)sessionChanged(data.session)});
+ sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){user=null;say('Sessão encerrada.')}});
+ // Mirror every newly saved local workout to Postgres after the original form handler.
+ $('f').addEventListener('submit',()=>setTimeout(()=>{if(user)syncLocal()},350));
+ $('caAnalyze').onclick=async()=>{
+   const result=$('caAiResult');result.textContent='Enviando métricas para análise...';
+   const {data:{session}}=await sb.auth.getSession();
+   if(!session){result.textContent='Entre na sua conta para usar a análise.';return}
+   const metrics={athlete_observations:$('caMetrics').value.trim()};
+   if(!metrics.athlete_observations){result.textContent='Descreva as observações do movimento. A análise automática do vídeo ainda não está habilitada.';return}
+   const {data,error}=await sb.functions.invoke('analyze-shooting',{body:{metrics}});
+   if(error){result.textContent='Não foi possível analisar: '+error.message;return}
+   if(data?.error){result.textContent=data.message||data.error;return}
+   result.textContent=JSON.stringify(data.analysis,null,2);
+ };
 })();
 </script></body></html>
