@@ -63,149 +63,42 @@ $('vidIn').onchange=()=>{let f=$('vidIn').files[0];if(!f)return;stop();video.src
 window.addEventListener('beforeunload',stop);render();
 })();
 </script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');</script>
 <script>
 (()=> {
- const URL='https://tcxarrizpixjgjlihqpj.supabase.co';
- const KEY='sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb';
- const sb=window.supabase.createClient(URL,KEY);
- const $=id=>document.getElementById(id);
- let user=null, syncing=false;
- const localKey='court-analytics-sessions';
- const say=t=>$('caStatus').textContent=t;
- const uuid=()=>crypto.randomUUID();
- async function syncLocal(){
-   if(!user||syncing)return; syncing=true;
-   try{
-     const items=JSON.parse(localStorage.getItem(localKey)||'[]');
-     for(const s of items){
-       s.supabase_id=s.supabase_id||uuid();
-       const {error}=await sb.from('training_sessions').upsert({
-         id:s.supabase_id,user_id:user.id,title:s.title||'Treino',
-         started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),
-         ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,
-         shots_attempted:s.att,shots_made:s.made,notes:s.notes||null
-       });
-       if(error)throw error;
-     }
-     localStorage.setItem(localKey,JSON.stringify(items));
-     const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);
-     if(error)throw error;
-     const remote=(data||[]).map(s=>({id:s.id,supabase_id:s.id,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}));
-     const merged=new Map(remote.map(s=>[s.supabase_id,s]));
-     items.forEach(s=>merged.set(s.supabase_id,s));
-     localStorage.setItem(localKey,JSON.stringify([...merged.values()]));
-     say('Conectado como '+user.email+'. '+data.length+' treinos encontrados na nuvem. Sincronização ativa.');
-     $('caLogout').hidden=false;
-     location.reload();
-   }catch(e){say('Falha ao sincronizar: '+e.message)}finally{syncing=false}
- }
- async function sessionChanged(session){
-   user=session?.user||null;
-   if(user){say('Autenticado como '+user.email+'. Sincronizando...');await syncLocal()}
-   else {say('Não conectado. Os dados permanecem neste navegador.');$('caLogout').hidden=true}
- }
- $('caSignup').onclick=async()=>{
-   const email=$('caEmail').value.trim(),password=$('caPassword').value;
-   if(!email||password.length<8){say('Informe email e senha com pelo menos 8 caracteres.');return}
-   const {data,error}=await sb.auth.signUp({email,password});
-   if(error){say(error.message);return}
-   if(data.session)await sessionChanged(data.session);else say('Conta criada. Verifique seu email para confirmar o cadastro e depois entre.')
- };
- $('caLogin').onclick=async()=>{
-   const {data,error}=await sb.auth.signInWithPassword({email:$('caEmail').value.trim(),password:$('caPassword').value});
-   if(error){say(error.message);return} await sessionChanged(data.session)
- };
- $('caLogout').onclick=async()=>{await sb.auth.signOut();user=null;say('Sessão encerrada.')};
- sb.auth.getSession().then(({data})=>{if(data.session)sessionChanged(data.session)});
- sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){user=null;say('Sessão encerrada.')}});
- // Mirror every newly saved local workout to Postgres after the original form handler.
- $('f').addEventListener('submit',()=>setTimeout(()=>{if(user)syncLocal()},350));
- $('caAnalyze').onclick=async()=>{
-   const result=$('caAiResult');result.textContent='Enviando métricas para análise...';
-   const {data:{session}}=await sb.auth.getSession();
-   if(!session){result.textContent='Entre na sua conta para usar a análise.';return}
-   const metrics={athlete_observations:$('caMetrics').value.trim()};
-   if(!metrics.athlete_observations){result.textContent='Descreva as observações do movimento. A análise automática do vídeo ainda não está habilitada.';return}
-   const {data,error}=await sb.functions.invoke('analyze-shooting',{body:{metrics}});
-   if(error){result.textContent='Não foi possível analisar: '+error.message;return}
-   if(data?.error){result.textContent=data.message||data.error;return}
-   result.textContent=JSON.stringify(data.analysis,null,2);
- };
-})();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');</script>
-<script>
-(()=> {
- const main=document.querySelector('main.wrap');
- const header=main.querySelector('header');
- const account=document.getElementById('accountPanel');
- const ai=document.getElementById('aiPanel');
- const hero=document.getElementById('homeHero');
- const stats=document.getElementById('statsGrid');
- const camera=document.getElementById('cameraPanel');
- const evolution=document.getElementById('evolutionPanel');
- const form=document.getElementById('formPanel');
- const history=document.getElementById('historyPanel');
- const footer=main.querySelector('p.muted:last-child');
- const nav=document.createElement('nav');nav.className='appnav';nav.id='appNav';
- const screens={};
- function makeScreen(id,title,subtitle){const s=document.createElement('section');s.className='screen';s.id='screen-'+id;const h=document.createElement('div');h.className='screen-title';h.innerHTML='<div><h1>'+title+'</h1><p class="muted">'+subtitle+'</p></div>';s.append(h);screens[id]=s;main.append(s);return s}
- const home=makeScreen('home','Painel de desempenho','Visão geral da evolução e dos indicadores dos seus treinos.');
- const training=makeScreen('training','Registrar treino','Registre sessões e acompanhe seu aproveitamento.');
- const cam=makeScreen('camera','Análise por câmera','Use a câmera ao vivo para acompanhar tentativas e cestas estimadas.');
- const hist=makeScreen('history','Histórico de treinos','Consulte e gerencie suas sessões registradas.');
- const analysis=makeScreen('analysis','Análise técnica com IA','Registre observações do movimento e solicite recomendações técnicas.');
- const profile=makeScreen('profile','Conta e sincronização','Gerencie seu acesso e a sincronização dos seus dados.');
- home.append(hero,stats,evolution);
- training.append(form);
- cam.append(camera);
- hist.append(history);
- analysis.append(ai);
- profile.append(account);
+ const main=document.querySelector('main.wrap'),header=main.querySelector('header'),account=document.getElementById('accountPanel'),ai=document.getElementById('aiPanel');
+ const hero=document.getElementById('homeHero'),stats=document.getElementById('statsGrid'),camera=document.getElementById('cameraPanel'),evolution=document.getElementById('evolutionPanel'),form=document.getElementById('formPanel'),history=document.getElementById('historyPanel');
+ const nav=document.createElement('nav');nav.className='appnav';const screens={};
+ function make(id,title,sub){const s=document.createElement('section');s.className='screen';s.id='screen-'+id;const h=document.createElement('div');h.className='screen-title';h.innerHTML='<div><h1>'+title+'</h1><p class="muted">'+sub+'</p></div>';s.append(h);screens[id]=s;main.append(s);return s}
+ const home=make('home','Painel de desempenho','Visão geral da evolução e dos indicadores dos seus treinos.');
+ const training=make('training','Registrar treino','Registre sessões e acompanhe seu aproveitamento.');
+ const cam=make('camera','Análise por câmera','Acompanhe tentativas e cestas estimadas usando a câmera.');
+ const hist=make('history','Histórico de treinos','Consulte e gerencie suas sessões registradas.');
+ const analysis=make('analysis','Análise técnica com IA','Obtenha recomendações a partir de métricas e observações.');
+ const profile=make('profile','Conta e sincronização','Gerencie seu acesso e sincronização de dados.');
+ home.append(hero,stats,evolution);training.append(form);cam.append(camera);hist.append(history);analysis.append(ai);profile.append(account);
  const items=[['home','Início'],['training','Treinos'],['camera','Câmera'],['history','Histórico'],['analysis','Análise IA'],['profile','Conta']];
- items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});
- header.after(nav);
- function show(id){Object.values(screens).forEach(s=>s.classList.remove('active'));screens[id].classList.add('active');nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='training')setTimeout(()=>document.getElementById('title').focus({preventScroll:true}),100)}
- window.showCourtScreen=show;
- const localBtn=document.createElement('button');localBtn.className='btn ghost';localBtn.type='button';localBtn.textContent='Continuar sem conta';localBtn.id='localModeBtn';account.append(localBtn);
- localBtn.onclick=()=>{sessionStorage.setItem('court-local-mode','1');$('globalAccountStatus').textContent='Modo local · neste dispositivo';show('home')};
- function $(id){return document.getElementById(id)}
- // The dedicated login page is the first screen; registration and login share the secure Supabase form.
- const auth=document.createElement('section');auth.className='auth-screen';auth.id='loginScreen';
- const card=document.createElement('div');card.className='auth-card';
- card.innerHTML='<div class="auth-brand">COURT<span>ANALYTICS</span></div><h1 id="authHeading">Entre na sua conta</h1><p class="muted" id="authSubtitle">Acesse seus treinos, estatísticas e análises em qualquer dispositivo.</p>';
- const loginForm=document.createElement('div');loginForm.innerHTML='<label>Email<input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="loginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label><div class="auth-actions"><button class="btn" id="loginSubmit">Entrar</button><button class="btn ghost" id="registerSubmit">Criar conta</button></div><p class="msg" id="authMessage"></p><div class="auth-foot"><button id="forgotToggle" type="button">Esqueci minha senha</button></div>';
- card.append(loginForm);auth.append(card);document.body.insertBefore(auth,main);
- main.hidden=true;
- function enterApp(user){auth.hidden=true;main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home')}
- $('globalLogout').onclick=async()=>{await window.courtSupabase?.auth.signOut();sessionStorage.removeItem('court-local-mode');main.hidden=true;auth.hidden=false;show('profile')};
- $('loginSubmit').onclick=async()=>{const {data,error}=await window.courtSupabase.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){$('authMessage').textContent=error.message;return}sessionStorage.removeItem('court-local-mode');enterApp(data.user)};
- $('registerSubmit').onclick=async()=>{const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||password.length<8){$('authMessage').textContent='Informe email e senha com pelo menos 8 caracteres.';return}const {data,error}=await window.courtSupabase.auth.signUp({email,password});if(error){$('authMessage').textContent=error.message;return}if(data.session){sessionStorage.removeItem('court-local-mode');enterApp(data.user)}else $('authMessage').textContent='Conta criada. Confirme seu email e depois entre.'};
+ function show(id){Object.values(screens).forEach(s=>s.classList.remove('active'));screens[id].classList.add('active');nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));window.scrollTo({top:0,behavior:'smooth'})}
+ items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});header.after(nav);window.showCourtScreen=show;
+ const $=id=>document.getElementById(id),auth=document.createElement('section');auth.className='auth-screen';auth.id='loginScreen';
+ const card=document.createElement('div');card.className='auth-card';card.innerHTML='<div class="auth-brand">COURT<span>ANALYTICS</span></div><h1>Entre na sua conta</h1><p class="muted">Acesse seus treinos, estatísticas e análises em qualquer dispositivo.</p><label>Email<input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="loginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label><div class="auth-actions"><button class="btn" id="loginSubmit">Entrar</button><button class="btn ghost" id="registerSubmit">Criar conta</button></div><p class="msg" id="authMessage"></p><div class="auth-foot"><button id="forgotToggle" type="button">Esqueci minha senha</button><br><button id="localModeBtn" type="button">Continuar sem conta</button></div>';
+ auth.append(card);document.body.insertBefore(auth,main);main.hidden=true;
+ function enter(user){auth.hidden=true;main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home')}
+ $('loginSubmit').onclick=async()=>{const {data,error}=await window.courtSupabase.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){$('authMessage').textContent=error.message;return}sessionStorage.removeItem('court-local-mode');enter(data.user)};
+ $('registerSubmit').onclick=async()=>{const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||password.length<8){$('authMessage').textContent='Informe email e senha com pelo menos 8 caracteres.';return}const {data,error}=await window.courtSupabase.auth.signUp({email,password});if(error){$('authMessage').textContent=error.message;return}if(data.session){sessionStorage.removeItem('court-local-mode');enter(data.user)}else $('authMessage').textContent='Conta criada. Confirme seu email e depois entre.'};
  $('forgotToggle').onclick=async()=>{const email=$('loginEmail').value.trim();if(!email){$('authMessage').textContent='Informe seu email primeiro.';return}const {error}=await window.courtSupabase.auth.resetPasswordForEmail(email);$('authMessage').textContent=error?error.message:'Se houver uma conta para este email, enviaremos instruções de redefinição.'};
- window.courtEnterApp=enterApp;
- if(sessionStorage.getItem('court-local-mode')==='1')enterApp(null);
- else window.courtSupabase.auth.getSession().then(({data})=>{if(data.session)enterApp(data.session.user)});
- $('newBtn').onclick=()=>{show('training');};
- const oldAnalyze=document.getElementById('caAnalyze'); if(oldAnalyze) oldAnalyze.onclick=async()=>{const result=$('caAiResult');result.textContent='Enviando métricas para análise...';const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session){result.textContent='Entre na sua conta para usar a análise.';return}const metrics={athlete_observations:$('caMetrics').value.trim()};if(!metrics.athlete_observations){result.textContent='Descreva as observações do movimento. A análise automática do vídeo ainda não está habilitada.';return}const {data,error}=await window.courtSupabase.functions.invoke('analyze-shooting',{body:{metrics}});if(error){result.textContent='Não foi possível analisar: '+error.message;return}if(data?.error){result.textContent=data.message||data.error;return}result.textContent=JSON.stringify(data.analysis,null,2)};
- })();
-</script><script>
-(()=> {
- const sb=window.courtSupabase,$=id=>document.getElementById(id);
- let user=null,syncing=false;const localKey='court-analytics-sessions';
- const say=t=>{if($('caStatus'))$('caStatus').textContent=t};
- async function syncLocal(){
-  if(!user||syncing)return;syncing=true;
-  try{
-   const before=localStorage.getItem(localKey)||'[]',items=JSON.parse(before);
-   for(const s of items){s.supabase_id=s.supabase_id||crypto.randomUUID();const {error}=await sb.from('training_sessions').upsert({id:s.supabase_id,user_id:user.id,title:s.title||'Treino',started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,shots_attempted:s.att,shots_made:s.made,notes:s.notes||null});if(error)throw error}
-   const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;
-   const remote=(data||[]).map(s=>({id:s.id,supabase_id:s.id,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}));
-   const merged=new Map(remote.map(s=>[s.supabase_id,s]));items.forEach(s=>merged.set(s.supabase_id,s));const next=JSON.stringify([...merged.values()]);localStorage.setItem(localKey,next);say('Conectado como '+user.email+'. '+data.length+' treinos sincronizados.');if(before!==next)location.reload();
-  }catch(e){say('Falha ao sincronizar: '+e.message)}finally{syncing=false}
- }
- async function updateSession(session){user=session?.user||null;if(user){say('Autenticado como '+user.email+'. Sincronizando...');await syncLocal()}else say('Não conectado.')}
- sb.auth.getSession().then(({data})=>{if(data.session)updateSession(data.session)});
- sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){user=null;say('Sessão encerrada.')}});
- $('f').addEventListener('submit',()=>setTimeout(()=>{if(user)syncLocal()},350));
+ $('localModeBtn').onclick=()=>{sessionStorage.setItem('court-local-mode','1');enter(null)};
+ $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut();sessionStorage.removeItem('court-local-mode');main.hidden=true;auth.hidden=false};
+ $('newBtn').onclick=()=>show('training');
+ window.courtEnterApp=enter;
+ if(sessionStorage.getItem('court-local-mode')==='1')enter(null);else window.courtSupabase.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)});
+ const aiButton=$('caAnalyze');if(aiButton)aiButton.onclick=async()=>{const result=$('caAiResult');result.textContent='Enviando métricas para análise...';const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session){result.textContent='Entre na sua conta para usar a análise.';return}const observations=$('caMetrics').value.trim();if(!observations){result.textContent='Descreva as observações do movimento. A análise automática do vídeo ainda não está habilitada.';return}const {data,error}=await window.courtSupabase.functions.invoke('analyze-shooting',{body:{metrics:{athlete_observations:observations}}});if(error){result.textContent='Não foi possível analisar: '+error.message;return}if(data?.error){result.textContent=data.message||data.error;return}result.textContent=JSON.stringify(data.analysis,null,2)};
 })();
+</script>
+<script>
+(()=>{const sb=window.courtSupabase,$=id=>document.getElementById(id),key='court-analytics-sessions';let user=null,busy=false;
+async function sync(){if(!user||busy)return;busy=true;try{const items=JSON.parse(localStorage.getItem(key)||'[]');for(const s of items){s.supabase_id=s.supabase_id||crypto.randomUUID();const {error}=await sb.from('training_sessions').upsert({id:s.supabase_id,user_id:user.id,title:s.title||'Treino',started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,shots_attempted:s.att,shots_made:s.made});if(error)throw error}const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;const map=new Map((data||[]).map(s=>[s.id,{id:s.id,supabase_id:s.id,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}]));items.forEach(s=>{if(!map.has(s.supabase_id))map.set(s.supabase_id,s)});localStorage.setItem(key,JSON.stringify([...map.values()]));$('caStatus').textContent='Conectado como '+user.email+'. '+data.length+' treinos sincronizados.';$('globalAccountStatus').textContent='Conectado · '+user.email; }catch(e){$('caStatus').textContent='Falha ao sincronizar: '+e.message}finally{busy=false}}
+sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync()});sb.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)sync()});$('f').addEventListener('submit',()=>setTimeout(sync,400));})();
 </script></body></html>
