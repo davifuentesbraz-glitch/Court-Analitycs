@@ -64,7 +64,21 @@ window.addEventListener('beforeunload',stop);render();
 })();
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<section class="panel" id="accountPanel">
+<h2>Conta conectada</h2>
+<p class="muted">A conta é usada para sincronizar seus treinos e manter seus dados privados.</p>
+<div class="camctl"><label>Email<input id="caEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="caPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label></div>
+<div class="camctl"><button class="btn" id="caSignup">Criar conta</button><button class="btn ghost" id="caLogin">Entrar</button><button class="btn ghost" id="caLogout" hidden>Sair</button></div>
+<p class="muted" id="caStatus">Entre para sincronizar seus treinos.</p>
+</section>
+<section class="panel" id="aiPanel">
+<h2>Agente de análise técnica</h2>
+<p class="muted">Informe observações técnicas do movimento. A IA organiza pontos fortes, prioridades e exercícios. A avaliação automática da biomecânica diretamente do vídeo ainda não está habilitada.</p>
+<label>Observações do arremesso<textarea id="caMetrics" rows="5" placeholder="Ex.: cotovelo alinhado; joelhos flexionam pouco; tronco inclina para frente; ponto de soltura baixo..."></textarea></label>
+<div class="camctl"><button class="btn" id="caAnalyze">Analisar com IA</button></div>
+<pre id="caAiResult" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+</section><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');</script>
 <script>
 (()=> {
