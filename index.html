@@ -6,25 +6,27 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0f17;--panel:#131b28;--line:#243044;--text:#eef2f7;--muted:#8d9bb0;--accent:#ff7a1a;--ok:#2fd08a;--bad:#ff5c5c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1000px;margin:auto;padding:18px}header,.hero,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-weight:800;letter-spacing:.12em}.brand span,h1 span{color:var(--accent)}.chip,.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.chip{font-size:12px;color:var(--muted);border-radius:30px}.hero{padding:26px 0 18px}h1{font-size:clamp(26px,5vw,38px);margin:4px 0}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card small{display:block;font-size:11px}.card b{display:block;font-size:28px}.panel{margin-top:12px}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}.btn{background:var(--accent);color:#1a0d00;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}label{display:grid;gap:4px;color:var(--muted);font-size:12px}label.full{grid-column:1/-1}input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.msg{grid-column:1/-1;min-height:18px;color:var(--bad)}.list{display:grid;gap:8px;margin-top:12px}.row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px}.pct{text-align:right;font-weight:bold}.del{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer}.bars{display:flex;align-items:end;gap:8px;height:160px;margin-top:15px}.bar{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;font-size:11px;color:var(--muted)}.bar i{display:block;width:100%;background:linear-gradient(var(--accent),#c04e00);border-radius:6px 6px 0 0;min-height:3px}.camctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.stage{position:relative;width:min(100%,720px);margin-top:12px}.stage video{display:block;width:100%;max-width:720px;margin:0;border-radius:12px;background:#000}.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none}.msg.ok{color:var(--ok)}@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+
+.screen{display:none}.screen.active{display:block}.appnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding:10px;background:#101724;border:1px solid var(--line);border-radius:14px}.appnav button{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}.appnav button.active,.appnav button:hover{background:#202b3c;color:var(--text);border-color:#34435a}.screen-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}.screen-title h1{font-size:28px;margin:0}.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top right,#38200f 0,transparent 42%),var(--bg)}.auth-card{width:min(100%,460px);padding:28px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 80px #0006}.auth-brand{font-weight:900;letter-spacing:.12em;font-size:18px}.auth-brand span{color:var(--accent)}.auth-card h1{font-size:30px;margin:24px 0 6px}.auth-card .camctl>*{flex:1}.auth-card label{margin-top:10px}.auth-card input{margin-top:4px}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.auth-actions button{width:100%}.auth-foot{margin-top:18px;text-align:center}.auth-foot button{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit}.auth-screen .msg{margin-top:12px}.account-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.account-top .muted{font-size:12px}@media(max-width:600px){.appnav{display:grid;grid-template-columns:repeat(3,1fr)}.appnav button{padding:9px 4px;font-size:12px}.auth-card{padding:22px}.auth-actions{grid-template-columns:1fr}}
 </style><script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
 </head>
 <body><main class="wrap">
-<header><div class="brand">COURT<span>ANALYTICS</span></div><div class="chip">SUPABASE · SINCRONIZAÇÃO OPCIONAL</div></header>
-<section class="hero"><div><small>PAINEL DE DESEMPENHO</small><h1>Seu jogo, <span>em números.</span></h1><p class="muted">Registre cada treino e acompanhe sua evolução.</p></div><button class="btn" id="newBtn">+ Novo treino</button></section>
-<section class="grid">
+<header><div class="brand">COURT<span>ANALYTICS</span></div><div class="account-top"><div class="chip" id="globalAccountStatus">Modo local</div><button class="btn ghost" id="globalLogout" hidden>Sair</button></div></header>
+<section class="hero" id="homeHero"><div><small>PAINEL DE DESEMPENHO</small><h1>Seu jogo, <span>em números.</span></h1><p class="muted">Registre cada treino e acompanhe sua evolução.</p></div><button class="btn" id="newBtn">+ Novo treino</button></section>
+<section class="grid" id="statsGrid">
 <div class="card"><small>APROVEITAMENTO</small><b id="sPct">0%</b><span class="muted" id="sPctD">Sem dados</span></div>
 <div class="card"><small>ARREMESSOS CERTOS</small><b id="sMade">0</b><span class="muted" id="sMadeD">0 tentativas</span></div>
 <div class="card"><small>TREINOS</small><b id="sCount">0</b><span class="muted" id="sBest">—</span></div>
 <div class="card"><small>TEMPO TOTAL</small><b id="sTime">0h 0min</b><span class="muted">Duração acumulada</span></div></section>
-<section class="panel"><h2>Análise por câmera</h2><p class="muted">A câmera permite visualizar o treino. A contagem automática por visão computacional ainda é experimental; confirme os resultados manualmente.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="calibrate" disabled>Marcar posição do aro</button><button class="btn ghost" id="clearRim" disabled>Limpar calibração</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Usar contagem no formulário</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Abra a câmera, marque uma faixa horizontal sobre o aro e inicie a análise. O modelo identifica a bola; a região do aro é definida manualmente.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p></section>
-<section class="two"><div class="panel"><h2>Evolução do aproveitamento</h2><p class="muted">Últimos treinos, do mais antigo ao mais recente</p><div class="bars" id="bars"></div></div>
+<section class="panel" id="cameraPanel"><h2>Análise por câmera</h2><p class="muted">A câmera permite visualizar o treino. A contagem automática por visão computacional ainda é experimental; confirme os resultados manualmente.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="calibrate" disabled>Marcar posição do aro</button><button class="btn ghost" id="clearRim" disabled>Limpar calibração</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Usar contagem no formulário</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Abra a câmera, marque uma faixa horizontal sobre o aro e inicie a análise. O modelo identifica a bola; a região do aro é definida manualmente.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p></section>
+<section class="two" id="overviewTwo"><div class="panel" id="evolutionPanel"><h2>Evolução do aproveitamento</h2><p class="muted">Últimos treinos, do mais antigo ao mais recente</p><div class="bars" id="bars"></div></div>
 <div class="panel" id="formPanel"><h2>Registrar treino</h2><form id="f" novalidate>
 <label class="full">Nome do treino<input id="title" maxlength="60" placeholder="Ex.: Arremessos de três pontos"></label>
 <label>Data<input id="date" type="date" required></label><label>Duração (min)<input id="dur" type="number" min="0" max="600" placeholder="45"></label>
 <label>Acertos<input id="made" type="number" min="0" required placeholder="30"></label><label>Tentativas<input id="att" type="number" min="0" required placeholder="50"></label>
 <div class="msg" id="msg"></div><button class="btn" style="grid-column:1/-1" type="submit">Salvar treino</button></form></div></section>
-<section class="panel"><h2>Histórico</h2><div class="list" id="list"></div></section>
+<section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 <p class="muted">COURT ANALYTICS · SUPABASE + POSTGRESQL · Dados locais e sincronização autenticada.</p></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;
@@ -61,21 +63,6 @@ $('vidIn').onchange=()=>{let f=$('vidIn').files[0];if(!f)return;stop();video.src
 window.addEventListener('beforeunload',stop);render();
 })();
 </script>
-<section class="panel" id="accountPanel">
-<h2>Conta e sincronização na nuvem</h2>
-<p class="muted">Entre ou crie uma conta para sincronizar treinos, arremessos e análises com o Supabase.</p>
-<div class="camctl"><label>Email<input id="caEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="caPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label></div>
-<div class="camctl"><button class="btn" id="caSignup">Criar conta</button><button class="btn ghost" id="caLogin">Entrar</button><button class="btn ghost" id="caLogout" hidden>Sair</button></div>
-<p class="muted" id="caStatus">Não conectado. Os treinos atuais continuam salvos neste navegador até entrar.</p>
-</section>
-<section class="panel" id="aiPanel">
-<h2>Agente de análise técnica</h2>
-<p class="muted">O serviço seguro de análise por IA está instalado. Ele recebe métricas de movimento e devolve pontos fortes, prioridades técnicas e exercícios. A análise biomecânica automática diretamente do vídeo ainda requer integração do estimador de pose e configuração da chave do provedor.</p>
-<label>Observações/métricas do arremesso<textarea id="caMetrics" rows="4" placeholder="Descreva o que foi observado no vídeo: alinhamento do cotovelo, equilíbrio, extensão, ponto de soltura, flexão dos joelhos..."></textarea></label>
-<div class="camctl"><button class="btn" id="caAnalyze">Analisar com IA</button></div>
-<div id="caAiResult" class="muted"></div>
-</section>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=> {
@@ -145,5 +132,80 @@ window.addEventListener('beforeunload',stop);render();
    if(data?.error){result.textContent=data.message||data.error;return}
    result.textContent=JSON.stringify(data.analysis,null,2);
  };
+})();
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');</script>
+<script>
+(()=> {
+ const main=document.querySelector('main.wrap');
+ const header=main.querySelector('header');
+ const account=document.getElementById('accountPanel');
+ const ai=document.getElementById('aiPanel');
+ const hero=document.getElementById('homeHero');
+ const stats=document.getElementById('statsGrid');
+ const camera=document.getElementById('cameraPanel');
+ const evolution=document.getElementById('evolutionPanel');
+ const form=document.getElementById('formPanel');
+ const history=document.getElementById('historyPanel');
+ const footer=main.querySelector('p.muted:last-child');
+ const nav=document.createElement('nav');nav.className='appnav';nav.id='appNav';
+ const screens={};
+ function makeScreen(id,title,subtitle){const s=document.createElement('section');s.className='screen';s.id='screen-'+id;const h=document.createElement('div');h.className='screen-title';h.innerHTML='<div><h1>'+title+'</h1><p class="muted">'+subtitle+'</p></div>';s.append(h);screens[id]=s;main.append(s);return s}
+ const home=makeScreen('home','Painel de desempenho','Visão geral da evolução e dos indicadores dos seus treinos.');
+ const training=makeScreen('training','Registrar treino','Registre sessões e acompanhe seu aproveitamento.');
+ const cam=makeScreen('camera','Análise por câmera','Use a câmera ao vivo para acompanhar tentativas e cestas estimadas.');
+ const hist=makeScreen('history','Histórico de treinos','Consulte e gerencie suas sessões registradas.');
+ const analysis=makeScreen('analysis','Análise técnica com IA','Registre observações do movimento e solicite recomendações técnicas.');
+ const profile=makeScreen('profile','Conta e sincronização','Gerencie seu acesso e a sincronização dos seus dados.');
+ home.append(hero,stats,evolution);
+ training.append(form);
+ cam.append(camera);
+ hist.append(history);
+ analysis.append(ai);
+ profile.append(account);
+ const items=[['home','Início'],['training','Treinos'],['camera','Câmera'],['history','Histórico'],['analysis','Análise IA'],['profile','Conta']];
+ items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});
+ header.after(nav);
+ function show(id){Object.values(screens).forEach(s=>s.classList.remove('active'));screens[id].classList.add('active');nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='training')setTimeout(()=>document.getElementById('title').focus({preventScroll:true}),100)}
+ window.showCourtScreen=show;
+ const localBtn=document.createElement('button');localBtn.className='btn ghost';localBtn.type='button';localBtn.textContent='Continuar sem conta';localBtn.id='localModeBtn';account.append(localBtn);
+ localBtn.onclick=()=>{sessionStorage.setItem('court-local-mode','1');$('globalAccountStatus').textContent='Modo local · neste dispositivo';show('home')};
+ function $(id){return document.getElementById(id)}
+ // The dedicated login page is the first screen; registration and login share the secure Supabase form.
+ const auth=document.createElement('section');auth.className='auth-screen';auth.id='loginScreen';
+ const card=document.createElement('div');card.className='auth-card';
+ card.innerHTML='<div class="auth-brand">COURT<span>ANALYTICS</span></div><h1 id="authHeading">Entre na sua conta</h1><p class="muted" id="authSubtitle">Acesse seus treinos, estatísticas e análises em qualquer dispositivo.</p>';
+ const loginForm=document.createElement('div');loginForm.innerHTML='<label>Email<input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="loginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label><div class="auth-actions"><button class="btn" id="loginSubmit">Entrar</button><button class="btn ghost" id="registerSubmit">Criar conta</button></div><p class="msg" id="authMessage"></p><div class="auth-foot"><button id="forgotToggle" type="button">Esqueci minha senha</button></div>';
+ card.append(loginForm);auth.append(card);document.body.insertBefore(auth,main);
+ main.hidden=true;
+ function enterApp(user){auth.hidden=true;main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home')}
+ $('globalLogout').onclick=async()=>{await window.courtSupabase?.auth.signOut();sessionStorage.removeItem('court-local-mode');main.hidden=true;auth.hidden=false;show('profile')};
+ $('loginSubmit').onclick=async()=>{const {data,error}=await window.courtSupabase.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){$('authMessage').textContent=error.message;return}sessionStorage.removeItem('court-local-mode');enterApp(data.user)};
+ $('registerSubmit').onclick=async()=>{const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||password.length<8){$('authMessage').textContent='Informe email e senha com pelo menos 8 caracteres.';return}const {data,error}=await window.courtSupabase.auth.signUp({email,password});if(error){$('authMessage').textContent=error.message;return}if(data.session){sessionStorage.removeItem('court-local-mode');enterApp(data.user)}else $('authMessage').textContent='Conta criada. Confirme seu email e depois entre.'};
+ $('forgotToggle').onclick=async()=>{const email=$('loginEmail').value.trim();if(!email){$('authMessage').textContent='Informe seu email primeiro.';return}const {error}=await window.courtSupabase.auth.resetPasswordForEmail(email);$('authMessage').textContent=error?error.message:'Se houver uma conta para este email, enviaremos instruções de redefinição.'};
+ window.courtEnterApp=enterApp;
+ if(sessionStorage.getItem('court-local-mode')==='1')enterApp(null);
+ else window.courtSupabase.auth.getSession().then(({data})=>{if(data.session)enterApp(data.session.user)});
+ $('newBtn').onclick=()=>{show('training');};
+ const oldAnalyze=document.getElementById('caAnalyze'); if(oldAnalyze) oldAnalyze.onclick=async()=>{const result=$('caAiResult');result.textContent='Enviando métricas para análise...';const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session){result.textContent='Entre na sua conta para usar a análise.';return}const metrics={athlete_observations:$('caMetrics').value.trim()};if(!metrics.athlete_observations){result.textContent='Descreva as observações do movimento. A análise automática do vídeo ainda não está habilitada.';return}const {data,error}=await window.courtSupabase.functions.invoke('analyze-shooting',{body:{metrics}});if(error){result.textContent='Não foi possível analisar: '+error.message;return}if(data?.error){result.textContent=data.message||data.error;return}result.textContent=JSON.stringify(data.analysis,null,2)};
+ })();
+</script><script>
+(()=> {
+ const sb=window.courtSupabase,$=id=>document.getElementById(id);
+ let user=null,syncing=false;const localKey='court-analytics-sessions';
+ const say=t=>{if($('caStatus'))$('caStatus').textContent=t};
+ async function syncLocal(){
+  if(!user||syncing)return;syncing=true;
+  try{
+   const before=localStorage.getItem(localKey)||'[]',items=JSON.parse(before);
+   for(const s of items){s.supabase_id=s.supabase_id||crypto.randomUUID();const {error}=await sb.from('training_sessions').upsert({id:s.supabase_id,user_id:user.id,title:s.title||'Treino',started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,shots_attempted:s.att,shots_made:s.made,notes:s.notes||null});if(error)throw error}
+   const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;
+   const remote=(data||[]).map(s=>({id:s.id,supabase_id:s.id,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}));
+   const merged=new Map(remote.map(s=>[s.supabase_id,s]));items.forEach(s=>merged.set(s.supabase_id,s));const next=JSON.stringify([...merged.values()]);localStorage.setItem(localKey,next);say('Conectado como '+user.email+'. '+data.length+' treinos sincronizados.');if(before!==next)location.reload();
+  }catch(e){say('Falha ao sincronizar: '+e.message)}finally{syncing=false}
+ }
+ async function updateSession(session){user=session?.user||null;if(user){say('Autenticado como '+user.email+'. Sincronizando...');await syncLocal()}else say('Não conectado.')}
+ sb.auth.getSession().then(({data})=>{if(data.session)updateSession(data.session)});
+ sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){user=null;say('Sessão encerrada.')}});
+ $('f').addEventListener('submit',()=>setTimeout(()=>{if(user)syncLocal()},350));
 })();
 </script></body></html>
