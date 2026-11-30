@@ -72,11 +72,11 @@ window.addEventListener('beforeunload',stop);render();
 <button class="btn ghost" type="button" onclick="document.getElementById('globalLogout').click()">Sair da conta</button>
 </section>
 <section class="panel" id="aiPanel">
-<h2>Agente de análise técnica</h2>
-<p class="muted">Informe observações técnicas do movimento. A IA organiza pontos fortes, prioridades e exercícios. A avaliação automática da biomecânica diretamente do vídeo ainda não está habilitada.</p>
-<label>Observações do arremesso<textarea id="caMetrics" rows="5" placeholder="Ex.: cotovelo alinhado; joelhos flexionam pouco; tronco inclina para frente; ponto de soltura baixo..."></textarea></label>
-<div class="camctl"><button class="btn" id="caAnalyze">Analisar com IA</button></div>
-<pre id="caAiResult" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+<h2>Lari — sua assistente de basquete</h2>
+<p class="muted">Pergunte sobre fundamentos, arremesso, defesa, tática, estatísticas e planejamento de treinos. A Lari só responde assuntos relacionados a basquete e treinamento.</p>
+<div id="lariMessages" class="list" aria-live="polite" style="min-height:180px;max-height:420px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="chip">Olá! Eu sou a Lari. Posso ajudar com basquete, técnica e organização dos seus treinos.</div></div>
+<form id="lariForm" style="grid-template-columns:1fr;gap:8px"><label class="full">Sua pergunta<textarea id="lariInput" rows="3" maxlength="4000" placeholder="Ex.: Como melhorar a consistência do meu arremesso de três pontos?"></textarea></label><div class="camctl"><button class="btn" id="lariSend" type="submit">Enviar pergunta</button><button class="btn ghost" id="lariClear" type="button">Limpar conversa</button></div><p id="lariStatus" class="muted"></p></form>
+<p class="muted">A Lari usa IA em nuvem. É necessário estar conectado a uma conta para evitar expor uma chave de API no navegador.</p>
 </section><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');</script>
 <script>
@@ -89,24 +89,19 @@ window.addEventListener('beforeunload',stop);render();
  const training=make('training','Registrar treino','Registre sessões e acompanhe seu aproveitamento.');
  const cam=make('camera','Análise por câmera','Acompanhe tentativas e cestas estimadas usando a câmera.');
  const hist=make('history','Histórico de treinos','Consulte e gerencie suas sessões registradas.');
- const analysis=make('analysis','Análise técnica com IA','Obtenha recomendações a partir de métricas e observações.');
+ const biomech=make('biomech','Biomecânica do arremesso','Extração experimental de pontos corporais e ângulos a partir de vídeo.');\n const analysis=make('analysis','Lari — Assistente de basquete','Sua assistente para basquete, fundamentos e planejamento de treinos.');
  const profile=make('profile','Conta e sincronização','Gerencie seu acesso e sincronização de dados.');
- home.append(hero,stats,evolution);training.append(form);cam.append(camera);hist.append(history);analysis.append(ai);profile.append(account);
- const items=[['home','Início'],['training','Treinos'],['camera','Câmera'],['history','Histórico'],['analysis','Análise IA'],['profile','Conta']];
+ home.append(hero,stats,evolution);training.append(form);cam.append(camera);hist.append(history);analysis.append(ai);profile.append(account); biomech.append("<section class=\"panel\" id=\"biomechPanel\">\n<h2>Análise biomecânica por vídeo</h2>\n<p class=\"muted\">Envie um vídeo lateral ou frontal do arremesso, com o corpo inteiro visível. O sistema estima landmarks corporais e ângulos articulares; não mede força, trajetória da bola ou qualidade clínica do movimento.</p>\n<div class=\"camctl\"><label class=\"btn ghost\">Selecionar vídeo<input id=\"biomechFile\" type=\"file\" accept=\"video/*\" hidden></label><button class=\"btn\" id=\"biomechRun\" disabled>Extrair métricas</button></div>\n<video id=\"biomechVideo\" controls playsinline style=\"display:block;width:100%;max-width:720px;margin-top:12px;border-radius:12px;background:#000\" hidden></video>\n<p id=\"biomechStatus\" class=\"muted\">Aguardando vídeo. Para melhores resultados, use câmera fixa, boa iluminação e visão desobstruída.</p>\n<div class=\"grid\" id=\"biomechMetrics\"><div class=\"card\"><small>ÂNGULO DO COTOVELO</small><b id=\"bmElbow\">—</b><span class=\"muted\">Estimativa 2D</span></div><div class=\"card\"><small>ÂNGULO DO JOELHO</small><b id=\"bmKnee\">—</b><span class=\"muted\">Estimativa 2D</span></div><div class=\"card\"><small>INCLINAÇÃO DO TRONCO</small><b id=\"bmTrunk\">—</b><span class=\"muted\">Estimativa 2D</span></div><div class=\"card\"><small>CONFIANÇA VISUAL</small><b id=\"bmVisibility\">—</b><span class=\"muted\">Visibilidade média</span></div></div>\n<div class=\"panel\"><h3>Interpretação técnica</h3><p id=\"bmReport\" class=\"muted\">As métricas aparecerão após a extração. Os resultados dependem do enquadramento e da perspectiva.</p></div>\n</section>");
+ const items=[['home','Início'],['training','Treinos'],['camera','Câmera'],['history','Histórico'],['biomech','Biomecânica'],['analysis','Lari'],['profile','Conta']];
  function show(id){Object.values(screens).forEach(s=>s.classList.remove('active'));screens[id].classList.add('active');nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));window.scrollTo({top:0,behavior:'smooth'})}
  items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});header.after(nav);window.showCourtScreen=show;
- const $=id=>document.getElementById(id),auth=document.createElement('section');auth.className='auth-screen';auth.id='loginScreen';
- const card=document.createElement('div');card.className='auth-card';card.innerHTML='<div class="auth-brand">COURT<span>ANALYTICS</span></div><h1>Entre na sua conta</h1><p class="muted">Acesse seus treinos, estatísticas e análises em qualquer dispositivo.</p><label>Email<input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="loginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label><div class="auth-actions"><button class="btn" id="loginSubmit">Entrar</button><button class="btn ghost" id="registerSubmit">Criar conta</button></div><p class="msg" id="authMessage"></p><div class="auth-foot"><button id="forgotToggle" type="button">Esqueci minha senha</button><br><button id="localModeBtn" type="button">Continuar sem conta</button></div>';
- auth.append(card);document.body.insertBefore(auth,main);main.hidden=true;
- function enter(user){auth.hidden=true;main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home')}
- $('loginSubmit').onclick=async()=>{const {data,error}=await window.courtSupabase.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){$('authMessage').textContent=error.message;return}sessionStorage.removeItem('court-local-mode');enter(data.user)};
- $('registerSubmit').onclick=async()=>{const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||password.length<8){$('authMessage').textContent='Informe email e senha com pelo menos 8 caracteres.';return}const {data,error}=await window.courtSupabase.auth.signUp({email,password});if(error){$('authMessage').textContent=error.message;return}if(data.session){sessionStorage.removeItem('court-local-mode');enter(data.user)}else $('authMessage').textContent='Conta criada. Confirme seu email e depois entre.'};
- $('forgotToggle').onclick=async()=>{const email=$('loginEmail').value.trim();if(!email){$('authMessage').textContent='Informe seu email primeiro.';return}const {error}=await window.courtSupabase.auth.resetPasswordForEmail(email);$('authMessage').textContent=error?error.message:'Se houver uma conta para este email, enviaremos instruções de redefinição.'};
- $('localModeBtn').onclick=()=>{sessionStorage.setItem('court-local-mode','1');enter(null)};
- $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut();sessionStorage.removeItem('court-local-mode');main.hidden=true;auth.hidden=false};
+ main.hidden=true;
+ function enter(user){main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home')}
+ $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut();sessionStorage.removeItem('court-local-mode');window.location.href='/login.html'};
  $('newBtn').onclick=()=>show('training');
  window.courtEnterApp=enter;
- if(sessionStorage.getItem('court-local-mode')==='1')enter(null);else window.courtSupabase.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)});
+ if(sessionStorage.getItem('court-local-mode')==='1')enter(null);
+ else window.courtSupabase.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user);else window.location.replace('/login.html')});
  const aiButton=$('caAnalyze');if(aiButton)aiButton.onclick=async()=>{const result=$('caAiResult');result.textContent='Enviando métricas para análise...';const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session){result.textContent='Entre na sua conta para usar a análise.';return}const observations=$('caMetrics').value.trim();if(!observations){result.textContent='Descreva as observações do movimento. A análise automática do vídeo ainda não está habilitada.';return}const {data,error}=await window.courtSupabase.functions.invoke('analyze-shooting',{body:{metrics:{athlete_observations:observations}}});if(error){result.textContent='Não foi possível analisar: '+error.message;return}if(data?.error){result.textContent=data.message||data.error;return}result.textContent=JSON.stringify(data.analysis,null,2)};
 })();
 </script>
@@ -114,4 +109,45 @@ window.addEventListener('beforeunload',stop);render();
 (()=>{const sb=window.courtSupabase,$=id=>document.getElementById(id),key='court-analytics-sessions';let user=null,busy=false;
 async function sync(){if(!user||busy)return;busy=true;try{const items=JSON.parse(localStorage.getItem(key)||'[]');for(const s of items){s.supabase_id=s.supabase_id||crypto.randomUUID();const {error}=await sb.from('training_sessions').upsert({id:s.supabase_id,user_id:user.id,title:s.title||'Treino',started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,shots_attempted:s.att,shots_made:s.made});if(error)throw error}const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;const map=new Map((data||[]).map(s=>[s.id,{id:s.id,supabase_id:s.id,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}]));items.forEach(s=>{if(!map.has(s.supabase_id))map.set(s.supabase_id,s)});localStorage.setItem(key,JSON.stringify([...map.values()]));$('caStatus').textContent='Conectado como '+user.email+'. '+data.length+' treinos sincronizados.';$('globalAccountStatus').textContent='Conectado · '+user.email; }catch(e){$('caStatus').textContent='Falha ao sincronizar: '+e.message}finally{busy=false}}
 sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync()});sb.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)sync()});$('f').addEventListener('submit',()=>setTimeout(sync,400));})();
-</script></body></html>
+</script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id),sb=window.courtSupabase;
+ // Lari chat: authenticated server-side model call; API key never reaches the browser.
+ const form=$('lariForm'),input=$('lariInput'),messages=$('lariMessages'),status=$('lariStatus'),send=$('lariSend');
+ let chat=[];
+ function bubble(role,text){const el=document.createElement('div');el.className='panel';el.style.margin='6px 0';const who=document.createElement('strong');who.textContent=role==='assistant'?'Lari':'Você';const p=document.createElement('p');p.style.margin='6px 0 0';p.textContent=text;el.append(who,p);messages.append(el);messages.scrollTop=messages.scrollHeight}
+ $('lariClear').onclick=()=>{chat=[];messages.replaceChildren();const intro=document.createElement('div');intro.className='chip';intro.textContent='Conversa limpa. Sou a Lari; vamos falar de basquete e treino.';messages.append(intro);status.textContent=''};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text)return;if(sessionStorage.getItem('court-local-mode')==='1'){status.textContent='A Lari com IA exige uma conta conectada. Saia do modo local e entre para habilitar a assistente.';return}
+ const {data:{session}}=await sb.auth.getSession();if(!session){status.textContent='Entre na sua conta para conversar com a Lari.';return}
+ chat.push({role:'user',content:text});bubble('user',text);input.value='';send.disabled=true;status.textContent='Lari está pensando...';
+ try{const {data,error}=await sb.functions.invoke('lari-chat',{body:{messages:chat}});if(error)throw error;if(data?.error)throw new Error(data.message||data.error);const answer=data.answer||'Não consegui gerar uma resposta.';chat.push({role:'assistant',content:answer});bubble('assistant',answer);status.textContent='Resposta gerada.'}
+ catch(err){status.textContent='Falha ao consultar a Lari: '+(err.message||'erro desconhecido')+'. Verifique se OPENAI_API_KEY está configurada no Supabase.'}
+ finally{send.disabled=false}
+ };
+ // Biomechanics: MediaPipe Pose landmarks from sampled frames in an uploaded video.
+ let videoFileUrl=null,poseInstance=null,latest=null;
+ $('biomechFile').onchange=()=>{const file=$('biomechFile').files?.[0];if(!file)return;if(videoFileUrl)URL.revokeObjectURL(videoFileUrl);videoFileUrl=URL.createObjectURL(file);const v=$('biomechVideo');v.src=videoFileUrl;v.hidden=false;$('biomechRun').disabled=false;$('biomechStatus').textContent='Vídeo carregado: '+file.name};
+ const angle=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const dot=v1[0]*v2[0]+v1[1]*v2[1],m1=Math.hypot(...v1),m2=Math.hypot(...v2);return Math.acos(Math.max(-1,Math.min(1,dot/(m1*m2))))*180/Math.PI};
+ function loadPose(){return new Promise((resolve,reject)=>{if(window.Pose){resolve();return}const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js';s.onload=resolve;s.onerror=()=>reject(new Error('Não foi possível carregar MediaPipe Pose.'));document.head.append(s)})}
+ $('biomechRun').onclick=async()=>{
+ const v=$('biomechVideo');if(!v.src)return;
+ $('biomechRun').disabled=true;$('biomechStatus').textContent='Carregando modelo de pose e analisando quadros...';
+ try{
+ await loadPose();
+ if(!poseInstance){poseInstance=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});poseInstance.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5})}
+ const samples=[],duration=Math.min(v.duration||0,45),step=Math.max(.5,duration/18);
+ const processFrame=()=>new Promise(async(resolve,reject)=>{let done=false;const timeout=setTimeout(()=>{if(!done){done=true;reject(new Error('Tempo excedido ao processar quadro.'))}},8000);poseInstance.onResults(res=>{if(done)return;done=true;clearTimeout(timeout);resolve(res.poseLandmarks||null)});try{await poseInstance.send({image:v})}catch(e){done=true;clearTimeout(timeout);reject(e)}});
+ for(let t=0;t<=duration;t+=step){await new Promise((resolve,reject)=>{const handler=()=>{v.removeEventListener('seeked',handler);resolve()};v.addEventListener('seeked',handler,{once:true});v.currentTime=Math.min(t,duration);setTimeout(()=>{v.removeEventListener('seeked',handler);resolve()},1500)});const lm=await processFrame();if(lm)samples.push(lm)}
+ if(!samples.length)throw new Error('Nenhum corpo foi detectado. Ajuste enquadramento e iluminação.');
+ const avg=[];for(const lm of samples){const L={s:lm[11],e:lm[13],w:lm[15],h:lm[23],k:lm[25],a:lm[27]};const R={s:lm[12],e:lm[14],w:lm[16],h:lm[24],k:lm[26],a:lm[28]};const vis=[11,12,13,14,23,24,25,26,27,28].map(i=>lm[i].visibility||0);const side=(p)=>({elbow:angle(p.s,p.e,p.w),knee:angle(p.h,p.k,p.a),trunk:Math.abs(Math.atan2(p.s.x-p.h.x,p.h.y-p.s.y)*180/Math.PI)});const l=side(L),r=side(R);avg.push({elbow:(l.elbow+r.elbow)/2,knee:(l.knee+r.knee)/2,trunk:(l.trunk+r.trunk)/2,visibility:vis.reduce((a,b)=>a+b,0)/vis.length})}
+ const mean=k=>avg.reduce((a,x)=>a+x[k],0)/avg.length;latest={elbow:mean('elbow'),knee:mean('knee'),trunk:mean('trunk'),visibility:mean('visibility'),frames:avg.length};
+ $('bmElbow').textContent=Math.round(latest.elbow)+'°';$('bmKnee').textContent=Math.round(latest.knee)+'°';$('bmTrunk').textContent=Math.round(latest.trunk)+'°';$('bmVisibility').textContent=Math.round(latest.visibility*100)+'%';
+ $('bmReport').textContent='Foram analisados '+latest.frames+' quadros. Ângulos médios 2D estimados: cotovelo '+Math.round(latest.elbow)+'°, joelho '+Math.round(latest.knee)+'° e inclinação do tronco '+Math.round(latest.trunk)+'°. Esses valores agregam diferentes fases do movimento e não representam necessariamente o instante de soltura. Grave de lado, com corpo inteiro visível, para melhorar a consistência. Use Lari para discutir os números, mas não trate esta estimativa como avaliação clínica.';
+ $('biomechStatus').textContent='Extração concluída. Revise as limitações antes de interpretar.';
+ }catch(err){$('biomechStatus').textContent='Não foi possível analisar: '+err.message}
+ finally{$('biomechRun').disabled=false}
+ };
+})();
+</script>
+</body></html>
