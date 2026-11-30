@@ -66,11 +66,10 @@ window.addEventListener('beforeunload',stop);render();
 
 
 <section class="panel" id="accountPanel">
-<h2>Conta conectada</h2>
-<p class="muted">A conta é usada para sincronizar seus treinos e manter seus dados privados.</p>
-<div class="camctl"><label>Email<input id="caEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<input id="caPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></label></div>
-<div class="camctl"><button class="btn" id="caSignup">Criar conta</button><button class="btn ghost" id="caLogin">Entrar</button><button class="btn ghost" id="caLogout" hidden>Sair</button></div>
-<p class="muted" id="caStatus">Entre para sincronizar seus treinos.</p>
+<h2>Conta e sincronização</h2>
+<p class="muted">O acesso à conta é feito pela tela inicial. Seus treinos são sincronizados com o Supabase quando você entra.</p>
+<p class="muted" id="caStatus">Entre na sua conta para sincronizar seus dados.</p>
+<button class="btn ghost" type="button" onclick="document.getElementById('globalLogout').click()">Sair da conta</button>
 </section>
 <section class="panel" id="aiPanel">
 <h2>Agente de análise técnica</h2>
