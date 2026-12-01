@@ -40,6 +40,34 @@ input,textarea,select{background:#fff;color:var(--text);border:1px solid #dce5f0
 @media(max-width:850px){.dashboard-layout,.shot-wrap{grid-template-columns:1fr}.integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.wrap{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-grid,.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.appnav{display:grid;grid-template-columns:repeat(3,1fr)}.appnav button{font-size:12px;padding:8px 4px}}
 
+
+/* COURT ANALYTICS — identidade preto e bronze; mantém a arquitetura de telas existente */
+:root{color-scheme:dark;--bg:#0b0a09;--panel:#171411;--line:#3b3025;--text:#f3eee7;--muted:#b1a391;--accent:#b8874b;--ok:#71b58b;--bad:#d97970}
+body{background:radial-gradient(ellipse at 50% -18%,#382719 0,transparent 48%),var(--bg);color:var(--text)}
+.wrap{width:min(100%,1600px);max-width:1600px;padding:24px clamp(16px,2.4vw,38px);margin:0 auto}
+header{padding:10px 0 20px;border-bottom:1px solid var(--line)}
+.brand,.brand span{color:#f3eee7}.brand span,h1 span,.auth-brand span{color:var(--accent)}
+.hero{padding:28px 0 24px}.hero h1,.screen-title h1{color:var(--text)}
+.chip,.card,.panel{background:linear-gradient(145deg,#1b1712,#14110e);border:1px solid var(--line);box-shadow:0 10px 28px #0003;border-radius:14px}
+.panel{padding:clamp(18px,2vw,28px);margin-top:18px}
+.card{padding:20px}.card small,.section-kicker{color:#c0a17c}.card b,.metric b{color:#e6c59a}
+.btn{background:linear-gradient(135deg,#c69a63,#9b6c37);color:#140e08;border:1px solid #d1aa78;border-radius:9px;font-weight:750;box-shadow:0 3px 10px #0003}
+.btn:hover{filter:brightness(1.08)}.ghost{background:#211a13;color:#e8d7c2;border:1px solid #59432c;box-shadow:none}
+input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #51402e;border-radius:9px}
+.appnav{background:#15120f;border:1px solid var(--line);box-shadow:0 8px 24px #0003;border-radius:12px;padding:8px;gap:6px}
+.appnav button{color:#b9aa98;border-radius:8px}.appnav button.active,.appnav button:hover{background:#352719;color:#f3d7b1;border-color:#765631}
+#globalAccountStatus{background:#241b12;color:#e3c49e;border:1px solid #62492d}
+.row{background:#17130f;border-color:#3b3025}.zone-row,.metric{background:#211a13;color:#d2c1ad}
+.integration{background:#1b1712;border-color:#3b3025}.integration strong{color:#e7c79f}.integration small{color:#b1a391}
+#shotCourt{max-width:none;width:100%;height:auto;aspect-ratio:600/500;background:#17130f;border:1px solid #6b5237;border-radius:12px;touch-action:manipulation}
+.shot-wrap{grid-template-columns:minmax(0,1.45fr) minmax(240px,.65fr);gap:22px}
+.stage{width:100%;max-width:none;background:#090807;border:1px solid #59432c;border-radius:12px;overflow:hidden}
+.stage video{width:100%;max-width:none;max-height:68vh;object-fit:contain}.stage canvas{max-width:100%}
+#cameraPanel .camctl{gap:10px}.camctl .btn{min-height:42px}
+.screen{min-height:calc(100vh - 180px)}.screen-title{margin:20px 0 22px}
+#statsGrid{margin-bottom:18px}.dashboard-layout{gap:18px}
+@media(min-width:1100px){.two{grid-template-columns:minmax(0,1.1fr) minmax(420px,.9fr)}.bars{height:220px}}
+@media(max-width:850px){.shot-wrap{grid-template-columns:1fr}.wrap{padding:14px}}
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -60,7 +88,7 @@ input,textarea,select{background:#fff;color:var(--text);border:1px solid #dce5f0
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 <p class="muted">COURT ANALYTICS · SUPABASE + POSTGRESQL · Dados locais e sincronização autenticada.</p></main>
 <script>
-(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;
+(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -87,7 +115,7 @@ async function stop(){aiRunning=false;if(stream){stream.getTracks().forEach(t=>t
 $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível. Use HTTPS.');await stop();video.srcObject=null;video.removeAttribute('src');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.hidden=false;canvas.hidden=false;await video.play();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;$('camErr').textContent='Câmera ativa.';setStatus('Câmera pronta. Clique em “Marcar posição do aro” e arraste um retângulo fino sobre o aro.');drawOverlay()}catch(e){$('camErr').textContent='Não foi possível abrir a câmera: '+e.message+' Verifique a permissão do navegador.'}};
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrating=true;setStatus('Arraste sobre a largura do aro. Inclua uma pequena faixa acima e abaixo do aro.');drawOverlay()};
 $('clearRim').onclick=()=>{rim=null;lastBall=null;setStatus('Calibração removida. Marque novamente a posição do aro.');drawOverlay()};
-$('aiOn').onclick=async()=>{if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}if(!rim){setStatus('Primeiro marque a posição do aro.');return}try{if(!detector){setStatus('Carregando YOLOv10n no navegador. A primeira carga baixa os pesos do modelo e pode levar alguns segundos...');const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;try{detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu'});detectorDevice='WebGPU'}catch(webgpuError){detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'wasm'});detectorDevice='WASM'}}aiRunning=true;$('aiOn').textContent='Pausar contagem automática';trackPoints=[];trackLastSeen=0;shotCandidate=null;unknownEvents=0;setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');$('intYolo').textContent='YOLOv10n carregado no navegador';$('intYolo').className='status-good';detectLoop()}catch(e){$('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';setStatus('Falha ao carregar o modelo: '+e.message+' Confira a conexão com a internet e recarregue a página.')}};
+$('aiOn').onclick=async()=>{if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}if(!rim){setStatus('Primeiro marque a posição do aro.');return}try{if(!detector){setStatus('Carregando YOLOv10n no navegador. A primeira carga baixa os pesos do modelo e pode levar alguns segundos...');const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;try{detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu'});detectorDevice='WebGPU'}catch(webgpuError){detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'wasm'});detectorDevice='WASM'}}aiRunning=true;$('aiOn').textContent='Pausar contagem automática';trackPoints=[];trackLastSeen=0;shotCandidate=null;ballHistory=[];unknownEvents=0;setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');$('intYolo').textContent='YOLOv10n carregado no navegador';$('intYolo').className='status-good';detectLoop()}catch(e){$('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';setStatus('Falha ao carregar o modelo: '+e.message+' Confira a conexão com a internet e recarregue a página.')}};
 let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null;
 async function detectLoop(){
  if(!aiRunning||inferenceBusy)return;
@@ -98,7 +126,7 @@ async function detectLoop(){
    infer.width=Math.max(1,Math.round(video.videoWidth*scale));infer.height=Math.max(1,Math.round(video.videoHeight*scale));
    infer.getContext('2d',{willReadFrequently:true}).drawImage(video,0,0,infer.width,infer.height);
    const predictions=await detector(infer,{threshold:.22});
-   const balls=predictions.filter(p=>String(p.label||'').toLowerCase()==='sports ball'&&p.score>=.22)
+   const balls=predictions.filter(p=>String(p.label||'').toLowerCase()==='sports ball'&&p.score>=.32)
     .map(p=>({bbox:[p.box.xmin/scale,p.box.ymin/scale,(p.box.xmax-p.box.xmin)/scale,(p.box.ymax-p.box.ymin)/scale],score:p.score}));
    let chosen=null;
    if(balls.length){
@@ -118,15 +146,15 @@ async function detectLoop(){
      const upward=dy< -Math.max(2,h*.12);
      const descending=dy>Math.max(2,h*.12);
      // A shot candidate is created only when the tracked ball is rising toward the calibrated hoop.
-     if(upward&&nearX&&approaching&&cy>rim.y1-(rim.y2-rim.y1)*7&&cy<rim.y1+(rim.y2-rim.y1)*2&&now-lastClassifiedAt>1100){
+     ballHistory.push({x:cx,y:cy,t:now});if(ballHistory.length>5)ballHistory.shift();const stableRise=ballHistory.length>=3&&(ballHistory[0].y-ballHistory[ballHistory.length-1].y)>Math.max(5,h*.16);if(upward&&stableRise&&nearX&&approaching&&cy>rim.y1-(rim.y2-rim.y1)*7&&cy<rim.y1+(rim.y2-rim.y1)*2&&now-lastClassifiedAt>1300){
       shotCandidate={started:now,peakY:cy,lastX:cx,lastY:cy,seen:now};
      }
      if(shotCandidate){
       shotCandidate.peakY=Math.min(shotCandidate.peakY,cy);shotCandidate.lastX=cx;shotCandidate.lastY=cy;shotCandidate.seen=now;
       const crossedDown=prevY<=rim.y2&&cy>rim.y2&&descending;
       if(crossedDown&&now-shotCandidate.started>100&&now-shotCandidate.started<5000){
-       const inside=cx>=innerLeft&&cx<=innerRight;
-       const inMissWindow=cx>=rim.x1-(rim.x2-rim.x1)*1.4&&cx<=rim.x2+(rim.x2-rim.x1)*1.4;
+       const crossX=prevX+(cx-prevX)*((rim.y2-prevY)/(cy-prevY));const inside=crossX>=innerLeft&&crossX<=innerRight;
+       const inMissWindow=crossX>=rim.x1-(rim.x2-rim.x1)*1.1&&crossX<=rim.x2+(rim.x2-rim.x1)*1.1;
        if(inside){
         events.push(true);lastCount=now;lastClassifiedAt=now;count();
         setStatus('ACERTO PROVÁVEL: bola cruzou a abertura do aro em trajetória descendente. Revise a contagem.');
@@ -144,7 +172,7 @@ async function detectLoop(){
     drawOverlay([{bbox:chosen.bbox,score:chosen.score}]);
    }else{
     if(shotCandidate&&Date.now()-shotCandidate.seen>850){unknownEvents++;shotCandidate=null;setStatus('Bola perdida antes da classificação. Tentativa marcada como inconclusiva, não como erro.')}
-    if(Date.now()-trackLastSeen>700){lastBall=null;trackPoints=[];trackId++}drawOverlay();
+    if(Date.now()-trackLastSeen>700){lastBall=null;trackPoints=[];ballHistory=[];trackId++}drawOverlay();
    }
    fpsFrames++;const now=Date.now();if(!lastFpsAt)lastFpsAt=now;
    if(now-lastFpsAt>=1000){inferenceFps=fpsFrames*1000/(now-lastFpsAt);fpsFrames=0;lastFpsAt=now}
@@ -258,10 +286,16 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
  // Shot chart coordinates use a half-court coordinate system; attempts are persisted locally.
  const shotKey='court-analytics-shot-events';let shots=[];try{shots=JSON.parse(localStorage.getItem(shotKey)||'[]')}catch(_){}
  let shotMadeMode=true;const court=$('shotCourt'),cx=court.getContext('2d');
- function drawCourt(){if(!court)return;const w=court.width,h=court.height;cx.clearRect(0,0,w,h);cx.fillStyle='#f8fbff';cx.fillRect(0,0,w,h);cx.strokeStyle='#a9bfd8';cx.lineWidth=3;cx.strokeRect(22,22,w-44,h-44);cx.beginPath();cx.moveTo(22,h-90);cx.lineTo(w-22,h-90);cx.stroke();cx.beginPath();cx.arc(w/2,h-90,58,Math.PI,0);cx.stroke();cx.beginPath();cx.arc(w/2,h-90,9,0,Math.PI*2);cx.stroke();cx.beginPath();cx.moveTo(90,22);cx.lineTo(90,h-90);cx.quadraticCurveTo(90,h-25,w/2,h-25);cx.quadraticCurveTo(w-90,h-25,w-90,h-90);cx.lineTo(w-90,22);cx.stroke();cx.beginPath();cx.arc(w/2,h-90,235,Math.PI,0);cx.stroke();cx.beginPath();cx.arc(w/2,h-90,155,Math.PI,0);cx.stroke();
- shots.forEach(s=>{cx.beginPath();cx.arc(s.x*w,s.y*h,9,0,Math.PI*2);cx.fillStyle=s.made?'#35ad79':'#d95a63';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()})}
- function refreshShots(){let made=shots.filter(s=>s.made).length,three=shots.filter(s=>s.distance==='3').length,threeMade=shots.filter(s=>s.distance==='3'&&s.made).length;$('shotAtt').textContent=shots.length;$('shotMade').textContent=made;$('shotPct').textContent=shots.length?Math.round(made/shots.length*100)+'%':'0%';$('shot3Pct').textContent=three?Math.round(threeMade/three*100)+'%':'—';let zones={Pintura:[],MeiaDistância:[],TrêsPontos:[]};shots.forEach(s=>zones[s.zone].push(s));$('shotZones').replaceChildren();Object.entries(zones).forEach(([name,a])=>{let d=document.createElement('div');d.className='zone-row';d.textContent=name+' · '+(a.length?Math.round(a.filter(x=>x.made).length/a.length*100):0)+'% ('+a.length+')';$('shotZones').append(d)});localStorage.setItem(shotKey,JSON.stringify(shots));drawCourt()}
- function zoneFor(x,y){let d=Math.hypot(x-.5,y-.82);return d<.19?'Pintura':d<.38?'MeiaDistância':'TrêsPontos'}
+ function drawCourt(){if(!court)return;const w=court.width,h=court.height,s=Math.min((w-48)/15,(h-48)/14),left=(w-15*s)/2,right=left+15*s,top=24,base=top+14*s,bx=w/2,by=base-1.575*s;cx.clearRect(0,0,w,h);cx.fillStyle='#17130f';cx.fillRect(0,0,w,h);cx.strokeStyle='#c39a69';cx.lineWidth=2.4;cx.lineJoin='round';cx.strokeRect(left,top,15*s,14*s);
+ // Half-court FIBA proportions: 15 m wide x 14 m from baseline to midcourt.
+ const laneW=4.9*s,laneD=5.8*s,ftY=base-laneD;cx.strokeRect(bx-laneW/2,ftY,laneW,laneD);cx.beginPath();cx.arc(bx,ftY,1.8*s,0,Math.PI*2);cx.stroke();
+ // Restricted area, basket, backboard and three-point line.
+ cx.beginPath();cx.arc(bx,by,1.25*s,Math.PI,0);cx.stroke();cx.beginPath();cx.moveTo(bx-0.9*s,by+0.55*s);cx.lineTo(bx+0.9*s,by+0.55*s);cx.stroke();cx.beginPath();cx.arc(bx,by,.225*s,0,Math.PI*2);cx.stroke();
+ const threeR=6.75*s,cornerX=6.6*s,cornerY=by-Math.sqrt(Math.max(0,threeR*threeR-cornerX*cornerX));cx.beginPath();cx.arc(bx,by,threeR,Math.PI,0);cx.stroke();cx.beginPath();cx.moveTo(bx-cornerX,base);cx.lineTo(bx-cornerX,cornerY);cx.moveTo(bx+cornerX,base);cx.lineTo(bx+cornerX,cornerY);cx.stroke();
+ cx.strokeStyle='#806447';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(left,top);cx.lineTo(right,top);cx.stroke();
+ shots.forEach(q=>{const px=q.x*w,py=q.y*h;cx.beginPath();cx.arc(px,py,8,0,Math.PI*2);cx.fillStyle=q.made?'#78b58a':'#d97970';cx.fill();cx.strokeStyle='#f6eadb';cx.lineWidth=1.8;cx.stroke();if(!q.made){cx.strokeStyle='#23150f';cx.lineWidth=2;cx.beginPath();cx.moveTo(px-3,py-3);cx.lineTo(px+3,py+3);cx.moveTo(px+3,py-3);cx.lineTo(px-3,py+3);cx.stroke()}})
+ } function refreshShots(){let made=shots.filter(s=>s.made).length,three=shots.filter(s=>s.distance==='3').length,threeMade=shots.filter(s=>s.distance==='3'&&s.made).length;$('shotAtt').textContent=shots.length;$('shotMade').textContent=made;$('shotPct').textContent=shots.length?Math.round(made/shots.length*100)+'%':'0%';$('shot3Pct').textContent=three?Math.round(threeMade/three*100)+'%':'—';let zones={Pintura:[],MeiaDistância:[],TrêsPontos:[]};shots.forEach(s=>zones[s.zone].push(s));$('shotZones').replaceChildren();Object.entries(zones).forEach(([name,a])=>{let d=document.createElement('div');d.className='zone-row';d.textContent=name+' · '+(a.length?Math.round(a.filter(x=>x.made).length/a.length*100):0)+'% ('+a.length+')';$('shotZones').append(d)});localStorage.setItem(shotKey,JSON.stringify(shots));drawCourt()}
+ function zoneFor(x,y){const w=court.width,h=court.height,s=Math.min((w-48)/15,(h-48)/14),bx=w/2,base=24+14*s,by=base-1.575*s,dx=Math.abs((x*w-bx)/s),dy=(y*h-by)/s,dist=Math.hypot(dx,dy);if(dx<=2.45&&y*h>=base-5.8*s)return 'Pintura';if(dist>=6.75)return 'TrêsPontos';return 'MeiaDistância'}
  court?.addEventListener('click',e=>{const r=court.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(y>.94||y<.02)return;shots.push({x,y,made:shotMadeMode,zone:zoneFor(x,y),distance:zoneFor(x,y)==='TrêsPontos'?'3':'2',created_at:new Date().toISOString()});refreshShots()});
  $('shotMadeMode').onclick=()=>{shotMadeMode=true;$('shotMadeMode').className='btn';$('shotMissMode').className='btn ghost'};
  $('shotMissMode').onclick=()=>{shotMadeMode=false;$('shotMissMode').className='btn';$('shotMadeMode').className='btn ghost'};
