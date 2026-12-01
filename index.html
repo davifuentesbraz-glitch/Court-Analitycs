@@ -60,7 +60,7 @@ input,textarea,select{background:#fff;color:var(--text);border:1px solid #dce5f0
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 <p class="muted">COURT ANALYTICS · SUPABASE + POSTGRESQL · Dados locais e sincronização autenticada.</p></main>
 <script>
-(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;let trackPoints=[];let trackLastSeen=0;let trackId=1;
+(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -71,7 +71,7 @@ $('bars').replaceChildren();s.slice(0,8).reverse().forEach(x=>{let b=document.cr
 $('list').replaceChildren();if(!s.length){$('list').textContent='Nenhum treino cadastrado ainda.';return}s.forEach(x=>{let r=document.createElement('div');r.className='row';let a=document.createElement('div'),t=document.createElement('strong'),m=document.createElement('small');t.textContent=x.title;m.textContent=new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')+' · '+(x.dur??'—')+' min';a.append(t,m);let c=document.createElement('div');c.className='pct';c.textContent=fmt(pct(x));let sm=document.createElement('small');sm.textContent=x.made+'/'+x.att;c.append(sm);let del=document.createElement('button');del.className='del';del.textContent='×';del.title='Excluir treino';del.onclick=()=>{if(confirm('Excluir este treino?')){sessions=sessions.filter(y=>y.id!==x.id);save();render()}};r.append(a,c,del);$('list').append(r)})}
 $('f').onsubmit=e=>{e.preventDefault();let title=$('title').value.trim(),date=$('date').value,dur=$('dur').value===''?null:Number($('dur').value),made=Number($('made').value),att=Number($('att').value);$('msg').className='msg';$('msg').textContent='';if(!title||!date||$('made').value===''||$('att').value===''||made<0||att<0||made>att||dur!==null&&(dur<0||dur>600)){$('msg').textContent='Confira os campos. Acertos não podem superar tentativas.';return}sessions.push({id:Date.now().toString(),title,date,dur,made,att});save();render();e.target.reset();$('date').value=today();$('msg').className='msg ok';$('msg').textContent='Treino salvo com sucesso.'};
 $('newBtn').onclick=()=>{$('formPanel').scrollIntoView({behavior:'smooth'});$('title').focus()};
-function count(){window.courtTrack?.('court_camera_attempt',{attempts:events.length,made:events.filter(Boolean).length});let m=events.filter(Boolean).length;$('camCnt').textContent=m+' acertos · '+events.length+' tentativas'}
+function count(){window.courtTrack?.('court_camera_attempt',{attempts:events.length,made:events.filter(Boolean).length});let m=events.filter(Boolean).length,miss=events.length-m;$('camCnt').textContent=m+' acertos · '+miss+' erros · '+events.length+' tentativas'+(unknownEvents?' · '+unknownEvents+' inconclusivas':'')}
 $('mMade').onclick=()=>{events.push(true);count()};$('mMiss').onclick=()=>{events.push(false);count()};$('mUndo').onclick=()=>{events.pop();count()};
 $('camEnd').onclick=()=>{if(!events.length){$('camErr').textContent='Registre pelo menos uma tentativa.';return}$('made').value=events.filter(Boolean).length;$('att').value=events.length;$('title').value=$('title').value||'Treino por câmera';$('date').value=today();$('formPanel').scrollIntoView({behavior:'smooth'})};
 const video=$('preview'),canvas=$('overlay'),ctx=canvas.getContext('2d');
@@ -87,7 +87,7 @@ async function stop(){aiRunning=false;if(stream){stream.getTracks().forEach(t=>t
 $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível. Use HTTPS.');await stop();video.srcObject=null;video.removeAttribute('src');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.hidden=false;canvas.hidden=false;await video.play();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;$('camErr').textContent='Câmera ativa.';setStatus('Câmera pronta. Clique em “Marcar posição do aro” e arraste um retângulo fino sobre o aro.');drawOverlay()}catch(e){$('camErr').textContent='Não foi possível abrir a câmera: '+e.message+' Verifique a permissão do navegador.'}};
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrating=true;setStatus('Arraste sobre a largura do aro. Inclua uma pequena faixa acima e abaixo do aro.');drawOverlay()};
 $('clearRim').onclick=()=>{rim=null;lastBall=null;setStatus('Calibração removida. Marque novamente a posição do aro.');drawOverlay()};
-$('aiOn').onclick=async()=>{if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}if(!rim){setStatus('Primeiro marque a posição do aro.');return}try{if(!detector){setStatus('Carregando YOLOv10n no navegador. A primeira carga baixa os pesos do modelo e pode levar alguns segundos...');const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;try{detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu'});detectorDevice='WebGPU'}catch(webgpuError){detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'wasm'});detectorDevice='WASM'}}aiRunning=true;$('aiOn').textContent='Pausar contagem automática';trackPoints=[];trackLastSeen=0;setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');$('intYolo').textContent='YOLOv10n carregado no navegador';$('intYolo').className='status-good';detectLoop()}catch(e){$('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';setStatus('Falha ao carregar o modelo: '+e.message+' Confira a conexão com a internet e recarregue a página.')}};
+$('aiOn').onclick=async()=>{if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}if(!rim){setStatus('Primeiro marque a posição do aro.');return}try{if(!detector){setStatus('Carregando YOLOv10n no navegador. A primeira carga baixa os pesos do modelo e pode levar alguns segundos...');const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;try{detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu'});detectorDevice='WebGPU'}catch(webgpuError){detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'wasm'});detectorDevice='WASM'}}aiRunning=true;$('aiOn').textContent='Pausar contagem automática';trackPoints=[];trackLastSeen=0;shotCandidate=null;unknownEvents=0;setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');$('intYolo').textContent='YOLOv10n carregado no navegador';$('intYolo').className='status-good';detectLoop()}catch(e){$('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';setStatus('Falha ao carregar o modelo: '+e.message+' Confira a conexão com a internet e recarregue a página.')}};
 let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null;
 async function detectLoop(){
  if(!aiRunning||inferenceBusy)return;
@@ -108,19 +108,44 @@ async function detectLoop(){
     if(!chosen)chosen=balls.sort((x,y)=>y.score-x.score)[0];
    }
    if(chosen){
-    const [x,y,w,h]=chosen.bbox,cx=x+w/2,cy=y+h/2;
+    const [x,y,w,h]=chosen.bbox,cx=x+w/2,cy=y+h/2,now=Date.now();
     if(lastBall){
-     const prevX=lastBall.x+lastBall.w/2,prevY=lastBall.y+lastBall.h/2,radius=Math.max(w,h)*.35;
-     const horizontal=cx>=rim.x1-radius&&cx<=rim.x2+radius&&prevX>=rim.x1-radius&&prevX<=rim.x2+radius;
-     const descending=prevY<rim.y1&&cy>rim.y2&&cy>prevY;
-     if(horizontal&&descending&&Date.now()-trackLastSeen<650&&Date.now()-lastCount>1600){
-      events.push(true);lastCount=Date.now();count();
-      setStatus('Cesta provável detectada · passagem descendente pela região calibrada. Confira o resultado antes de salvar.');
+     const prevX=lastBall.x+lastBall.w/2,prevY=lastBall.y+lastBall.h/2;
+     const dx=cx-prevX,dy=cy-prevY,dt=now-trackLastSeen;
+     const radius=Math.max(w,h)*.45,innerLeft=rim.x1-radius,innerRight=rim.x2+radius;
+     const nearX=cx>=rim.x1-(rim.x2-rim.x1)*1.4&&cx<=rim.x2+(rim.x2-rim.x1)*1.4;
+     const approaching=Math.abs(cx-(rim.x1+rim.x2)/2)<Math.abs(prevX-(rim.x1+rim.x2)/2)+video.videoWidth*.025;
+     const upward=dy< -Math.max(2,h*.12);
+     const descending=dy>Math.max(2,h*.12);
+     // A shot candidate is created only when the tracked ball is rising toward the calibrated hoop.
+     if(upward&&nearX&&approaching&&cy>rim.y1-(rim.y2-rim.y1)*7&&cy<rim.y1+(rim.y2-rim.y1)*2&&now-lastClassifiedAt>1100){
+      shotCandidate={started:now,peakY:cy,lastX:cx,lastY:cy,seen:now};
+     }
+     if(shotCandidate){
+      shotCandidate.peakY=Math.min(shotCandidate.peakY,cy);shotCandidate.lastX=cx;shotCandidate.lastY=cy;shotCandidate.seen=now;
+      const crossedDown=prevY<=rim.y2&&cy>rim.y2&&descending;
+      if(crossedDown&&now-shotCandidate.started>100&&now-shotCandidate.started<5000){
+       const inside=cx>=innerLeft&&cx<=innerRight;
+       const inMissWindow=cx>=rim.x1-(rim.x2-rim.x1)*1.4&&cx<=rim.x2+(rim.x2-rim.x1)*1.4;
+       if(inside){
+        events.push(true);lastCount=now;lastClassifiedAt=now;count();
+        setStatus('ACERTO PROVÁVEL: bola cruzou a abertura do aro em trajetória descendente. Revise a contagem.');
+       }else if(inMissWindow){
+        events.push(false);lastClassifiedAt=now;count();
+        setStatus('ERRO PROVÁVEL: trajetória descendente passou pela zona do aro, mas fora da abertura calibrada.');
+       }else{
+        unknownEvents++;setStatus('Tentativa inconclusiva: trajetória não cruzou uma região confiável do aro. Não foi contabilizada.');
+       }
+       shotCandidate=null;
+      }else if(now-shotCandidate.started>5000||now-shotCandidate.seen>850){unknownEvents++;shotCandidate=null;setStatus('Tentativa inconclusiva: rastreamento perdido antes de determinar o resultado. Nenhum erro foi adicionado.')}
      }
     }
-    lastBall={x,y,w,h};trackLastSeen=Date.now();trackPoints.push({x:cx,y:cy});if(trackPoints.length>24)trackPoints.shift();
+    lastBall={x,y,w,h};trackLastSeen=now;trackPoints.push({x:cx,y:cy});if(trackPoints.length>24)trackPoints.shift();
     drawOverlay([{bbox:chosen.bbox,score:chosen.score}]);
-   }else{if(Date.now()-trackLastSeen>700){lastBall=null;trackPoints=[];trackId++}drawOverlay()}
+   }else{
+    if(shotCandidate&&Date.now()-shotCandidate.seen>850){unknownEvents++;shotCandidate=null;setStatus('Bola perdida antes da classificação. Tentativa marcada como inconclusiva, não como erro.')}
+    if(Date.now()-trackLastSeen>700){lastBall=null;trackPoints=[];trackId++}drawOverlay();
+   }
    fpsFrames++;const now=Date.now();if(!lastFpsAt)lastFpsAt=now;
    if(now-lastFpsAt>=1000){inferenceFps=fpsFrames*1000/(now-lastFpsAt);fpsFrames=0;lastFpsAt=now}
    lastInferenceMs=performance.now()-started;
