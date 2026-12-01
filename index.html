@@ -78,7 +78,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
-<header><div class="brand brand-lockup"><img class="brand-logo" src="data:image/webp;base64,LOGO_BASE64_PLACEHOLDER" alt="Court Analytics"><span class="brand-wordmark"><b>COURT</b><i>ANALYTICS</i><small>AUTOMATED BASKET TRACKING</small></span></div><div class="account-top"><div class="chip" id="globalAccountStatus">Modo local</div><button class="btn ghost" id="globalLogout" hidden>Sair</button></div></header>
+<header><div class="brand brand-lockup"><img class="brand-logo" src="/court-analytics-logo.svg" alt="Court Analytics"><span class="brand-wordmark"><b>COURT</b><i>ANALYTICS</i><small>AUTOMATED BASKET TRACKING</small></span></div><div class="account-top"><div class="chip" id="globalAccountStatus">Modo local</div><button class="btn ghost" id="globalLogout" hidden>Sair</button></div></header>
 <section class="hero" id="homeHero"><div><small>PAINEL DE DESEMPENHO</small><h1>Seu jogo, <span>em números.</span></h1><p class="muted">Registre cada treino e acompanhe sua evolução.</p></div><button class="btn" id="newBtn">+ Novo treino</button></section>
 <section class="grid" id="statsGrid">
 <div class="card"><small>APROVEITAMENTO</small><b id="sPct">0%</b><span class="muted" id="sPctD">Sem dados</span></div>
@@ -93,7 +93,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 <label>Acertos<input id="made" type="number" min="0" required placeholder="30"></label><label>Tentativas<input id="att" type="number" min="0" required placeholder="50"></label>
 <div class="msg" id="msg"></div><button class="btn" style="grid-column:1/-1" type="submit">Salvar treino</button></form></div></section>
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
-<p class="muted">COURT ANALYTICS · SUPABASE + POSTGRESQL · Dados locais e sincronização autenticada.</p></main>
+</main>
 <script>
 (()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let aiRunning=false;let calibrating=false;let rim=null;let lastBall=null;let lastCount=0;let inferenceBusy=false;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
