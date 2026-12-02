@@ -255,7 +255,7 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
  const {data:{session}}=await sb.auth.getSession();if(!session){status.textContent='Entre na sua conta para conversar com a Lari.';return}
  chat.push({role:'user',content:text});bubble('user',text);input.value='';send.disabled=true;status.textContent='Lari está pensando...';
  try{const {data,error}=await sb.functions.invoke('lari-chat',{body:{messages:chat}});if(error)throw error;if(data?.error)throw new Error(data.message||data.error);const answer=data.answer||'Não consegui gerar uma resposta.';chat.push({role:'assistant',content:answer});bubble('assistant',answer);status.textContent='Resposta gerada.'}
- catch(err){status.textContent='Falha ao consultar a Lari: '+(err.message||'erro desconhecido')+'. Verifique se OPENAI_API_KEY está configurada no Supabase.'}
+ catch(err){let detail=err.message||'erro desconhecido';try{const response=err.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=payload.detail||payload.message||payload.error||detail}}catch(_){}status.textContent='Falha ao consultar a Lari: '+detail}
  finally{send.disabled=false}
  };
  // Biomechanics: MediaPipe Pose landmarks from sampled frames in an uploaded video.
