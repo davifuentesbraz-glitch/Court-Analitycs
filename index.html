@@ -122,7 +122,60 @@ async function stop(){aiRunning=false;if(stream){stream.getTracks().forEach(t=>t
 $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível. Use HTTPS.');await stop();video.srcObject=null;video.removeAttribute('src');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.hidden=false;canvas.hidden=false;await video.play();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;$('camErr').textContent='Câmera ativa.';setStatus('Câmera pronta. Clique em “Marcar posição do aro” e arraste um retângulo fino sobre o aro.');drawOverlay()}catch(e){$('camErr').textContent='Não foi possível abrir a câmera: '+e.message+' Verifique a permissão do navegador.'}};
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrating=true;setStatus('Arraste sobre a largura do aro. Inclua uma pequena faixa acima e abaixo do aro.');drawOverlay()};
 $('clearRim').onclick=()=>{rim=null;lastBall=null;setStatus('Calibração removida. Marque novamente a posição do aro.');drawOverlay()};
-$('aiOn').onclick=async()=>{if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}if(!rim){setStatus('Primeiro marque a posição do aro.');return}try{if(!detector){setStatus('Carregando YOLOv10n no navegador. A primeira carga baixa os pesos do modelo e pode levar alguns segundos...');const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;try{detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu'});detectorDevice='WebGPU'}catch(webgpuError){detector=await pipeline('object-detection','onnx-community/yolov10n',{device:'wasm'});detectorDevice='WASM'}}aiRunning=true;$('aiOn').textContent='Pausar contagem automática';trackPoints=[];trackLastSeen=0;shotCandidate=null;ballHistory=[];unknownEvents=0;setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');$('intYolo').textContent='YOLOv10n carregado no navegador';$('intYolo').className='status-good';detectLoop()}catch(e){$('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';setStatus('Falha ao carregar o modelo: '+e.message+' Confira a conexão com a internet e recarregue a página.')}};
+async function loadYoloModel(){
+ if(detector)return detector;
+ if(detectorPromise)return detectorPromise;
+ detectorPromise=(async()=>{
+  const timeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' excedeu '+Math.round(ms/1000)+' segundos.')),ms))]);
+  setStatus('Carregando biblioteca de visão computacional...');
+  const {pipeline,env}=await timeout(import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2'),20000,'Download da biblioteca');
+  env.allowLocalModels=false;
+  try{env.backends.onnx.wasm.numThreads=Math.max(1,Math.min(4,navigator.hardwareConcurrency||4))}catch(_){}
+  const progress=info=>{
+   if(!info||!info.status)return;
+   if(info.status==='progress'){
+    const pct=Number.isFinite(info.progress)?Math.round(info.progress):null;
+    setStatus('Baixando modelo YOLOv10n'+(info.file?' · '+info.file.split('/').pop():'')+(pct!==null?' · '+pct+'%':'')+'. Não feche esta página.');
+   }else if(info.status==='initiate')setStatus('Iniciando download dos arquivos do YOLOv10n...');
+   else if(info.status==='done')setStatus('Arquivos do YOLO baixados. Inicializando o mecanismo de inferência...');
+  };
+  let adapter=null;
+  try{if(navigator.gpu?.requestAdapter)adapter=await timeout(navigator.gpu.requestAdapter(),8000,'Detecção de WebGPU')}catch(_){}
+  if(adapter){
+   try{
+    setStatus('GPU compatível encontrada. Inicializando YOLOv10n com WebGPU...');
+    detector=await timeout(pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu',progress_callback:progress}),60000,'Inicialização do YOLO com WebGPU');
+    detectorDevice='WebGPU';
+    return detector;
+   }catch(gpuError){
+    setStatus('WebGPU não concluiu a inicialização. Tentando modo compatível WASM...');
+   }
+  }
+  setStatus('Inicializando YOLOv10n em modo compatível (WASM)...');
+  detector=await timeout(pipeline('object-detection','onnx-community/yolov10n',{device:'wasm',progress_callback:progress}),90000,'Inicialização do YOLO em WASM');
+  detectorDevice='WASM';
+  return detector;
+ })().catch(error=>{detector=null;throw error}).finally(()=>{detectorPromise=null});
+ return detectorPromise;
+}
+$('aiOn').onclick=async()=>{
+ if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}
+ if(!rim){setStatus('Primeiro marque a posição do aro.');return}
+ $('aiOn').disabled=true;$('aiOn').textContent='Carregando YOLO...';
+ $('intYolo').textContent='Inicializando modelo...';$('intYolo').className='status-warn';
+ try{
+  await loadYoloModel();
+  aiRunning=true;$('aiOn').textContent='Pausar contagem automática';
+  trackPoints=[];trackLastSeen=0;shotCandidate=null;ballHistory=[];unknownEvents=0;
+  setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');
+  $('intYolo').textContent='YOLOv10n carregado · '+detectorDevice;$('intYolo').className='status-good';
+  detectLoop();
+ }catch(e){
+  aiRunning=false;$('aiOn').textContent='Tentar carregar YOLO novamente';
+  $('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';
+  setStatus('Não foi possível iniciar o YOLO: '+e.message+' Verifique a conexão e tente novamente.');
+ }finally{$('aiOn').disabled=false}
+};
 let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null;
 async function detectLoop(){
  if(!aiRunning||inferenceBusy)return;
