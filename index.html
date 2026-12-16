@@ -264,7 +264,7 @@ $('aiOn').onclick=async()=>{
   }else if(video.paused){
    await video.play();
   }
-  aiRunning=true;analysisStartedAt=Date.now();lastProcessedAt=analysisStartedAt;$('aiOn').textContent='Pausar análise';
+  events=[];unknownEvents=0;processedFrames=0;ballDetections=0;lastBallScore=0;lastBall=null;ballHistory=[];trackPoints=[];rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};count();aiRunning=true;analysisStartedAt=Date.now();lastProcessedAt=analysisStartedAt;$('aiOn').textContent='Pausar análise';
   setStatus('YOLO operacional. Análise em velocidade reduzida (0,22x) para aumentar a amostragem da trajetória. O processamento levará mais tempo que a duração do vídeo.');
   setYoloStatus('ready','YOLOv8n operacional · '+detectorDevice+' · aguardando inferência dos quadros do vídeo');
   detectLoop();
@@ -274,6 +274,7 @@ $('aiOn').onclick=async()=>{
   setStatus('Não foi possível iniciar a análise: '+e.message);
  }finally{$('aiOn').disabled=false}
 };
+let rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
 let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null,processedFrames=0,ballDetections=0,lastBallScore=0;
 async function detectLoop(){
  if(!aiRunning||inferenceBusy)return;
@@ -305,47 +306,61 @@ async function detectLoop(){
    if(chosen){
     const [x,y,w,h]=chosen.bbox,cxBall=x+w/2,cyBall=y+h/2,now=Date.now();
     lastBallScore=chosen.score;
-    if(lastBall){
-     const prevX=lastBall.x+lastBall.w/2,prevY=lastBall.y+lastBall.h/2;
-     const dx=cxBall-prevX,dy=cyBall-prevY;
-     const rimW=Math.max(1,rim.x2-rim.x1),rimH=Math.max(1,rim.y2-rim.y1);
-     const nearX=cxBall>=rim.x1-rimW*3.5&&cxBall<=rim.x2+rimW*3.5;
-     const upward=dy< -Math.max(1,h*.06);
-     const descending=dy>Math.max(1,h*.06);
-     ballHistory.push({x:cxBall,y:cyBall,t:now});if(ballHistory.length>6)ballHistory.shift();
-     // Less restrictive candidate gate: the previous version required a stable
-     // three-frame rise and horizontal approach, which discarded many real shots.
-     if((upward||descending)&&nearX&&cyBall>rim.y1-rimH*12&&cyBall<rim.y2+rimH*5&&!shotCandidate&&now-lastClassifiedAt>2200){
-      shotCandidate={started:now,peakY:cyBall,lastX:cxBall,lastY:cyBall,seen:now};
-     }
-     const targetY=(rim.y1+rim.y2)/2;
-     const crossedDown=prevY<targetY&&cyBall>=targetY&&descending;
-     const candidateValid=shotCandidate&&now-shotCandidate.started<9000;
-     if(crossedDown&&nearX&&(candidateValid||prevY<rim.y1-rimH*1.5)){
-      const crossX=prevX+(cxBall-prevX)*((targetY-prevY)/(cyBall-prevY));
-      const ballRadius=Math.max(w,h)*.35;
-      const inside=crossX>=rim.x1+ballRadius*.18&&crossX<=rim.x2-ballRadius*.18;
-      const inMissWindow=crossX>=rim.x1-rimW*1.35&&crossX<=rim.x2+rimW*1.35;
-      if(inside){
-       events.push(true);lastCount=now;lastClassifiedAt=now;count();
-       setStatus('ACERTO PROVÁVEL: bola detectada cruzando a zona do aro em trajetória descendente. Revise o resultado.');
-      }else if(inMissWindow){
-       events.push(false);lastClassifiedAt=now;count();
-       setStatus('ERRO PROVÁVEL: bola detectada passando pela zona do aro fora da abertura calibrada. Revise o resultado.');
+    const rw=Math.max(1,rim.x2-rim.x1),rh=Math.max(1,rim.y2-rim.y1);
+    const innerLeft=rim.x1+rw*.20,innerRight=rim.x2-rw*.20;
+    const inAperture=cxBall>=innerLeft&&cxBall<=innerRight;
+    const inApproach=cxBall>=rim.x1-rw*2.2&&cxBall<=rim.x2+rw*2.2&&cyBall>=rim.y1-rh*5&&cyBall<=rim.y2+rh*4;
+    const obs={x:cxBall,y:cyBall,t:now,score:chosen.score,bbox:chosen.bbox};
+    const previous=ballHistory.length?ballHistory[ballHistory.length-1]:null;
+    const dy=previous?cyBall-previous.y:0,dx=previous?cxBall-previous.x:0;
+    const downward=previous&&dy>Math.max(2,h*.08);
+    const upward=previous&&dy< -Math.max(2,h*.08);
+    const sideExit=previous&&Math.abs(dx)>Math.max(rw*.32,w*.8);
+    const inLocalZone=cxBall>=rim.x1-rw*2.4&&cxBall<=rim.x2+rw*2.4&&cyBall>=rim.y1-rh*4&&cyBall<=rim.y2+rh*4;
+    // Event state machine: only a short local observation window around the rim is tracked.
+    // A make requires a downward crossing through the calibrated opening.
+    if(rimEventState.phase==='idle'&&inApproach){
+      rimEventState={phase:'approach',started:now,lastSeen:now,observations:1,prev:obs,enteredAbove:cyBall<((rim.y1+rim.y2)/2),minY:cyBall,maxY:cyBall,history:[obs]};
+    }else if(rimEventState.phase!=='idle'){
+      const st=rimEventState;
+      st.lastSeen=now;st.observations++;st.minY=Math.min(st.minY,cyBall);st.maxY=Math.max(st.maxY,cyBall);
+      st.history.push(obs);if(st.history.length>5)st.history.shift();
+      const planeY=(rim.y1+rim.y2)/2;
+      const crossedDown=st.prev.y<planeY&&cyBall>=planeY&&downward;
+      const crossedOutside= crossedDown&&!inAperture;
+      if(crossedDown&&inAperture&&st.enteredAbove){
+        events.push(true);lastCount=now;lastClassifiedAt=now;count();
+        setStatus('ACERTO: passagem descendente confirmada dentro da abertura calibrada.');
+        rimEventState={phase:'cooldown',until:now+1800};
+      }else if(crossedOutside&&st.enteredAbove){
+        events.push(false);lastClassifiedAt=now;count();
+        setStatus('ERRO: bola cruzou o plano do aro fora da abertura calibrada.');
+        rimEventState={phase:'cooldown',until:now+1800};
+      }else if(st.observations>=2&&(sideExit||upward)&&st.maxY>=rim.y1-rh*1.5){
+        events.push(false);lastClassifiedAt=now;count();
+        setStatus('ERRO PROVÁVEL: bola entrou na zona local do aro e saiu sem cruzar a abertura.');
+        rimEventState={phase:'cooldown',until:now+1800};
+      }else if(!inLocalZone&&st.observations>=2&&now-st.started>500){
+        unknownEvents++;setStatus('INCONCLUSIVO: bola deixou a região do aro sem evidência suficiente de passagem.');
+        rimEventState={phase:'cooldown',until:now+1200};
+      }else if(now-st.started>6500){
+        unknownEvents++;setStatus('INCONCLUSIVO: observação local expirou sem confirmação de passagem.');
+        rimEventState={phase:'cooldown',until:now+1200};
       }else{
-       unknownEvents++;setStatus('Trajetória próxima ao aro, mas inconclusiva. Não foi classificada como erro.');
+        st.prev=obs;
+        if(cyBall<planeY)st.enteredAbove=true;
       }
-      shotCandidate=null;
-     }else if(shotCandidate){
-      shotCandidate.seen=now;shotCandidate.lastX=cxBall;shotCandidate.lastY=cyBall;
-      if(now-shotCandidate.started>9000){unknownEvents++;shotCandidate=null}
-     }
     }
-    lastBall={x,y,w,h,t:now};trackLastSeen=now;trackPoints.push({x:cxBall,y:cyBall});if(trackPoints.length>30)trackPoints.shift();
-    drawOverlay([{bbox:chosen.bbox,score:chosen.score}]);
+    if(rimEventState.phase==='cooldown'&&now>=rimEventState.until)rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
+    ballHistory.push(obs);if(ballHistory.length>8)ballHistory.shift();
+    lastBall={x,y,w,h,t:now};trackLastSeen=now;
+    trackPoints=[{x:cxBall,y:cyBall}];drawOverlay([{bbox:chosen.bbox,score:chosen.score}]);
    }else{
-    if(shotCandidate&&Date.now()-shotCandidate.seen>3500){unknownEvents++;shotCandidate=null}
-    if(Date.now()-trackLastSeen>3500){lastBall=null;trackPoints=[];ballHistory=[];trackId++}
+    if(rimEventState.phase!=='idle'&&rimEventState.phase!=='cooldown'&&Date.now()-rimEventState.lastSeen>1800){
+      unknownEvents++;setStatus('INCONCLUSIVO: bola deixou de ser detectada durante a avaliação local do aro.');
+      rimEventState={phase:'cooldown',until:Date.now()+1200};
+    }
+    if(Date.now()-trackLastSeen>1800){lastBall=null;trackPoints=[];ballHistory=[];trackId++}
     drawOverlay();
    }
    fpsFrames++;const now=Date.now();if(!lastFpsAt)lastFpsAt=now;
