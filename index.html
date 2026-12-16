@@ -249,17 +249,17 @@ $('aiOn').onclick=async()=>{
  motionCanvas=document.createElement('canvas');motionCanvas.width=320;motionCanvas.height=180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
- aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem por pixels ativa · limiar de movimento 12% por zona · 3 amostras consecutivas · YOLO opcional.');
+ aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem por pixels ativa · limiar de movimento 7% por zona · 2 amostras consecutivas · sem bloqueio fixo entre arremessos · YOLO opcional.');
  detectLoop();
 };
 let rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
 let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null,processedFrames=0,ballDetections=0,lastBallScore=0;
-function registerOpticalEvent(made){events.push(made);count();countCooldownUntil=Date.now()+2000;pendingRimEvent=null;zoneMotionStreak={approach:0,success:0};zoneMotionLatched={approach:true,success:true};setStatus((made?'ACERTO':'ERRO')+' registrado. Aguardando 2 segundos antes de aceitar outra contagem.');}
+function registerOpticalEvent(made){events.push(made);count();pendingRimEvent=null;setStatus((made?'ACERTO':'ERRO')+' registrado. Detector liberado para a próxima tentativa assim que as zonas voltarem a ficar estáveis.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
   const now=performance.now();
-  if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused&&!video.ended&&now-lastMotionSample>=90){
+  if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused&&!video.ended&&now-lastMotionSample>=60){
    lastMotionSample=now;
    motionCtx.drawImage(video,0,0,motionCanvas.width,motionCanvas.height);
    const frame=motionCtx.getImageData(0,0,motionCanvas.width,motionCanvas.height);
@@ -277,13 +277,13 @@ async function detectLoop(){
      return changed/Math.max(1,total/4);
     };
     const approachMotion=measure(approachZone),successMotion=measure(successZone);
-    const approachAbove=approachMotion>=.12,successAbove=successMotion>=.12;
+    const approachAbove=approachMotion>=.07,successAbove=successMotion>=.07;
     zoneMotionStreak.approach=approachAbove?zoneMotionStreak.approach+1:Math.max(0,zoneMotionStreak.approach-1);
     zoneMotionStreak.success=successAbove?zoneMotionStreak.success+1:Math.max(0,zoneMotionStreak.success-1);
     if(zoneMotionStreak.approach===0)zoneMotionLatched.approach=false;
     if(zoneMotionStreak.success===0)zoneMotionLatched.success=false;
-    const approachTriggered=zoneMotionStreak.approach>=3&&!zoneMotionLatched.approach;
-    const successTriggered=zoneMotionStreak.success>=3&&!zoneMotionLatched.success;
+    const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
+    const successTriggered=zoneMotionStreak.success>=2&&!zoneMotionLatched.success;
     if(approachTriggered)zoneMotionLatched.approach=true;
     if(successTriggered)zoneMotionLatched.success=true;
     // Optional YOLO corroboration: inspect only motion candidates, never gate or delay counting.
@@ -302,32 +302,36 @@ async function detectLoop(){
     // zone first, pass through the approach/verification zone, then return
     // to the rim zone. An isolated rim-zone movement is only a candidate,
     // never an automatic miss (it may be the player's body).
-    if(pendingRimEvent&&pendingRimEvent.kind!=='success-first'&&eventNow-pendingRimEvent.started>=2200){
+    if(pendingRimEvent&&pendingRimEvent.kind!=='success-first'&&eventNow-pendingRimEvent.started>=3200){
      registerOpticalEvent(false);expiredNow=true;
      setStatus('ERRO registrado: a sequência não chegou à zona de acerto dentro do tempo previsto.');
     }
-    if(pendingRimEvent&&pendingRimEvent.kind==='success-first'&&eventNow-pendingRimEvent.started>3500){
+    if(pendingRimEvent&&pendingRimEvent.kind==='success-first'&&eventNow-pendingRimEvent.started>4000){
      pendingRimEvent=null;
     }
-    if(eventNow>=countCooldownUntil&&approachTriggered){
-     if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started<=3500){
+    if(approachTriggered){
+     if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started<=4000){
       pendingRimEvent={kind:'layup-approach',started:eventNow};
       setStatus('Possível bandeja: movimento inicial na zona do aro e passagem pela zona de verificação. Aguardando retorno à zona do aro.');
+     }else if(pendingRimEvent?.kind==='approach'){
+      registerOpticalEvent(false);
+      pendingRimEvent={kind:'approach',started:eventNow};
+      setStatus('Nova aproximação detectada; tentativa anterior encerrada como erro e nova tentativa iniciada.');
      }else if(!pendingRimEvent){
       pendingRimEvent={kind:'approach',started:eventNow};
-      setStatus('Aproximação detectada. Aguardando passagem pela zona do aro em até 2,2 segundos.');
+      setStatus('Aproximação detectada. Aguardando passagem pela zona do aro em até 3,2 segundos.');
      }
     }
-    if(successTriggered&&!approachTriggered&&eventNow>=countCooldownUntil&&!expiredNow){
-     if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<2200){
+    if(successTriggered&&!expiredNow){
+     if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<3200){
       registerOpticalEvent(true);
       setStatus('ACERTO registrado: sequência aproximação → zona do aro.');
-     }else if(pendingRimEvent?.kind==='layup-approach'&&eventNow-pendingRimEvent.started<2200){
+     }else if(pendingRimEvent?.kind==='layup-approach'&&eventNow-pendingRimEvent.started<3200){
       registerOpticalEvent(true);
       setStatus('ACERTO registrado: sequência de bandeja zona do aro → verificação → zona do aro.');
      }else if(!pendingRimEvent){
       pendingRimEvent={kind:'success-first',started:eventNow};
-      setStatus('Movimento isolado na zona do aro. Aguardando possível sequência de bandeja; ainda não será contado como erro.');
+      setStatus('Movimento na zona do aro detectado. Aguardando possível sequência de bandeja; ainda não será contado como erro.');
      }
     }
    }
