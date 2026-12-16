@@ -75,6 +75,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 .brand-wordmark{display:flex;flex-direction:column;gap:0;line-height:1.05;letter-spacing:.12em}
 .brand-wordmark b{font-size:17px;color:#c99a5b;font-weight:850}.brand-wordmark i{font-style:normal;font-size:17px;color:#e9e1d7;font-weight:350}.brand-wordmark small{font-size:8px;letter-spacing:.17em;color:#aa9a87;margin-top:5px}
 @media(max-width:520px){.brand-logo{width:46px;height:46px}.brand-wordmark b,.brand-wordmark i{font-size:14px}.brand-wordmark small{font-size:7px}}
+.measurement-guide{margin-top:14px;padding:16px 18px;border:1px solid #59432c;border-radius:12px;background:#17130f;color:#d8c8b5}.measurement-guide strong{display:block;color:#e6c59a;font-size:15px;margin-bottom:8px}.measurement-guide ol{margin:8px 0 10px;padding-left:22px}.measurement-guide li{margin:5px 0}.measurement-guide p{margin:10px 0 0;color:#b1a391;font-size:13px}
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -85,7 +86,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 <div class="card"><small>ARREMESSOS CERTOS</small><b id="sMade">0</b><span class="muted" id="sMadeD">0 tentativas</span></div>
 <div class="card"><small>TREINOS</small><b id="sCount">0</b><span class="muted" id="sBest">—</span></div>
 <div class="card"><small>TEMPO TOTAL</small><b id="sTime">0h 0min</b><span class="muted">Duração acumulada</span></div></section>
-<section class="panel" id="cameraPanel"><h2>Análise por câmera</h2><p class="muted">Contagem óptica por duas zonas: uma zona de aproximação/erro e outra de passagem pelo aro. Não utiliza YOLO nem rastreamento da bola. A detecção analisa mudanças de pixels dentro das zonas, em velocidade normal do vídeo.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="calibrate" disabled>Marcar zona de aproximação/erro</button><button class="btn ghost" id="calibrateSuccess" disabled>Marcar zona de acerto</button><button class="btn ghost" id="clearRim" disabled>Limpar zonas</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Usar contagem no formulário</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Marque a zona de aproximação/erro e a zona interna de passagem. A análise funciona em velocidade normal e não depende do YOLO.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p></section>
+<section class="panel" id="cameraPanel"><h2>Análise por câmera</h2><p class="muted">Contagem óptica por duas zonas: uma zona de aproximação/erro e outra de passagem pelo aro. Não utiliza YOLO nem rastreamento da bola. A detecção analisa mudanças de pixels dentro das zonas, em velocidade normal do vídeo.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="calibrate" disabled>Marcar zona de aproximação/erro</button><button class="btn ghost" id="calibrateSuccess" disabled>Marcar zona de acerto</button><button class="btn ghost" id="clearRim" disabled>Limpar zonas</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Usar contagem no formulário</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Marque a zona de aproximação/erro e a zona interna de passagem. A análise funciona em velocidade normal e não depende do YOLO.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p><div class="measurement-guide" aria-label="Como utilizar a medição por câmera"><strong>Como utilizar o aparelho de medição</strong><ol><li>Posicione o celular firme, de preferência de lado ou em diagonal, mostrando o aro e a trajetória da bola.</li><li>Clique em <b>Abrir câmera</b> ou envie um vídeo gravado.</li><li>Marque a <b>zona de aproximação/erro</b> envolvendo a região por onde a bola chega ao aro.</li><li>Marque a <b>zona de acerto</b> como um retângulo menor dentro da abertura do aro, evitando incluir o máximo possível da rede.</li><li>Inicie a contagem. A sequência válida é aproximação primeiro e, depois, movimento na zona interna.</li><li>Confira o total ao final. Use <b>+ Acerto</b>, <b>+ Erro</b> ou <b>Desfazer</b> para corrigir manualmente antes de enviar ao formulário.</li></ol><p>Para reduzir falsos acertos, mantenha a câmera estável, evite pessoas ou objetos cruzando as zonas e ajuste os retângulos para cobrir apenas a trajetória relevante. A detecção identifica movimento de pixels, não reconhece exclusivamente a bola; por isso, os resultados devem ser conferidos.</p></div></section>
 <section class="two" id="overviewTwo"><div class="panel" id="evolutionPanel"><h2>Evolução do aproveitamento</h2><p class="muted">Últimos treinos, do mais antigo ao mais recente</p><div class="bars" id="bars"></div></div>
 <div class="panel" id="formPanel"><h2>Registrar treino</h2><form id="f" novalidate>
 <label class="full">Nome do treino<input id="title" maxlength="60" placeholder="Ex.: Arremessos de três pontos"></label>
@@ -95,7 +96,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 </main>
 <script>
-(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
+(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -263,6 +264,7 @@ $('aiOn').onclick=async()=>{
 };
 let rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
 let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null,processedFrames=0,ballDetections=0,lastBallScore=0;
+function registerOpticalEvent(made){events.push(made);count();countCooldownUntil=Date.now()+2000;pendingRimEvent=null;zoneMotionStreak={approach:0,success:0};zoneMotionLatched={approach:true,success:true};setStatus((made?'ACERTO':'ERRO')+' registrado. Aguardando 2 segundos antes de aceitar outra contagem.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
@@ -285,30 +287,30 @@ async function detectLoop(){
      return changed/Math.max(1,total/4);
     };
     const approachMotion=measure(approachZone),successMotion=measure(successZone);
-    const approachAbove=approachMotion>.035,successAbove=successMotion>.025;
+    const approachAbove=approachMotion>.07,successAbove=successMotion>.08;
     zoneMotionStreak.approach=approachAbove?zoneMotionStreak.approach+1:Math.max(0,zoneMotionStreak.approach-1);
     zoneMotionStreak.success=successAbove?zoneMotionStreak.success+1:Math.max(0,zoneMotionStreak.success-1);
     if(zoneMotionStreak.approach===0)zoneMotionLatched.approach=false;
     if(zoneMotionStreak.success===0)zoneMotionLatched.success=false;
-    const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
-    const successTriggered=zoneMotionStreak.success>=2&&!zoneMotionLatched.success;
+    const approachTriggered=zoneMotionStreak.approach>=3&&!zoneMotionLatched.approach;
+    const successTriggered=zoneMotionStreak.success>=3&&!zoneMotionLatched.success;
     if(approachTriggered)zoneMotionLatched.approach=true;
     if(successTriggered)zoneMotionLatched.success=true;
     let expiredNow=false;
     if(pendingRimEvent&&Date.now()-pendingRimEvent.started>=2200){
-     events.push(false);count();pendingRimEvent=null;expiredNow=true;
+     registerOpticalEvent(false);expiredNow=true;
      setStatus('ERRO registrado: aproximação detectada, mas não houve passagem válida pela zona interna em 2,2 segundos.');
     }
-    if(approachTriggered&&!pendingRimEvent){
+    if(Date.now()>=countCooldownUntil&&approachTriggered&&!pendingRimEvent){
      pendingRimEvent={started:Date.now(),success:false};
      setStatus('Aproximação detectada primeiro. Aguardando um novo movimento na zona interna em até 2,2 segundos.');
     }
     if(successTriggered){
      if(pendingRimEvent&&!approachTriggered&&Date.now()-pendingRimEvent.started<2200){
-      events.push(true);count();pendingRimEvent=null;
+      registerOpticalEvent(true);
       setStatus('ACERTO registrado: sequência válida aproximação → zona interna.');
      }else if(!pendingRimEvent&&!expiredNow&&!approachTriggered){
-      events.push(false);count();
+      registerOpticalEvent(false);
       setStatus('ERRO registrado: movimento na zona interna sem aproximação anterior válida.');
      }
     }
