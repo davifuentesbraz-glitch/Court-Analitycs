@@ -299,8 +299,7 @@ async function detectLoop(){
    if(balls.length){
     ballDetections+=balls.length;
     if(lastBall){const px=lastBall.x+lastBall.w/2,py=lastBall.y+lastBall.h/2;
-     chosen=balls.map(q=>({q,d:Math.hypot(q.bbox[0]+q.bbox[2]/2-px,q.bbox[1]+q.bbox[3]/2-py)}))
-      (()=>{const tNow=Date.now(),dt=Math.max(.12,(tNow-(lastBall.t||tNow-900))/1000);let vx=0,vy=0;if(ballHistory.length>=2){const a=ballHistory[ballHistory.length-2],b=ballHistory[ballHistory.length-1],secs=Math.max(.08,(b.t-a.t)/1000);vx=(b.x-a.x)/secs;vy=(b.y-a.y)/secs;}const predictedX=px+vx*dt,predictedY=py+vy*dt;return balls.map(q=>({q,d:Math.hypot(q.bbox[0]+q.bbox[2]/2-predictedX,q.bbox[1]+q.bbox[3]/2-predictedY)})).sort((a,b)=>a.d-b.d).filter(v=>v.d<Math.max(vw*.42,Math.hypot(vx,vy)*dt+vw*.08,260))[0]?.q||null})()}
+     chosen=(()=>{const tNow=Date.now(),dt=Math.max(.12,(tNow-(lastBall.t||tNow-900))/1000);let vx=0,vy=0;if(ballHistory.length>=2){const a=ballHistory[ballHistory.length-2],b=ballHistory[ballHistory.length-1],secs=Math.max(.08,(b.t-a.t)/1000);vx=(b.x-a.x)/secs;vy=(b.y-a.y)/secs;}const predictedX=px+vx*dt,predictedY=py+vy*dt;return balls.map(q=>({q,d:Math.hypot(q.bbox[0]+q.bbox[2]/2-predictedX,q.bbox[1]+q.bbox[3]/2-predictedY)})).sort((a,b)=>a.d-b.d).filter(v=>v.d<Math.max(vw*.42,Math.hypot(vx,vy)*dt+vw*.08,260))[0]?.q||null})()}
     if(!chosen)chosen=balls.sort((x,y)=>y.score-x.score)[0];
    }
    if(chosen){
