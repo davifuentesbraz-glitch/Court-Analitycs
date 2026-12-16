@@ -249,7 +249,7 @@ $('aiOn').onclick=async()=>{
  else setYoloStatus('loading','Carregando modelo YOLOv8n. Ainda não está pronto para inferência.');
  try{
   await loadYoloModel();
-  trackPoints=[];trackLastSeen=0;lastBall=null;shotCandidate=null;ballHistory=[];unknownEvents=0;
+  trackPoints=[];trackLastSeen=0;lastBall=null;shotCandidate=null;ballHistory=[];unknownEvents=0;events=[];count();
   processedFrames=0;ballDetections=0;lastBallScore=0;fpsFrames=0;lastFpsAt=0;lastClassifiedAt=0;
   // Uploaded clips are often paused for hoop calibration or may already be at the end.
   // Always start/restart the clip when automatic analysis is requested.
@@ -283,7 +283,7 @@ async function detectLoop(){
    // Analyze a crop around the calibrated hoop. This gives a distant ball more
    // pixels than resizing the entire portrait video to 512 px.
    const vw=video.videoWidth,vh=video.videoHeight,rw=Math.max(12,rim.x2-rim.x1),rh=Math.max(12,rim.y2-rim.y1);
-   const side=Math.min(Math.max(rw,rh)*12,Math.max(vw,vh));
+   const side=Math.min(Math.max(rw,rh)*16,Math.max(vw,vh));
    const cx=(rim.x1+rim.x2)/2,cy=(rim.y1+rim.y2)/2;
    const left=Math.max(0,Math.min(vw-side,cx-side/2)),top=Math.max(0,Math.min(vh-side,cy-side/2));
    const cropW=Math.max(1,Math.min(vw-left,side)),cropH=Math.max(1,Math.min(vh-top,side));
