@@ -321,7 +321,7 @@ async function detectLoop(){
     // A make requires a downward crossing through the calibrated opening.
     if(rimEventState.phase==='idle'&&inApproach){
       rimEventState={phase:'approach',started:now,lastSeen:now,observations:1,prev:obs,enteredAbove:cyBall<((rim.y1+rim.y2)/2),minY:cyBall,maxY:cyBall,history:[obs]};
-    }else if(rimEventState.phase!=='idle'){
+    }else if(rimEventState.phase==='approach'){
       const st=rimEventState;
       st.lastSeen=now;st.observations++;st.minY=Math.min(st.minY,cyBall);st.maxY=Math.max(st.maxY,cyBall);
       st.history.push(obs);if(st.history.length>5)st.history.shift();
