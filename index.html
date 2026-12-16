@@ -95,7 +95,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 </main>
 <script>
-(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let zoneMotionStreak={approach:0,success:0};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
+(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -254,7 +254,7 @@ async function loadYoloModel(){
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: aproximação/erro e passagem interna de acerto.');return}
- events=[];unknownEvents=0;count();pendingRimEvent=null;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};lastMotionSample=0;
+ events=[];unknownEvents=0;count();pendingRimEvent=null;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionLatched={approach:false,success:false};lastMotionSample=0;
  motionCanvas=document.createElement('canvas');motionCanvas.width=320;motionCanvas.height=180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
@@ -285,20 +285,32 @@ async function detectLoop(){
      return changed/Math.max(1,total/4);
     };
     const approachMotion=measure(approachZone),successMotion=measure(successZone);
-    zoneMotionStreak.approach=approachMotion>.035?zoneMotionStreak.approach+1:Math.max(0,zoneMotionStreak.approach-1);
-    zoneMotionStreak.success=successMotion>.025?zoneMotionStreak.success+1:Math.max(0,zoneMotionStreak.success-1);
-    if(!pendingRimEvent&&zoneMotionStreak.approach>=2){
-     pendingRimEvent={started:Date.now(),success:false};
-     zoneMotionStreak.approach=0;
-     setStatus('Movimento detectado na zona de aproximação. Aguardando passagem pela zona interna do aro.');
-    }
-    if(pendingRimEvent&&zoneMotionStreak.success>=2&&Date.now()-pendingRimEvent.started<2200){
-     events.push(true);count();pendingRimEvent=null;zoneMotionStreak.success=0;
-     setStatus('ACERTO registrado: movimento detectado na zona interna de passagem.');
-    }
+    const approachAbove=approachMotion>.035,successAbove=successMotion>.025;
+    zoneMotionStreak.approach=approachAbove?zoneMotionStreak.approach+1:Math.max(0,zoneMotionStreak.approach-1);
+    zoneMotionStreak.success=successAbove?zoneMotionStreak.success+1:Math.max(0,zoneMotionStreak.success-1);
+    if(zoneMotionStreak.approach===0)zoneMotionLatched.approach=false;
+    if(zoneMotionStreak.success===0)zoneMotionLatched.success=false;
+    const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
+    const successTriggered=zoneMotionStreak.success>=2&&!zoneMotionLatched.success;
+    if(approachTriggered)zoneMotionLatched.approach=true;
+    if(successTriggered)zoneMotionLatched.success=true;
+    let expiredNow=false;
     if(pendingRimEvent&&Date.now()-pendingRimEvent.started>=2200){
-     events.push(false);count();pendingRimEvent=null;zoneMotionStreak.success=0;
-     setStatus('ERRO registrado: houve movimento na zona de aproximação, mas não na zona interna de acerto.');
+     events.push(false);count();pendingRimEvent=null;expiredNow=true;
+     setStatus('ERRO registrado: aproximação detectada, mas não houve passagem válida pela zona interna em 2,2 segundos.');
+    }
+    if(approachTriggered&&!pendingRimEvent){
+     pendingRimEvent={started:Date.now(),success:false};
+     setStatus('Aproximação detectada primeiro. Aguardando um novo movimento na zona interna em até 2,2 segundos.');
+    }
+    if(successTriggered){
+     if(pendingRimEvent&&!approachTriggered&&Date.now()-pendingRimEvent.started<2200){
+      events.push(true);count();pendingRimEvent=null;
+      setStatus('ACERTO registrado: sequência válida aproximação → zona interna.');
+     }else if(!pendingRimEvent&&!expiredNow&&!approachTriggered){
+      events.push(false);count();
+      setStatus('ERRO registrado: movimento na zona interna sem aproximação anterior válida.');
+     }
     }
    }
    previousMotionFrame=frame;
