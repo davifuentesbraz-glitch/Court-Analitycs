@@ -130,6 +130,9 @@ async function loadYoloModel(){
   setStatus('Carregando biblioteca de visão computacional...');
   const {pipeline,env}=await timeout(import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2'),20000,'Download da biblioteca');
   env.allowLocalModels=false;
+  // Keep downloaded model assets in the browser's persistent Cache Storage.
+  // Transformers.js reuses these files on later visits instead of downloading them again.
+  env.useBrowserCache=true;
   const isAndroid=/Android/i.test(navigator.userAgent||'') || /Android/i.test(navigator.userAgentData?.platform||'');
   // Android WebGPU support is inconsistent across browsers/devices. Avoid starting
   // a GPU pipeline that may remain pending while a second WASM pipeline is started.
@@ -169,6 +172,28 @@ async function loadYoloModel(){
  })().catch(error=>{detector=null;throw error}).finally(()=>{detectorPromise=null});
  return detectorPromise;
 }
+
+ // Warm the model after the user enters the app, while they are on the dashboard.
+ // The first download happens in the background; Cache Storage persists model files
+ // across page reloads and browser sessions where storage is retained.
+ let yoloPreloadScheduled=false;
+ window.courtPreloadYolo=()=>{
+  if(detector){setStatus('YOLOv10n pronto. Modelo já carregado neste acesso.');return}
+  if(detectorPromise||yoloPreloadScheduled)return;
+  yoloPreloadScheduled=true;
+  const start=()=>{
+   loadYoloModel().then(()=>{
+    setStatus('YOLOv10n pronto. Modelo carregado e armazenado em cache para os próximos treinos.');
+   }).catch(error=>{
+    yoloPreloadScheduled=false;
+    setStatus('Pré-carregamento do YOLO não concluído: '+error.message+'. A contagem tentará carregar novamente quando solicitada.');
+   });
+  };
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:10000});
+  else setTimeout(start,1400);
+ };
+ window.addEventListener('online',()=>{if(!detector&&!detectorPromise)window.courtPreloadYolo()});
+
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}
  if(!rim){setStatus('Primeiro marque a posição do aro.');return}
@@ -293,7 +318,7 @@ window.addEventListener('beforeunload',stop);render();
  function show(id){window.courtTrack?.('court_screen_view',{screen:id});Object.values(screens).forEach(s=>s.classList.remove('active'));screens[id].classList.add('active');nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));window.scrollTo({top:0,behavior:'smooth'})}
  items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});header.after(nav);
  main.hidden=true;
- function enter(user){main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home')}
+ function enter(user){main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home');window.courtPreloadYolo?.()}
  $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut();sessionStorage.removeItem('court-local-mode');window.location.href='/login.html'};
  $('newBtn').onclick=()=>show('training');
  window.courtEnterApp=enter;
