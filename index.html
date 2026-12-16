@@ -257,7 +257,7 @@ $('aiOn').onclick=async()=>{
    video.pause();
    if(video.ended||video.currentTime>=Math.max(0,video.duration-.15)||video.currentTime>0)video.currentTime=0;
    if(video.readyState<2)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('O vídeo não ficou pronto para leitura em 15 segundos.')),15000);video.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve()},{once:true});video.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Falha ao decodificar o vídeo.'))},{once:true});});
-   video.playbackRate=.65;
+   video.playbackRate=.22;
    await video.play();
   }else if(video.readyState<2){
    throw new Error('Abra a câmera ou carregue um vídeo antes de iniciar a análise.');
@@ -265,7 +265,7 @@ $('aiOn').onclick=async()=>{
    await video.play();
   }
   aiRunning=true;analysisStartedAt=Date.now();lastProcessedAt=analysisStartedAt;$('aiOn').textContent='Pausar análise';
-  setStatus('YOLO operacional. Análise iniciada; aguardando os primeiros quadros.');
+  setStatus('YOLO operacional. Análise em velocidade reduzida (0,22x) para aumentar a amostragem da trajetória. O processamento levará mais tempo que a duração do vídeo.');
   setYoloStatus('ready','YOLOv8n operacional · '+detectorDevice+' · aguardando inferência dos quadros do vídeo');
   detectLoop();
  }catch(e){
@@ -300,7 +300,7 @@ async function detectLoop(){
     ballDetections+=balls.length;
     if(lastBall){const px=lastBall.x+lastBall.w/2,py=lastBall.y+lastBall.h/2;
      chosen=balls.map(q=>({q,d:Math.hypot(q.bbox[0]+q.bbox[2]/2-px,q.bbox[1]+q.bbox[3]/2-py)}))
-      .filter(v=>v.d<Math.max(150,vw*.30)).sort((x,y)=>x.d-y.d)[0]?.q||null}
+      (()=>{const tNow=Date.now(),dt=Math.max(.12,(tNow-(lastBall.t||tNow-900))/1000);let vx=0,vy=0;if(ballHistory.length>=2){const a=ballHistory[ballHistory.length-2],b=ballHistory[ballHistory.length-1],secs=Math.max(.08,(b.t-a.t)/1000);vx=(b.x-a.x)/secs;vy=(b.y-a.y)/secs;}const predictedX=px+vx*dt,predictedY=py+vy*dt;return balls.map(q=>({q,d:Math.hypot(q.bbox[0]+q.bbox[2]/2-predictedX,q.bbox[1]+q.bbox[3]/2-predictedY)})).sort((a,b)=>a.d-b.d).filter(v=>v.d<Math.max(vw*.42,Math.hypot(vx,vy)*dt+vw*.08,260))[0]?.q||null})()}
     if(!chosen)chosen=balls.sort((x,y)=>y.score-x.score)[0];
    }
    if(chosen){
@@ -310,22 +310,23 @@ async function detectLoop(){
      const prevX=lastBall.x+lastBall.w/2,prevY=lastBall.y+lastBall.h/2;
      const dx=cxBall-prevX,dy=cyBall-prevY;
      const rimW=Math.max(1,rim.x2-rim.x1),rimH=Math.max(1,rim.y2-rim.y1);
-     const nearX=cxBall>=rim.x1-rimW*2.2&&cxBall<=rim.x2+rimW*2.2;
+     const nearX=cxBall>=rim.x1-rimW*3.5&&cxBall<=rim.x2+rimW*3.5;
      const upward=dy< -Math.max(1,h*.06);
      const descending=dy>Math.max(1,h*.06);
      ballHistory.push({x:cxBall,y:cyBall,t:now});if(ballHistory.length>6)ballHistory.shift();
      // Less restrictive candidate gate: the previous version required a stable
      // three-frame rise and horizontal approach, which discarded many real shots.
-     if(upward&&nearX&&cyBall>rim.y1-rimH*9&&cyBall<rim.y2+rimH*2&&now-lastClassifiedAt>1000){
+     if((upward||descending)&&nearX&&cyBall>rim.y1-rimH*12&&cyBall<rim.y2+rimH*5&&!shotCandidate&&now-lastClassifiedAt>2200){
       shotCandidate={started:now,peakY:cyBall,lastX:cxBall,lastY:cyBall,seen:now};
      }
-     const crossedDown=prevY<=rim.y2&&cyBall>rim.y2&&descending;
-     const candidateValid=shotCandidate&&now-shotCandidate.started<7000;
-     if(crossedDown&&nearX&&(candidateValid||prevY<rim.y1-rimH*.25)){
-      const crossX=prevX+(cxBall-prevX)*((rim.y2-prevY)/(cyBall-prevY));
+     const targetY=(rim.y1+rim.y2)/2;
+     const crossedDown=prevY<targetY&&cyBall>=targetY&&descending;
+     const candidateValid=shotCandidate&&now-shotCandidate.started<9000;
+     if(crossedDown&&nearX&&(candidateValid||prevY<rim.y1-rimH*1.5)){
+      const crossX=prevX+(cxBall-prevX)*((targetY-prevY)/(cyBall-prevY));
       const ballRadius=Math.max(w,h)*.35;
-      const inside=crossX>=rim.x1-ballRadius*.25&&crossX<=rim.x2+ballRadius*.25;
-      const inMissWindow=crossX>=rim.x1-rimW*.85&&crossX<=rim.x2+rimW*.85;
+      const inside=crossX>=rim.x1+ballRadius*.18&&crossX<=rim.x2-ballRadius*.18;
+      const inMissWindow=crossX>=rim.x1-rimW*1.35&&crossX<=rim.x2+rimW*1.35;
       if(inside){
        events.push(true);lastCount=now;lastClassifiedAt=now;count();
        setStatus('ACERTO PROVÁVEL: bola detectada cruzando a zona do aro em trajetória descendente. Revise o resultado.');
@@ -338,14 +339,14 @@ async function detectLoop(){
       shotCandidate=null;
      }else if(shotCandidate){
       shotCandidate.seen=now;shotCandidate.lastX=cxBall;shotCandidate.lastY=cyBall;
-      if(now-shotCandidate.started>7000){unknownEvents++;shotCandidate=null}
+      if(now-shotCandidate.started>9000){unknownEvents++;shotCandidate=null}
      }
     }
-    lastBall={x,y,w,h};trackLastSeen=now;trackPoints.push({x:cxBall,y:cyBall});if(trackPoints.length>30)trackPoints.shift();
+    lastBall={x,y,w,h,t:now};trackLastSeen=now;trackPoints.push({x:cxBall,y:cyBall});if(trackPoints.length>30)trackPoints.shift();
     drawOverlay([{bbox:chosen.bbox,score:chosen.score}]);
    }else{
-    if(shotCandidate&&Date.now()-shotCandidate.seen>1400){unknownEvents++;shotCandidate=null}
-    if(Date.now()-trackLastSeen>1200){lastBall=null;trackPoints=[];ballHistory=[];trackId++}
+    if(shotCandidate&&Date.now()-shotCandidate.seen>3500){unknownEvents++;shotCandidate=null}
+    if(Date.now()-trackLastSeen>3500){lastBall=null;trackPoints=[];ballHistory=[];trackId++}
     drawOverlay();
    }
    fpsFrames++;const now=Date.now();if(!lastFpsAt)lastFpsAt=now;
