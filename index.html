@@ -130,7 +130,14 @@ async function loadYoloModel(){
   setStatus('Carregando biblioteca de visão computacional...');
   const {pipeline,env}=await timeout(import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2'),20000,'Download da biblioteca');
   env.allowLocalModels=false;
-  try{env.backends.onnx.wasm.numThreads=Math.max(1,Math.min(4,navigator.hardwareConcurrency||4))}catch(_){}
+  const isAndroid=/Android/i.test(navigator.userAgent||'') || /Android/i.test(navigator.userAgentData?.platform||'');
+  // Android WebGPU support is inconsistent across browsers/devices. Avoid starting
+  // a GPU pipeline that may remain pending while a second WASM pipeline is started.
+  // WASM single-thread mode also avoids SharedArrayBuffer/COOP-COEP worker deadlocks.
+  try{
+   env.backends.onnx.wasm.numThreads=isAndroid?1:Math.max(1,Math.min(4,navigator.hardwareConcurrency||2));
+   if(isAndroid)env.backends.onnx.wasm.proxy=false;
+  }catch(_){}
   const progress=info=>{
    if(!info||!info.status)return;
    if(info.status==='progress'){
@@ -140,7 +147,11 @@ async function loadYoloModel(){
    else if(info.status==='done')setStatus('Arquivos do YOLO baixados. Inicializando o mecanismo de inferência...');
   };
   let adapter=null;
-  try{if(navigator.gpu?.requestAdapter)adapter=await timeout(navigator.gpu.requestAdapter(),8000,'Detecção de WebGPU')}catch(_){}
+  if(!isAndroid){
+   try{if(navigator.gpu?.requestAdapter)adapter=await timeout(navigator.gpu.requestAdapter(),8000,'Detecção de WebGPU')}catch(_){}
+  }else{
+   setStatus('Android detectado. Usando modo de compatibilidade WASM de uma thread para evitar travamento da GPU...');
+  }
   if(adapter){
    try{
     setStatus('GPU compatível encontrada. Inicializando YOLOv10n com WebGPU...');
@@ -152,7 +163,7 @@ async function loadYoloModel(){
    }
   }
   setStatus('Inicializando YOLOv10n em modo compatível (WASM)...');
-  detector=await timeout(pipeline('object-detection','onnx-community/yolov10n',{device:'wasm',progress_callback:progress}),90000,'Inicialização do YOLO em WASM');
+  detector=await timeout(pipeline('object-detection','onnx-community/yolov10n',{device:'wasm',progress_callback:progress}),150000,'Inicialização do YOLO em WASM');
   detectorDevice='WASM';
   return detector;
  })().catch(error=>{detector=null;throw error}).finally(()=>{detectorPromise=null});
@@ -182,7 +193,7 @@ async function detectLoop(){
  inferenceBusy=true;const started=performance.now();
  try{
   if(video.readyState>=2&&!video.paused&&!video.ended){
-   const infer=document.createElement('canvas'),scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
+   const infer=document.createElement('canvas'),scale=Math.min(1,( /Android/i.test(navigator.userAgent||'') ? 512 : 640 )/Math.max(video.videoWidth,video.videoHeight));
    infer.width=Math.max(1,Math.round(video.videoWidth*scale));infer.height=Math.max(1,Math.round(video.videoHeight*scale));
    infer.getContext('2d',{willReadFrequently:true}).drawImage(video,0,0,infer.width,infer.height);
    const predictions=await detector(infer,{threshold:.22});
