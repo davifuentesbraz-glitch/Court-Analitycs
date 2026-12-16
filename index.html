@@ -110,8 +110,12 @@ function count(){window.courtTrack?.('court_camera_attempt',{attempts:events.len
 $('mMade').onclick=()=>{events.push(true);count()};$('mMiss').onclick=()=>{events.push(false);count()};$('mUndo').onclick=()=>{events.pop();count()};
 $('camEnd').onclick=()=>{if(!events.length){$('camErr').textContent='Registre pelo menos uma tentativa.';return}$('made').value=events.filter(Boolean).length;$('att').value=events.length;$('title').value=$('title').value||'Treino por câmera';$('date').value=today();$('formPanel').scrollIntoView({behavior:'smooth'})};
 const video=$('preview'),canvas=$('overlay'),ctx=canvas.getContext('2d');
+// The previous UI markup did not include #intYolo although the analysis code updated it.
+// Create the status node defensively so a missing markup element can never abort model loading.
+let yoloStatusEl=$('intYolo');
+if(!yoloStatusEl){yoloStatusEl=document.createElement('p');yoloStatusEl.id='intYolo';yoloStatusEl.className='muted';yoloStatusEl.setAttribute('role','status');$('aiStatus').insertAdjacentElement('afterend',yoloStatusEl);}
 function setStatus(t){$('aiStatus').textContent=t} 
-function setYoloStatus(state,message){yoloState=state;$('intYolo').textContent=message;$('intYolo').className=state==='ready'?'status-good':state==='error'?'status-warn':'status-warn';}
+function setYoloStatus(state,message){yoloState=state;yoloStatusEl.textContent=message;yoloStatusEl.className=state==='ready'?'status-good':state==='error'?'status-warn':'status-warn';}
 function syncCanvas(){if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight}
 function drawOverlay(boxes=[]){if(!video.videoWidth)return;syncCanvas();ctx.clearRect(0,0,canvas.width,canvas.height);if(rim){ctx.strokeStyle='#2fd08a';ctx.lineWidth=Math.max(3,canvas.width/240);ctx.strokeRect(rim.x1,rim.y1,rim.x2-rim.x1,rim.y2-rim.y1);ctx.fillStyle='#2fd08a';ctx.font='bold '+Math.max(16,canvas.width/45)+'px sans-serif';ctx.fillText('ARO / ZONA DE PASSAGEM',rim.x1,Math.max(24,rim.y1-8))}
 if(trackPoints.length>1){ctx.beginPath();ctx.strokeStyle='#2867e8';ctx.lineWidth=Math.max(3,canvas.width/300);trackPoints.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}boxes.forEach(b=>{ctx.strokeStyle='#ff7a1a';ctx.lineWidth=Math.max(3,canvas.width/240);ctx.strokeRect(...b.bbox);ctx.fillStyle='#ff7a1a';ctx.font='bold '+Math.max(16,canvas.width/45)+'px sans-serif';ctx.fillText('YOLO · TRACK '+trackId+' · '+Math.round(b.score*100)+'%',b.bbox[0],Math.max(22,b.bbox[1]-6))});
