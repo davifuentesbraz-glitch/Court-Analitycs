@@ -96,7 +96,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 </main>
 <script>
-(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
+(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -130,7 +130,7 @@ async function stop(){aiRunning=false;video.playbackRate=1;if(stream){stream.get
 $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível. Use HTTPS.');await stop();video.srcObject=null;video.removeAttribute('src');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.hidden=false;canvas.hidden=false;await video.play();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;$('calibrateSuccess').disabled=false;$('camErr').textContent='Câmera ativa.';setStatus('Câmera pronta. Clique em “Marcar posição do aro” e arraste um retângulo fino sobre o aro.');drawOverlay()}catch(e){$('camErr').textContent='Não foi possível abrir a câmera: '+e.message+' Verifique a permissão do navegador.'}};
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrationMode='approach';calibrating=true;setStatus('Marque um retângulo na região por onde a bola chega ao aro, incluindo a região de possíveis erros.');drawOverlay()};
 $('calibrateSuccess').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrationMode='success';calibrating=true;setStatus('Marque um retângulo estreito dentro da abertura do aro e da rede, por onde a bola passa quando a cesta é convertida.');drawOverlay()};
-$('clearRim').onclick=()=>{rim=null;approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
+$('clearRim').onclick=()=>{rim=null;approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
 async function loadYoloModel(){
  if(detector){setYoloStatus('ready','YOLOv8n operacional · '+detectorDevice);return detector;}
  if(detectorPromise){setYoloStatus('loading','YOLOv8n ainda está carregando.');return detectorPromise;}
@@ -238,7 +238,7 @@ async function loadYoloModel(){
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
- events=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionLatched={approach:false,success:false};lastMotionSample=0;
+ events=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};lastMotionSample=0;
  motionCanvas=document.createElement('canvas');motionCanvas.width=320;motionCanvas.height=180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
@@ -271,14 +271,19 @@ async function detectLoop(){
     };
     const approachMotion=measure(approachZone),successMotion=measure(successZone);
     const approachAbove=approachMotion>=.07,successAbove=successMotion>=.07;
-    zoneMotionStreak.approach=approachAbove?zoneMotionStreak.approach+1:Math.max(0,zoneMotionStreak.approach-1);
-    zoneMotionStreak.success=successAbove?zoneMotionStreak.success+1:Math.max(0,zoneMotionStreak.success-1);
-    if(zoneMotionStreak.approach===0)zoneMotionLatched.approach=false;
-    if(zoneMotionStreak.success===0)zoneMotionLatched.success=false;
+    // Require two consecutive active samples, but re-arm after two quiet samples.
+    // The previous decay-based streak could take many frames to re-arm after a
+    // long movement, suppressing the second green-zone pulse of a layup.
+    zoneMotionStreak.approach=approachAbove?zoneMotionStreak.approach+1:0;
+    zoneMotionStreak.success=successAbove?zoneMotionStreak.success+1:0;
+    zoneMotionQuiet.approach=approachAbove?0:zoneMotionQuiet.approach+1;
+    zoneMotionQuiet.success=successAbove?0:zoneMotionQuiet.success+1;
+    if(zoneMotionQuiet.approach>=2)zoneMotionLatched.approach=false;
+    if(zoneMotionQuiet.success>=2)zoneMotionLatched.success=false;
     const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
     const successTriggered=zoneMotionStreak.success>=2&&!zoneMotionLatched.success;
-    if(approachTriggered)zoneMotionLatched.approach=true;
-    if(successTriggered)zoneMotionLatched.success=true;
+    if(approachTriggered){zoneMotionLatched.approach=true;zoneMotionQuiet.approach=0;}
+    if(successTriggered){zoneMotionLatched.success=true;zoneMotionQuiet.success=0;}
     // Optional YOLO corroboration: inspect only motion candidates, never gate or delay counting.
     if(yoloAuxEnabled&&(approachTriggered||successTriggered)&&detector&&!inferenceBusy){
      inferenceBusy=true;
@@ -291,43 +296,48 @@ async function detectLoop(){
     }
     let expiredNow=false;
     const eventNow=Date.now();
-    // A normal shot starts in the approach zone. A layup can enter the rim
-    // zone first, pass through the approach/verification zone, then return
-    // to the rim zone. An isolated rim-zone movement is only a candidate,
-    // never an automatic miss (it may be the player's body).
-    if(pendingRimEvent&&pendingRimEvent.kind!=='success-first'&&eventNow-pendingRimEvent.started>=3200){
+    // Máquina de estados:
+    // LARANJA -> VERDE = arremesso convencional convertido.
+    // VERDE -> LARANJA -> VERDE = bandeja convertida.
+    // Verde isolado não é cesta nem erro: pode ser movimento do jogador.
+    // Após iniciar uma sequência, a ausência da confirmação final vira erro.
+    if(pendingRimEvent&&pendingRimEvent.kind!=='success-first'&&eventNow-pendingRimEvent.started>=4000){
      registerOpticalEvent(false);expiredNow=true;
-     setStatus('ERRO registrado: a sequência não chegou à zona de acerto dentro do tempo previsto.');
+     setStatus('ERRO registrado: a sequência foi iniciada, mas não recebeu a confirmação final na zona verde.');
     }
-    if(pendingRimEvent&&pendingRimEvent.kind==='success-first'&&eventNow-pendingRimEvent.started>4000){
+    if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started>4500){
      pendingRimEvent=null;
     }
-    if(approachTriggered){
-     if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started<=4000){
-      pendingRimEvent={kind:'layup-approach',started:eventNow};
-      setStatus('Possível bandeja: movimento inicial na zona do aro e passagem pela zona de verificação. Aguardando retorno à zona do aro.');
-     }else if(pendingRimEvent?.kind==='approach'){
-      registerOpticalEvent(false);
-      pendingRimEvent={kind:'approach',started:eventNow};
-      setStatus('Nova aproximação detectada; tentativa anterior encerrada como erro e nova tentativa iniciada.');
-     }else if(!pendingRimEvent){
-      pendingRimEvent={kind:'approach',started:eventNow};
-      setStatus('Aproximação detectada. Aguardando passagem pela zona do aro em até 3,2 segundos.');
+    // Two zones firing in the same sample have no reliable temporal order.
+    // Ignore that sample instead of fabricating a make from simultaneous motion.
+    if(!(approachTriggered&&successTriggered)){
+     if(approachTriggered){
+      if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started<=4500){
+       pendingRimEvent={kind:'layup-approach',started:eventNow};
+       setStatus('Bandeja em andamento: verde → laranja detectado. Aguardando o retorno ao verde para confirmar o acerto.');
+      }else if(pendingRimEvent?.kind==='approach'){
+       registerOpticalEvent(false);
+       pendingRimEvent={kind:'approach',started:eventNow};
+       setStatus('Nova aproximação laranja detectada. A tentativa anterior terminou sem confirmação e foi registrada como erro.');
+      }else if(!pendingRimEvent){
+       pendingRimEvent={kind:'approach',started:eventNow};
+       setStatus('Arremesso iniciado na zona laranja. Aguardando confirmação na zona verde.');
+      }
+      // Repeated orange pulses during a layup do not restart its timer.
      }
-    }
-    if(successTriggered&&!expiredNow){
-     if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<3200){
-      registerOpticalEvent(true);
-      setStatus('ACERTO registrado: sequência aproximação → zona do aro.');
-     }else if(pendingRimEvent?.kind==='layup-approach'&&eventNow-pendingRimEvent.started<3200){
-      registerOpticalEvent(true);
-      setStatus('ACERTO registrado: sequência de bandeja zona do aro → verificação → zona do aro.');
-     }else if(!pendingRimEvent){
-      pendingRimEvent={kind:'success-first',started:eventNow};
-      setStatus('Movimento na zona do aro detectado. Aguardando possível sequência de bandeja; ainda não será contado como erro.');
+     if(successTriggered&&!expiredNow){
+      if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<4000){
+       registerOpticalEvent(true);
+       setStatus('ACERTO registrado: sequência laranja → verde.');
+      }else if(pendingRimEvent?.kind==='layup-approach'&&eventNow-pendingRimEvent.started<4000){
+       registerOpticalEvent(true);
+       setStatus('BANDEJA CONVERTIDA: sequência verde → laranja → verde confirmada.');
+      }else if(!pendingRimEvent){
+       pendingRimEvent={kind:'success-first',started:eventNow};
+       setStatus('Movimento inicial na zona verde. Aguardando possível sequência de bandeja; ainda não será contado como acerto ou erro.');
+      }
      }
-    }
-   }
+    }   }
    previousMotionFrame=frame;
    const m=events.filter(Boolean).length;
    $('intYolo').textContent='Contagem óptica · sem YOLO · vídeo em '+video.playbackRate.toFixed(1)+'x · amostragem ~11 quadros/s · '+m+' acertos / '+(events.length-m)+' erros';
