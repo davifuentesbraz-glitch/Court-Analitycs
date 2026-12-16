@@ -510,7 +510,7 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
 (()=> {
  const $=id=>document.getElementById(id),sb=window.courtSupabase;
  // Shot chart coordinates use a half-court coordinate system; attempts are persisted locally.
- const shotKey='court-analytics-shot-events';let shots=[];try{shots=JSON.parse(localStorage.getItem(shotKey)||'[]')}catch(_){}
+ const shotKey='court-analytics-shot-events';let shots=[];try{const storedShots=JSON.parse(localStorage.getItem(shotKey)||'[]');shots=Array.isArray(storedShots)?storedShots:[]}catch(_){}
  let shotMadeMode=true;const court=$('shotCourt'),cx=court.getContext('2d');
  function drawCourt(){if(!court)return;const w=court.width,h=court.height,s=Math.min((w-48)/15,(h-48)/14),left=(w-15*s)/2,right=left+15*s,top=24,base=top+14*s,bx=w/2,by=base-1.575*s;cx.clearRect(0,0,w,h);cx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()||'#17130f';cx.fillRect(0,0,w,h);cx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#c39a69';cx.lineWidth=2.4;cx.lineJoin='round';cx.strokeRect(left,top,15*s,14*s);
  // Half-court FIBA proportions: 15 m wide x 14 m from baseline to midcourt.
