@@ -195,91 +195,124 @@ async function loadYoloModel(){
  window.addEventListener('online',()=>{if(!detector&&!detectorPromise)window.courtPreloadYolo()});
 
 $('aiOn').onclick=async()=>{
- if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';setStatus('Análise pausada.');return}
+ if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar contagem automática';if(video.src)video.pause();setStatus('Análise pausada. Toque em retomar para continuar.');return}
  if(!rim){setStatus('Primeiro marque a posição do aro.');return}
  $('aiOn').disabled=true;$('aiOn').textContent='Carregando YOLO...';
  $('intYolo').textContent='Inicializando modelo...';$('intYolo').className='status-warn';
  try{
   await loadYoloModel();
+  trackPoints=[];trackLastSeen=0;lastBall=null;shotCandidate=null;ballHistory=[];unknownEvents=0;
+  processedFrames=0;ballDetections=0;lastBallScore=0;fpsFrames=0;lastFpsAt=0;lastClassifiedAt=0;
+  // Uploaded clips are often paused for hoop calibration or may already be at the end.
+  // Always start/restart the clip when automatic analysis is requested.
+  if(video.src){
+   if(video.ended||video.currentTime>=Math.max(0,video.duration-.15))video.currentTime=0;
+   video.playbackRate=.65;
+   await video.play();
+  }else if(video.readyState<2){
+   throw new Error('Abra a câmera ou carregue um vídeo antes de iniciar a análise.');
+  }else if(video.paused){
+   await video.play();
+  }
   aiRunning=true;$('aiOn').textContent='Pausar contagem automática';
-  trackPoints=[];trackLastSeen=0;shotCandidate=null;ballHistory=[];unknownEvents=0;
-  setStatus('YOLO ativo. Rastreando a classe sports ball; trajetória e cruzamento do aro são estimativas, não confirmação física da cesta.');
-  $('intYolo').textContent='YOLOv10n carregado · '+detectorDevice;$('intYolo').className='status-good';
+  setStatus('Análise iniciada. O vídeo será reproduzido mais lentamente para aumentar a quantidade de quadros analisados.');
+  $('intYolo').textContent='YOLOv10n carregado · '+detectorDevice+' · aguardando quadros';$('intYolo').className='status-good';
   detectLoop();
  }catch(e){
   aiRunning=false;$('aiOn').textContent='Tentar carregar YOLO novamente';
-  $('intYolo').textContent='Falha ao carregar YOLO: '+e.message;$('intYolo').className='status-warn';
-  setStatus('Não foi possível iniciar o YOLO: '+e.message+' Verifique a conexão e tente novamente.');
+  $('intYolo').textContent='Falha ao iniciar: '+e.message;$('intYolo').className='status-warn';
+  setStatus('Não foi possível iniciar a análise: '+e.message);
  }finally{$('aiOn').disabled=false}
 };
-let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null;
+let detectorDevice='não inicializado',inferenceFps=0,lastFpsAt=0,fpsFrames=0,lastInferenceMs=0,videoObjectUrl=null,processedFrames=0,ballDetections=0,lastBallScore=0;
 async function detectLoop(){
  if(!aiRunning||inferenceBusy)return;
  inferenceBusy=true;const started=performance.now();
  try{
   if(video.readyState>=2&&!video.paused&&!video.ended){
-   const infer=document.createElement('canvas'),scale=Math.min(1,( /Android/i.test(navigator.userAgent||'') ? 512 : 640 )/Math.max(video.videoWidth,video.videoHeight));
-   infer.width=Math.max(1,Math.round(video.videoWidth*scale));infer.height=Math.max(1,Math.round(video.videoHeight*scale));
-   infer.getContext('2d',{willReadFrequently:true}).drawImage(video,0,0,infer.width,infer.height);
-   const predictions=await detector(infer,{threshold:.22});
-   const balls=predictions.filter(p=>String(p.label||'').toLowerCase()==='sports ball'&&p.score>=.32)
-    .map(p=>({bbox:[p.box.xmin/scale,p.box.ymin/scale,(p.box.xmax-p.box.xmin)/scale,(p.box.ymax-p.box.ymin)/scale],score:p.score}));
+   // Analyze a crop around the calibrated hoop. This gives a distant ball more
+   // pixels than resizing the entire portrait video to 512 px.
+   const vw=video.videoWidth,vh=video.videoHeight,rw=Math.max(12,rim.x2-rim.x1),rh=Math.max(12,rim.y2-rim.y1);
+   const side=Math.min(Math.max(rw,rh)*12,Math.max(vw,vh));
+   const cx=(rim.x1+rim.x2)/2,cy=(rim.y1+rim.y2)/2;
+   const left=Math.max(0,Math.min(vw-side,cx-side/2)),top=Math.max(0,Math.min(vh-side,cy-side/2));
+   const cropW=Math.max(1,Math.min(vw-left,side)),cropH=Math.max(1,Math.min(vh-top,side));
+   const scale=Math.min(1,512/Math.max(cropW,cropH));
+   const infer=document.createElement('canvas');
+   infer.width=Math.max(1,Math.round(cropW*scale));infer.height=Math.max(1,Math.round(cropH*scale));
+   infer.getContext('2d',{willReadFrequently:true}).drawImage(video,left,top,cropW,cropH,0,0,infer.width,infer.height);
+   const predictions=await detector(infer,{threshold:.08});
+   processedFrames++;
+   const balls=predictions.filter(p=>String(p.label||'').toLowerCase()==='sports ball'&&p.score>=.12)
+    .map(p=>({bbox:[left+p.box.xmin/scale,top+p.box.ymin/scale,(p.box.xmax-p.box.xmin)/scale,(p.box.ymax-p.box.ymin)/scale],score:p.score}));
    let chosen=null;
    if(balls.length){
+    ballDetections+=balls.length;
     if(lastBall){const px=lastBall.x+lastBall.w/2,py=lastBall.y+lastBall.h/2;
      chosen=balls.map(q=>({q,d:Math.hypot(q.bbox[0]+q.bbox[2]/2-px,q.bbox[1]+q.bbox[3]/2-py)}))
-      .filter(v=>v.d<Math.max(100,video.videoWidth*.22)).sort((x,y)=>x.d-y.d)[0]?.q||null}
+      .filter(v=>v.d<Math.max(150,vw*.30)).sort((x,y)=>x.d-y.d)[0]?.q||null}
     if(!chosen)chosen=balls.sort((x,y)=>y.score-x.score)[0];
    }
    if(chosen){
-    const [x,y,w,h]=chosen.bbox,cx=x+w/2,cy=y+h/2,now=Date.now();
+    const [x,y,w,h]=chosen.bbox,cxBall=x+w/2,cyBall=y+h/2,now=Date.now();
+    lastBallScore=chosen.score;
     if(lastBall){
      const prevX=lastBall.x+lastBall.w/2,prevY=lastBall.y+lastBall.h/2;
-     const dx=cx-prevX,dy=cy-prevY,dt=now-trackLastSeen;
-     const radius=Math.max(w,h)*.45,innerLeft=rim.x1-radius,innerRight=rim.x2+radius;
-     const nearX=cx>=rim.x1-(rim.x2-rim.x1)*1.4&&cx<=rim.x2+(rim.x2-rim.x1)*1.4;
-     const approaching=Math.abs(cx-(rim.x1+rim.x2)/2)<Math.abs(prevX-(rim.x1+rim.x2)/2)+video.videoWidth*.025;
-     const upward=dy< -Math.max(2,h*.12);
-     const descending=dy>Math.max(2,h*.12);
-     // A shot candidate is created only when the tracked ball is rising toward the calibrated hoop.
-     ballHistory.push({x:cx,y:cy,t:now});if(ballHistory.length>5)ballHistory.shift();const stableRise=ballHistory.length>=3&&(ballHistory[0].y-ballHistory[ballHistory.length-1].y)>Math.max(5,h*.16);if(upward&&stableRise&&nearX&&approaching&&cy>rim.y1-(rim.y2-rim.y1)*7&&cy<rim.y1+(rim.y2-rim.y1)*2&&now-lastClassifiedAt>1300){
-      shotCandidate={started:now,peakY:cy,lastX:cx,lastY:cy,seen:now};
+     const dx=cxBall-prevX,dy=cyBall-prevY;
+     const rimW=Math.max(1,rim.x2-rim.x1),rimH=Math.max(1,rim.y2-rim.y1);
+     const nearX=cxBall>=rim.x1-rimW*2.2&&cxBall<=rim.x2+rimW*2.2;
+     const upward=dy< -Math.max(1,h*.06);
+     const descending=dy>Math.max(1,h*.06);
+     ballHistory.push({x:cxBall,y:cyBall,t:now});if(ballHistory.length>6)ballHistory.shift();
+     // Less restrictive candidate gate: the previous version required a stable
+     // three-frame rise and horizontal approach, which discarded many real shots.
+     if(upward&&nearX&&cyBall>rim.y1-rimH*9&&cyBall<rim.y2+rimH*2&&now-lastClassifiedAt>1000){
+      shotCandidate={started:now,peakY:cyBall,lastX:cxBall,lastY:cyBall,seen:now};
      }
-     if(shotCandidate){
-      shotCandidate.peakY=Math.min(shotCandidate.peakY,cy);shotCandidate.lastX=cx;shotCandidate.lastY=cy;shotCandidate.seen=now;
-      const crossedDown=prevY<=rim.y2&&cy>rim.y2&&descending;
-      if(crossedDown&&now-shotCandidate.started>100&&now-shotCandidate.started<5000){
-       const crossX=prevX+(cx-prevX)*((rim.y2-prevY)/(cy-prevY));const inside=crossX>=innerLeft&&crossX<=innerRight;
-       const inMissWindow=crossX>=rim.x1-(rim.x2-rim.x1)*1.1&&crossX<=rim.x2+(rim.x2-rim.x1)*1.1;
-       if(inside){
-        events.push(true);lastCount=now;lastClassifiedAt=now;count();
-        setStatus('ACERTO PROVÁVEL: bola cruzou a abertura do aro em trajetória descendente. Revise a contagem.');
-       }else if(inMissWindow){
-        events.push(false);lastClassifiedAt=now;count();
-        setStatus('ERRO PROVÁVEL: trajetória descendente passou pela zona do aro, mas fora da abertura calibrada.');
-       }else{
-        unknownEvents++;setStatus('Tentativa inconclusiva: trajetória não cruzou uma região confiável do aro. Não foi contabilizada.');
-       }
-       shotCandidate=null;
-      }else if(now-shotCandidate.started>5000||now-shotCandidate.seen>850){unknownEvents++;shotCandidate=null;setStatus('Tentativa inconclusiva: rastreamento perdido antes de determinar o resultado. Nenhum erro foi adicionado.')}
+     const crossedDown=prevY<=rim.y2&&cyBall>rim.y2&&descending;
+     const candidateValid=shotCandidate&&now-shotCandidate.started<7000;
+     if(crossedDown&&nearX&&(candidateValid||prevY<rim.y1-rimH*.25)){
+      const crossX=prevX+(cxBall-prevX)*((rim.y2-prevY)/(cyBall-prevY));
+      const ballRadius=Math.max(w,h)*.35;
+      const inside=crossX>=rim.x1-ballRadius*.25&&crossX<=rim.x2+ballRadius*.25;
+      const inMissWindow=crossX>=rim.x1-rimW*.85&&crossX<=rim.x2+rimW*.85;
+      if(inside){
+       events.push(true);lastCount=now;lastClassifiedAt=now;count();
+       setStatus('ACERTO PROVÁVEL: bola detectada cruzando a zona do aro em trajetória descendente. Revise o resultado.');
+      }else if(inMissWindow){
+       events.push(false);lastClassifiedAt=now;count();
+       setStatus('ERRO PROVÁVEL: bola detectada passando pela zona do aro fora da abertura calibrada. Revise o resultado.');
+      }else{
+       unknownEvents++;setStatus('Trajetória próxima ao aro, mas inconclusiva. Não foi classificada como erro.');
+      }
+      shotCandidate=null;
+     }else if(shotCandidate){
+      shotCandidate.seen=now;shotCandidate.lastX=cxBall;shotCandidate.lastY=cyBall;
+      if(now-shotCandidate.started>7000){unknownEvents++;shotCandidate=null}
      }
     }
-    lastBall={x,y,w,h};trackLastSeen=now;trackPoints.push({x:cx,y:cy});if(trackPoints.length>24)trackPoints.shift();
+    lastBall={x,y,w,h};trackLastSeen=now;trackPoints.push({x:cxBall,y:cyBall});if(trackPoints.length>30)trackPoints.shift();
     drawOverlay([{bbox:chosen.bbox,score:chosen.score}]);
    }else{
-    if(shotCandidate&&Date.now()-shotCandidate.seen>850){unknownEvents++;shotCandidate=null;setStatus('Bola perdida antes da classificação. Tentativa marcada como inconclusiva, não como erro.')}
-    if(Date.now()-trackLastSeen>700){lastBall=null;trackPoints=[];ballHistory=[];trackId++}drawOverlay();
+    if(shotCandidate&&Date.now()-shotCandidate.seen>1400){unknownEvents++;shotCandidate=null}
+    if(Date.now()-trackLastSeen>1200){lastBall=null;trackPoints=[];ballHistory=[];trackId++}
+    drawOverlay();
    }
    fpsFrames++;const now=Date.now();if(!lastFpsAt)lastFpsAt=now;
    if(now-lastFpsAt>=1000){inferenceFps=fpsFrames*1000/(now-lastFpsAt);fpsFrames=0;lastFpsAt=now}
    lastInferenceMs=performance.now()-started;
-   $('intYolo').textContent='YOLOv10n ativo · '+detectorDevice+' · '+inferenceFps.toFixed(1)+' análises/s · '+Math.round(lastInferenceMs)+' ms';
+   $('intYolo').textContent='YOLOv10n · '+detectorDevice+' · '+inferenceFps.toFixed(1)+' quadros/s · '+Math.round(lastInferenceMs)+' ms · bolas: '+ballDetections+' · confiança: '+Math.round(lastBallScore*100)+'%';
    $('intYolo').className='status-good';
+   if(processedFrames%15===0)setStatus('Analisando vídeo · '+Math.floor(video.currentTime)+'s/'+Math.floor(video.duration||0)+'s · '+processedFrames+' quadros avaliados · '+ballDetections+' detecções de bola · '+events.length+' tentativas classificadas.');
   }
- }catch(e){setStatus('Falha na inferência YOLO: '+e.message);$('intYolo').textContent='Erro de inferência: '+e.message;$('intYolo').className='status-warn';aiRunning=false;$('aiOn').textContent='Retomar contagem automática'}
- finally{inferenceBusy=false;if(aiRunning)setTimeout(detectLoop,Math.max(80,180-(performance.now()-started)))}
+ }catch(e){
+  setStatus('Falha na inferência YOLO: '+e.message);
+  $('intYolo').textContent='Erro de inferência: '+e.message;$('intYolo').className='status-warn';
+  aiRunning=false;$('aiOn').textContent='Retomar contagem automática';video.playbackRate=1;
+ }
+ finally{inferenceBusy=false;if(aiRunning)setTimeout(detectLoop,Math.max(60,100-(performance.now()-started)))}
 }
-$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto. Reproduza, marque a posição do aro e inicie a inferência YOLO. A contagem é experimental.')};video.onended=()=>{aiRunning=false;$('aiOn').textContent='Iniciar contagem automática';setStatus('Vídeo finalizado. Revise os eventos detectados antes de salvar o treino.')};video.play().catch(e=>{$('camErr').textContent='Não foi possível reproduzir o vídeo: '+e.message})};
+$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto. Pause se necessário, marque o aro e toque em Iniciar contagem. O sistema reiniciará o vídeo automaticamente para analisá-lo.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{aiRunning=false;video.playbackRate=1;$('aiOn').textContent='Analisar vídeo novamente';const summary='Vídeo finalizado · '+processedFrames+' quadros analisados · '+ballDetections+' detecções de bola · '+events.length+' tentativas · '+unknownEvents+' inconclusivas.';setStatus(summary+(processedFrames===0?' A análise não chegou a processar nenhum quadro. Toque em Analisar vídeo novamente.':ballDetections===0?' O modelo não conseguiu localizar a bola. Aumente o zoom no aro, melhore a iluminação e aproxime a câmera.':events.length===0?' A bola foi detectada, mas nenhuma trajetória cruzou a região calibrada. Confira a marcação do aro e o enquadramento.':' Revise as tentativas antes de salvar o treino.'))};video.play().catch(e=>{$('camErr').textContent='Não foi possível reproduzir o vídeo: '+e.message})};
 window.addEventListener('beforeunload',stop);render();
 })();
 </script>
