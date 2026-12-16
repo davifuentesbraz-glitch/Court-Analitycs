@@ -85,7 +85,7 @@ input,textarea,select{background:#100e0c;color:var(--text);border:1px solid #514
 <div class="card"><small>ARREMESSOS CERTOS</small><b id="sMade">0</b><span class="muted" id="sMadeD">0 tentativas</span></div>
 <div class="card"><small>TREINOS</small><b id="sCount">0</b><span class="muted" id="sBest">—</span></div>
 <div class="card"><small>TEMPO TOTAL</small><b id="sTime">0h 0min</b><span class="muted">Duração acumulada</span></div></section>
-<section class="panel" id="cameraPanel"><h2>Análise por câmera</h2><p class="muted">Detecção YOLOv10n (COCO) executada localmente no navegador. O rastreamento associa detecções entre quadros e estima a passagem pela zona do aro. A contagem de cesta é experimental: confirme os resultados manualmente.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="calibrate" disabled>Marcar posição do aro</button><button class="btn ghost" id="clearRim" disabled>Limpar calibração</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Usar contagem no formulário</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Abra a câmera, marque uma faixa horizontal sobre o aro e inicie a análise. O modelo identifica a bola; a região do aro é definida manualmente.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p></section>
+<section class="panel" id="cameraPanel"><h2>Análise por câmera</h2><p class="muted">Detecção YOLOv8n (COCO) executada localmente no navegador. O rastreamento associa detecções entre quadros e estima a passagem pela zona do aro. A contagem de cesta é experimental: confirme os resultados manualmente.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="calibrate" disabled>Marcar posição do aro</button><button class="btn ghost" id="clearRim" disabled>Limpar calibração</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Usar contagem no formulário</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Abra a câmera, marque uma faixa horizontal sobre o aro e inicie a análise. O modelo identifica a bola; a região do aro é definida manualmente.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p></section>
 <section class="two" id="overviewTwo"><div class="panel" id="evolutionPanel"><h2>Evolução do aproveitamento</h2><p class="muted">Últimos treinos, do mais antigo ao mais recente</p><div class="bars" id="bars"></div></div>
 <div class="panel" id="formPanel"><h2>Registrar treino</h2><form id="f" novalidate>
 <label class="full">Nome do treino<input id="title" maxlength="60" placeholder="Ex.: Arremessos de três pontos"></label>
@@ -128,9 +128,9 @@ $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw 
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrating=true;setStatus('Arraste sobre a largura do aro. Inclua uma pequena faixa acima e abaixo do aro.');drawOverlay()};
 $('clearRim').onclick=()=>{rim=null;lastBall=null;setStatus('Calibração removida. Marque novamente a posição do aro.');drawOverlay()};
 async function loadYoloModel(){
- if(detector){setYoloStatus('ready','YOLOv10n operacional · '+detectorDevice);return detector;}
- if(detectorPromise){setYoloStatus('loading','YOLOv10n ainda está carregando. Aguarde a inicialização.');return detectorPromise;}
- yoloLastError='';setYoloStatus('loading','Carregando biblioteca e modelo YOLOv10n...');
+ if(detector){setYoloStatus('ready','YOLOv8n operacional · '+detectorDevice);return detector;}
+ if(detectorPromise){setYoloStatus('loading','YOLOv8n ainda está carregando. Aguarde a inicialização.');return detectorPromise;}
+ yoloLastError='';setYoloStatus('loading','Carregando biblioteca e modelo YOLOv8n...');
  detectorPromise=(async()=>{
   const timeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' excedeu '+Math.round(ms/1000)+' segundos.')),ms))]);
   setStatus('Carregando biblioteca de visão computacional...');
@@ -151,8 +151,8 @@ async function loadYoloModel(){
    if(!info||!info.status)return;
    if(info.status==='progress'){
     const pct=Number.isFinite(info.progress)?Math.round(info.progress):null;
-    setStatus('Baixando modelo YOLOv10n'+(info.file?' · '+info.file.split('/').pop():'')+(pct!==null?' · '+pct+'%':'')+'. Não feche esta página.');
-   }else if(info.status==='initiate')setStatus('Iniciando download dos arquivos do YOLOv10n...');
+    setStatus('Baixando modelo YOLOv8n'+(info.file?' · '+info.file.split('/').pop():'')+(pct!==null?' · '+pct+'%':'')+'. Não feche esta página.');
+   }else if(info.status==='initiate')setStatus('Iniciando download dos arquivos do YOLOv8n...');
    else if(info.status==='done')setStatus('Arquivos do YOLO baixados. Inicializando o mecanismo de inferência...');
   };
   let adapter=null;
@@ -163,21 +163,21 @@ async function loadYoloModel(){
   }
   if(adapter){
    try{
-    setStatus('GPU compatível encontrada. Inicializando YOLOv10n com WebGPU...');
-    detector=await timeout(pipeline('object-detection','onnx-community/yolov10n',{device:'webgpu',progress_callback:progress}),60000,'Inicialização do YOLO com WebGPU');
+    setStatus('GPU compatível encontrada. Inicializando YOLOv8n com WebGPU...');
+    detector=await timeout(pipeline('object-detection','webnn/yolov8n',{device:'webgpu',progress_callback:progress}),60000,'Inicialização do YOLO com WebGPU');
     const warmup=document.createElement('canvas');warmup.width=320;warmup.height=320;
     await timeout(detector(warmup,{threshold:.5}),30000,'Teste de inferência WebGPU');
-    detectorDevice='WebGPU';setYoloStatus('ready','YOLOv10n operacional · WebGPU · teste de inferência concluído');
+    detectorDevice='WebGPU';setYoloStatus('ready','YOLOv8n operacional · WebGPU · teste de inferência concluído');
     return detector;
    }catch(gpuError){
     setStatus('WebGPU não concluiu a inicialização. Tentando modo compatível WASM...');
    }
   }
-  setStatus('Inicializando YOLOv10n em modo compatível (WASM)...');
-  detector=await timeout(pipeline('object-detection','onnx-community/yolov10n',{device:'wasm',progress_callback:progress}),150000,'Inicialização do YOLO em WASM');
+  setStatus('Inicializando YOLOv8n em modo compatível (WASM)...');
+  detector=await timeout(pipeline('object-detection','webnn/yolov8n',{device:'wasm',progress_callback:progress}),150000,'Inicialização do YOLO em WASM');
   const warmup=document.createElement('canvas');warmup.width=320;warmup.height=320;
   await timeout(detector(warmup,{threshold:.5}),30000,'Teste de inferência WASM');
-  detectorDevice='WASM';setYoloStatus('ready','YOLOv10n operacional · WASM · teste de inferência concluído');
+  detectorDevice='WASM';setYoloStatus('ready','YOLOv8n operacional · WASM · teste de inferência concluído');
   return detector;
  })().catch(error=>{detector=null;yoloLastError=error?.message||String(error);setYoloStatus('error','YOLO indisponível: '+yoloLastError);throw error}).finally(()=>{detectorPromise=null});
  return detectorPromise;
@@ -188,12 +188,12 @@ async function loadYoloModel(){
  // across page reloads and browser sessions where storage is retained.
  let yoloPreloadScheduled=false;
  window.courtPreloadYolo=()=>{
-  if(detector){setStatus('YOLOv10n pronto. Modelo já carregado neste acesso.');return}
+  if(detector){setStatus('YOLOv8n pronto. Modelo já carregado neste acesso.');return}
   if(detectorPromise||yoloPreloadScheduled)return;
   yoloPreloadScheduled=true;
   const start=()=>{
    loadYoloModel().then(()=>{
-    setStatus('YOLOv10n pronto. Modelo carregado e armazenado em cache para os próximos treinos.');
+    setStatus('YOLOv8n pronto. Modelo carregado e armazenado em cache para os próximos treinos.');
    }).catch(error=>{
     yoloPreloadScheduled=false;
     setStatus('Pré-carregamento do YOLO não concluído: '+error.message+'. A contagem tentará carregar novamente quando solicitada.');
@@ -208,8 +208,8 @@ $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Retomar análise';if(video.src)video.pause();setStatus('Análise pausada. YOLO permanece carregado.');return}
  if(!rim){setStatus('Primeiro marque a posição do aro.');return}
  $('aiOn').disabled=true;$('aiOn').textContent=detector?'Preparando análise...':'Carregando YOLO...';
- if(detector)setYoloStatus('ready','YOLOv10n operacional · '+detectorDevice+' · pronto para analisar');
- else setYoloStatus('loading','Carregando modelo YOLOv10n. Ainda não está pronto para inferência.');
+ if(detector)setYoloStatus('ready','YOLOv8n operacional · '+detectorDevice+' · pronto para analisar');
+ else setYoloStatus('loading','Carregando modelo YOLOv8n. Ainda não está pronto para inferência.');
  try{
   await loadYoloModel();
   trackPoints=[];trackLastSeen=0;lastBall=null;shotCandidate=null;ballHistory=[];unknownEvents=0;
@@ -229,7 +229,7 @@ $('aiOn').onclick=async()=>{
   }
   aiRunning=true;analysisStartedAt=Date.now();lastProcessedAt=analysisStartedAt;$('aiOn').textContent='Pausar análise';
   setStatus('YOLO operacional. Análise iniciada; aguardando os primeiros quadros.');
-  setYoloStatus('ready','YOLOv10n operacional · '+detectorDevice+' · aguardando inferência dos quadros do vídeo');
+  setYoloStatus('ready','YOLOv8n operacional · '+detectorDevice+' · aguardando inferência dos quadros do vídeo');
   detectLoop();
  }catch(e){
   aiRunning=false;$('aiOn').textContent='Tentar carregar YOLO novamente';
@@ -314,7 +314,7 @@ async function detectLoop(){
    fpsFrames++;const now=Date.now();if(!lastFpsAt)lastFpsAt=now;
    if(now-lastFpsAt>=1000){inferenceFps=fpsFrames*1000/(now-lastFpsAt);fpsFrames=0;lastFpsAt=now}
    lastInferenceMs=performance.now()-started;
-   $('intYolo').textContent='YOLOv10n · '+detectorDevice+' · '+inferenceFps.toFixed(1)+' quadros/s · '+Math.round(lastInferenceMs)+' ms · bolas: '+ballDetections+' · confiança: '+Math.round(lastBallScore*100)+'%';
+   $('intYolo').textContent='YOLOv8n · '+detectorDevice+' · '+inferenceFps.toFixed(1)+' quadros/s · '+Math.round(lastInferenceMs)+' ms · bolas: '+ballDetections+' · confiança: '+Math.round(lastBallScore*100)+'%';
    $('intYolo').className='status-good';
    if(processedFrames%15===0)setStatus('Analisando vídeo · '+Math.floor(video.currentTime)+'s/'+Math.floor(video.duration||0)+'s · '+processedFrames+' quadros avaliados · '+ballDetections+' detecções de bola · '+events.length+' tentativas classificadas.');
   }
@@ -325,7 +325,7 @@ async function detectLoop(){
  }
  finally{inferenceBusy=false;if(aiRunning){if(video.ended){aiRunning=false;video.playbackRate=1;$('aiOn').textContent='Analisar vídeo novamente';count();setStatus('Vídeo finalizado · '+processedFrames+' quadros analisados · '+ballDetections+' detecções de bola · '+events.length+' tentativas · '+unknownEvents+' inconclusivas.'+(processedFrames===0?' Nenhum quadro foi processado: verifique a decodificação do vídeo e o estado do YOLO.':''));}else setTimeout(detectLoop,Math.max(60,100-(performance.now()-started)))}}
 }
-$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{video.pause();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto e pausado. Marque o aro; ao iniciar, o YOLO será validado e a análise começará do início.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{video.playbackRate=1;if(inferenceBusy){setStatus('Vídeo chegou ao fim. Aguardando a última inferência YOLO terminar...');return}aiRunning=false;count();$('aiOn').textContent='Analisar vídeo novamente';const summary='Vídeo finalizado · '+processedFrames+' quadros analisados · '+ballDetections+' detecções de bola · '+events.length+' tentativas · '+unknownEvents+' inconclusivas.';setStatus(summary+(processedFrames===0?' Nenhum quadro foi processado. Confira o diagnóstico do YOLO e a decodificação do vídeo.':ballDetections===0?' O modelo executou, mas não identificou a classe sports ball nos quadros analisados.':events.length===0?' Bola detectada, mas nenhuma trajetória foi classificada na zona do aro. Confira a calibração.':' Revise as tentativas antes de salvar o treino.'))};video.onerror=()=>{aiRunning=false;video.playbackRate=1;setStatus('Erro ao ler o vídeo. Tente um MP4 H.264 com áudio opcional e resolução 720p ou 1080p.');$('intYolo').textContent='Falha na leitura do vídeo';$('intYolo').className='status-warn'};video.play().catch(e=>{$('camErr').textContent='Não foi possível reproduzir o vídeo: '+e.message})};
+$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.preload='metadata';video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto e pausado. Marque o aro; ao iniciar, o YOLO será validado e a análise começará do início.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{video.playbackRate=1;if(inferenceBusy){setStatus('Vídeo chegou ao fim. Aguardando a última inferência YOLO terminar...');return}aiRunning=false;count();$('aiOn').textContent='Analisar vídeo novamente';const summary='Vídeo finalizado · '+processedFrames+' quadros analisados · '+ballDetections+' detecções de bola · '+events.length+' tentativas · '+unknownEvents+' inconclusivas.';setStatus(summary+(processedFrames===0?' Nenhum quadro foi processado. Confira o diagnóstico do YOLO e a decodificação do vídeo.':ballDetections===0?' O modelo executou, mas não identificou a classe sports ball nos quadros analisados.':events.length===0?' Bola detectada, mas nenhuma trajetória foi classificada na zona do aro. Confira a calibração.':' Revise as tentativas antes de salvar o treino.'))};video.onerror=()=>{aiRunning=false;video.playbackRate=1;setStatus('Erro ao ler o vídeo. Tente um MP4 H.264 com áudio opcional e resolução 720p ou 1080p.');$('intYolo').textContent='Falha na leitura do vídeo';$('intYolo').className='status-warn'};};
 window.addEventListener('beforeunload',stop);render();
 })();
 </script>
