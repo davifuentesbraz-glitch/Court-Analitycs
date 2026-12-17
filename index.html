@@ -374,6 +374,11 @@ input,textarea,select{border-radius:8px!important}
 
 
 /* LAYOUT FIX — charts occupy the available dashboard width */
+
+/* Evolution panel is mounted directly inside the home grid */
+#screen-home>#evolutionPanel{display:block!important;grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0;margin:0 0 16px!important}
+#screen-home>#evolutionPanel .bars{width:100%!important;max-width:none!important}
+
 #overviewTwo{display:block!important;width:100%;min-width:0}
 #overviewTwo>#evolutionPanel{display:block!important;width:100%!important;max-width:none!important;min-width:0;grid-column:1/-1!important;margin:0 0 16px!important}
 #overviewTwo>#formPanel{display:block;width:100%;max-width:none;margin:0}
