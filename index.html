@@ -563,6 +563,26 @@ input,textarea,select{border-radius:8px!important}
  #statsGrid>.card:first-child{grid-column:1/-1!important}
  #statsGrid>.card:not(:first-child){min-height:116px;padding:16px}
 }
+
+/* DONUT MICRO-ADJUSTMENT — compact centered copy with safe inner clearance */
+#statsGrid>.card:first-child{align-items:center!important;justify-content:center!important;text-align:center!important;gap:2px!important}
+#statsGrid>.card:first-child>*{width:min(184px,76%)!important;max-width:min(184px,76%)!important;margin:0!important;text-align:center!important}
+#statsGrid>.card:first-child small{font-size:clamp(9px,.9vw,11px)!important;line-height:1.15!important;letter-spacing:.06em}
+#statsGrid>.card:first-child b{font-size:clamp(36px,3.6vw,46px)!important;line-height:1!important;margin:2px 0!important}
+#statsGrid>.card:first-child .muted{font-size:clamp(10px,.95vw,12px)!important;line-height:1.2!important}
+#statsGrid>.card:first-child:before{width:clamp(190px,17vw,218px)!important;height:clamp(190px,17vw,218px)!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important}
+#statsGrid>.card:first-child:after{width:clamp(204px,18vw,232px)!important;height:clamp(204px,18vw,232px)!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important}
+@media(max-width:900px){
+ #statsGrid>.card:first-child>*{width:min(184px,76%)!important;max-width:min(184px,76%)!important}
+ #statsGrid>.card:first-child b{font-size:clamp(36px,7vw,44px)!important}
+ #statsGrid>.card:first-child:before{width:200px!important;height:200px!important}
+ #statsGrid>.card:first-child:after{width:214px!important;height:214px!important}
+}
+@media(max-width:520px){
+ #statsGrid>.card:first-child{min-height:250px!important}
+ #statsGrid>.card:first-child>*{width:min(178px,76%)!important;max-width:min(178px,76%)!important}
+ #statsGrid>.card:first-child b{font-size:40px!important}
+}
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
