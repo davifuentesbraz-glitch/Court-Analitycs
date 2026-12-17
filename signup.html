@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0a09">
+<title>Criar conta · Court Analytics</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a09;--panel:#171411;--line:#493a29;--text:#f3eee7;--muted:#b1a391;--accent:#b8874b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% -10%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 48%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Arial}
+.card{width:min(100%,460px);padding:30px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0008}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.05em;color:var(--accent)}
+.brand img{width:62px;height:62px;object-fit:contain}.brand span{color:var(--text)}
+h1{font-size:29px;letter-spacing:-.03em;margin:24px 0 6px}
+p,.muted{color:var(--muted)}
+label{display:grid;gap:5px;margin-top:14px;color:var(--muted);font-size:12px}
+input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit}
+.actions{display:grid;gap:9px;margin-top:18px}
+.btn{background:var(--accent);color:#140e08;border:1px solid var(--accent);border-radius:8px;padding:11px 14px;font-weight:750;cursor:pointer;text-align:center;text-decoration:none}
+.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:wait}
+.status{min-height:24px;color:#d97970;font-size:13px;overflow-wrap:anywhere}
+.status.ok{color:#71b58b}
+@media(max-width:480px){.card{padding:22px}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f7f4ef;--panel:#fff;--line:#e7ded2;--text:#30271e;--muted:#827568;--accent:#9b6c37}
+:root[data-theme="dark"][data-palette="purple"]{--bg:#100b19;--panel:#1b1428;--line:#44345c;--text:#f4edff;--muted:#b9a8d1;--accent:#b68cff}
+:root[data-theme="light"][data-palette="purple"]{--bg:#f7f1ff;--panel:#fff;--line:#e5d8f5;--text:#2b1d40;--muted:#79688f;--accent:#8151c9}
+:root[data-theme="dark"][data-palette="green"]{--bg:#091710;--panel:#12251b;--line:#2d4b39;--text:#eafff0;--muted:#a5c2ae;--accent:#55c98a}
+:root[data-theme="light"][data-palette="green"]{--bg:#effaf3;--panel:#fff;--line:#d4eadb;--text:#183b27;--muted:#668271;--accent:#238653}
+:root[data-theme="dark"][data-palette="blue"]{--bg:#091323;--panel:#121f33;--line:#2d4263;--text:#edf4ff;--muted:#a7b8d2;--accent:#6da7ff}
+:root[data-theme="light"][data-palette="blue"]{--bg:#eff6ff;--panel:#fff;--line:#d7e5f8;--text:#193454;--muted:#687f9d;--accent:#2867e8}
+</style>
+</head>
+<body>
+<main class="card">
+ <div class="brand"><img src="/court-analytics-logo.svg" alt="Court Analytics"><span>COURT ANALYTICS</span></div>
+ <h1>Criar sua conta</h1>
+ <p>Cadastre seu e-mail e crie uma senha. Depois, confirme seu e-mail se solicitado e entre pela tela de login.</p>
+ <form id="signupForm">
+  <label for="email">E-mail<input id="email" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
+  <label for="password">Criar senha<input id="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></label>
+  <label for="confirmPassword">Confirmar senha<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Digite a senha novamente"></label>
+  <div class="actions"><button class="btn" id="createAccount" type="submit">Criar conta</button><a class="btn ghost" href="/login.html">Já tenho uma conta · Entrar</a></div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+ </form>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb=supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');
+const $=id=>document.getElementById(id),status=$('status'),submit=$('createAccount');
+try{const p=JSON.parse(localStorage.getItem('court-analytics-appearance')||'{}');document.documentElement.dataset.theme=p.mode||'dark';document.documentElement.dataset.palette=p.palette||'bronze'}catch(_){document.documentElement.dataset.theme='dark';document.documentElement.dataset.palette='bronze'}
+$('signupForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const email=$('email').value.trim(),password=$('password').value,confirmation=$('confirmPassword').value;
+ if(password.length<8){status.textContent='A senha precisa ter pelo menos 8 caracteres.';return}
+ if(password!==confirmation){status.textContent='As senhas não coincidem. Confira os dois campos.';return}
+ submit.disabled=true;status.className='status';status.textContent='Criando sua conta…';
+ try{
+  const {data,error}=await sb.auth.signUp({email,password});
+  if(error)throw error;
+  if(data.session){status.className='status ok';status.textContent='Conta criada com sucesso. Entrando no Court Analytics…';sessionStorage.removeItem('court-local-mode');location.replace('/');return}
+  status.className='status ok';status.textContent='Cadastro enviado. Verifique sua caixa de entrada e confirme o e-mail. Depois, volte à tela de login para entrar.';
+  $('signupForm').reset();
+ }catch(error){status.className='status';status.textContent=error.message||'Não foi possível criar a conta. Tente novamente.'}
+ finally{submit.disabled=false}
+});
+</script>
+</body>
+</html>
