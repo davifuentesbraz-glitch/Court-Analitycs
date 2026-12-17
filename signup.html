@@ -47,7 +47,7 @@ button:disabled{opacity:.5;cursor:wait}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const sb=supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');
+const sb=supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});
 const $=id=>document.getElementById(id),status=$('status'),submit=$('createAccount');
 try{const p=JSON.parse(localStorage.getItem('court-analytics-appearance')||'{}');document.documentElement.dataset.theme=p.mode||'dark';document.documentElement.dataset.palette=p.palette||'bronze'}catch(_){document.documentElement.dataset.theme='dark';document.documentElement.dataset.palette='bronze'}
 $('signupForm').addEventListener('submit',async e=>{
