@@ -255,6 +255,25 @@ input:focus,textarea:focus,select:focus{transform:scale(1.008)}
 @media(max-width:600px){.appnav{margin-inline:-1px;padding:6px;gap:3px}.appnav button{padding:10px 12px;font-size:11px}.screen-title h1{font-size:25px}.screen.active>.panel,.screen.active>.grid{animation-duration:340ms}}
 @media(prefers-reduced-motion:reduce){.screen.active,.screen.screen-exit,.screen-title,.screen-title:before,.screen.active>.panel,.screen.active>.grid,.screen.active>.two,.screen.active>.screen-content,#lariMessages .chip,#camCnt{animation:none!important;transform:none!important;filter:none!important}.appnav:before,.appnav button,.btn,.card,.panel,.row,.del,input,textarea,select{transition:none!important}}
 
+
+/* Screen-specific art direction: one product system, distinct workspaces */
+.wrap{position:relative}
+#screen-home .screen-title{margin-bottom:22px}
+#screen-home #statsGrid .card{background:linear-gradient(145deg,#191c1d,#121516)!important}
+#screen-training #formPanel{border-top:2px solid color-mix(in srgb,var(--accent) 68%,transparent)!important}
+#screen-camera #cameraPanel{border-top:2px solid #c49a67!important}
+#screen-camera .stage{min-height:180px}
+#screen-history #historyPanel .row{border-left:2px solid #6d5a43}
+#screen-biomech #biomechPanel{border-top:2px solid #c49a67!important;background:linear-gradient(145deg,#171a1a,#111414)!important}
+#screen-biomech #biomechMetrics{gap:10px}
+#screen-biomech #biomechMetrics .card{background:#111516!important;border-radius:10px}
+#screen-biomech #biomechPanel video{max-width:100%;max-height:65vh;object-fit:contain;background:#050606}
+#screen-analysis #aiPanel #lariMessages{background:#101314;border-color:#343a3a!important}
+#screen-profile #accountPanel,#screen-appearance .appearance-panel{border-top:2px solid color-mix(in srgb,var(--accent) 68%,transparent)!important}
+#screen-appearance .palette-preview{display:flex;gap:12px;align-items:center;padding:16px 0 4px}
+#screen-appearance .swatch{width:42px;height:42px;box-shadow:0 4px 14px #0005;transition:transform 220ms var(--ease-spring),box-shadow 220ms}
+#screen-appearance .swatch:hover{transform:translateY(-4px) scale(1.08);box-shadow:0 10px 22px #0006}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
