@@ -1307,18 +1307,18 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  let perfChart=null;
  function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>=0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
  function renderTrainingInsights(rows){
- const recent=rows.slice(-5),previous=rows.slice(-10,-5);
+ const recent=rows.slice(-5),previous=rows.slice(-10,-5),formatPct=n=>n.toFixed(1).replace('.',',')+'%';
  const weighted=a=>{const att=a.reduce((n,x)=>n+Math.max(0,Number(x.att)||0),0),made=a.reduce((n,x)=>n+Math.max(0,Number(x.made)||0),0);return {att,made,pct:att?made/att*100:null}};
  const r=weighted(recent),p=weighted(previous),set=(id,value)=>{const el=$(id);if(el)el.textContent=value};
- set('insightRecent',r.pct===null?'—':fmt(r.pct));set('insightRecentMeta',r.att+' tentativas em '+recent.length+' sessões');
- set('insightPrevious',p.pct===null?'—':fmt(p.pct));set('insightPreviousMeta',p.att+' tentativas em '+previous.length+' sessões');
+ set('insightRecent',r.pct===null?'—':formatPct(r.pct));set('insightRecentMeta',r.att+' tentativas em '+recent.length+' sessões');
+ set('insightPrevious',p.pct===null?'—':formatPct(p.pct));set('insightPreviousMeta',p.att+' tentativas em '+previous.length+' sessões');
  if(rows.length<3){set('insightDelta','—');set('insightDeltaMeta','Amostra insuficiente');set('insightSummary','Registre pelo menos três sessões para começar a identificar tendências.');return}
- if(previous.length<5||p.pct===null||r.pct===null){set('insightDelta','—');set('insightDeltaMeta','Exige 10 sessões completas');set('insightSummary','Seu aproveitamento recente é '+fmt(r.pct)+', calculado sobre '+r.att+' tentativas. A comparação entre períodos será exibida após dez sessões.');return}
+ if(previous.length<5||p.pct===null||r.pct===null){set('insightDelta','—');set('insightDeltaMeta','Exige 10 sessões completas');set('insightSummary','Seu aproveitamento recente é '+formatPct(r.pct)+', calculado sobre '+r.att+' tentativas. A comparação entre períodos será exibida após dez sessões.');return}
  const delta=r.pct-p.pct,sign=delta>0?'+':'';
  set('insightDelta',sign+delta.toFixed(1).replace('.',',')+' p.p.');
  set('insightDeltaMeta',delta>=3?'Acima do período anterior':delta<=-3?'Abaixo do período anterior':'Variação pequena');
  const direction=delta>=3?'maior':delta<=-3?'menor':'sem mudança relevante';
- set('insightSummary','Nos últimos cinco treinos, o aproveitamento ponderado foi '+fmt(r.pct)+' ('+r.made+'/'+r.att+'). Nos cinco anteriores, foi '+fmt(p.pct)+' ('+p.made+'/'+p.att+'). A variação observada foi '+direction+' em '+Math.abs(delta).toFixed(1).replace('.',',')+' pontos percentuais. Isso descreve os registros, não comprova uma mudança estatisticamente significativa.');
+ set('insightSummary','Nos últimos cinco treinos, o aproveitamento ponderado foi '+formatPct(r.pct)+' ('+r.made+'/'+r.att+'). Nos cinco anteriores, foi '+formatPct(p.pct)+' ('+p.made+'/'+p.att+'). A variação observada foi '+direction+' em '+Math.abs(delta).toFixed(1).replace('.',',')+' pontos percentuais. Isso descreve os registros, não comprova uma mudança estatisticamente significativa.');
 }
 function renderPerformance(){
   const el=$('performanceChart'),wrap=el?.parentElement;if(!el||!wrap)return;const w=wrap.clientWidth,h=wrap.clientHeight;if(w<80||h<100)return;
