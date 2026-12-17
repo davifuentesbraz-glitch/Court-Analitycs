@@ -442,6 +442,44 @@ input,textarea,select{border-radius:8px!important}
 }
 @media(prefers-reduced-motion:reduce){#screen-home .panel,#statsGrid>.card,#homeHero .btn,#lariDashboardCard .btn{transition:none!important}#screen-home .panel:hover,#statsGrid>.card:hover,#homeHero .btn:hover,#lariDashboardCard .btn:hover{transform:none!important}}
 
+
+/* DASHBOARD BALANCE — session KPI, Shot Chart and Lari */
+#screen-home>#shotDashboard{
+ display:block!important;grid-column:span 7!important;width:auto!important;
+ max-width:none!important;min-width:0;margin:0!important;align-self:stretch;
+}
+#screen-home>#lariDashboardCard{
+ grid-column:span 5!important;width:auto!important;max-width:none!important;
+ min-width:0;margin:0!important;min-height:100%;align-self:stretch;
+ display:flex!important;flex-direction:column;justify-content:space-between;
+}
+#screen-home>#shotDashboard .shot-wrap{
+ display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(150px,.65fr)!important;
+ gap:16px!important;align-items:center!important;
+}
+#screen-home>#shotDashboard #shotCourt{width:100%!important;max-width:100%!important;max-height:360px!important;object-fit:contain}
+#screen-home>#shotDashboard .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#lariDashboardCard .lari-card-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#lariDashboardCard .lari-orbit{position:relative;width:58px;height:58px;flex:0 0 58px;border:1px solid color-mix(in srgb,var(--accent) 62%,transparent);background:radial-gradient(circle,color-mix(in srgb,var(--accent) 15%,transparent),transparent 68%);box-shadow:0 0 24px color-mix(in srgb,var(--accent) 13%,transparent)}
+#lariDashboardCard .lari-orbit:before{content:"L";display:grid;place-items:center;width:34px;height:34px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:50%;font-size:17px;font-weight:800;letter-spacing:-.06em;color:var(--accent);text-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent)}
+#lariDashboardCard .lari-orbit i{position:absolute;width:7px;height:7px;right:5px;top:8px;border:1px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+#screen-home>#shotDashboard,#screen-home>#lariDashboardCard{border-radius:13px!important}
+#screen-home>#shotDashboard h2,#screen-home>#lariDashboardCard h2{letter-spacing:-.035em}
+#screen-home>#statsGrid>.card small{letter-spacing:.075em}
+#screen-home>#performanceCharts,#screen-home>#evolutionPanel{margin-bottom:0!important}
+@media(max-width:900px){
+ #screen-home>#shotDashboard{grid-column:span 7!important}
+ #screen-home>#lariDashboardCard{grid-column:span 5!important}
+ #screen-home>#shotDashboard .shot-wrap{grid-template-columns:minmax(0,1fr)!important}
+ #screen-home>#shotDashboard #shotCourt{max-width:560px!important;max-height:310px!important;margin-inline:auto}
+}
+@media(max-width:640px){
+ #screen-home>#shotDashboard,#screen-home>#lariDashboardCard{grid-column:1/-1!important}
+ #screen-home>#shotDashboard .shot-wrap{grid-template-columns:minmax(0,1fr)!important}
+ #screen-home>#shotDashboard #shotCourt{max-width:100%!important}
+ #screen-home>#lariDashboardCard{min-height:250px}
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -450,7 +488,7 @@ input,textarea,select{border-radius:8px!important}
 <section class="grid" id="statsGrid">
 <div class="card"><small>APROVEITAMENTO</small><b id="sPct">0%</b><span class="muted" id="sPctD">Sem dados</span></div>
 <div class="card"><small>ARREMESSOS CERTOS</small><b id="sMade">0</b><span class="muted" id="sMadeD">0 tentativas</span></div>
-<div class="card"><small>TREINOS</small><b id="sCount">0</b><span class="muted" id="sBest">—</span></div>
+<div class="card"><small>SESSÕES DE TREINO</small><b id="sCount">0</b><span class="muted" id="sBest">—</span></div>
 <div class="card"><small>TEMPO TOTAL</small><b id="sTime">0h 0min</b><span class="muted">Duração acumulada</span></div></section>
 <section class="panel" id="cameraPanel"><h2>Contagem de arremessos</h2><p class="muted">Acompanhe seus arremessos e bandejas durante o treino ou analise um vídeo gravado.</p><div class="camctl"><button class="btn" id="camOn">Abrir câmera</button><button class="btn" id="aiOn" disabled>Iniciar contagem automática</button><button class="btn ghost" id="yoloAuxOn" type="button" hidden>Ativar recurso auxiliar</button><button class="btn ghost" id="calibrate" disabled>Marcar área laranja</button><button class="btn ghost" id="calibrateSuccess" disabled>Marcar área verde</button><button class="btn ghost" id="clearRim" disabled>Limpar zonas</button><label class="btn ghost">Enviar vídeo<input id="vidIn" type="file" accept="video/*" hidden></label><button class="btn ghost" id="mMade">+ Acerto</button><button class="btn ghost" id="mMiss">+ Erro</button><button class="btn ghost" id="mUndo">Desfazer</button><button class="btn" id="camEnd">Salvar treino</button></div><p id="camErr" class="muted"></p><div class="stage"><video id="preview" controls playsinline muted hidden></video><canvas id="overlay" hidden></canvas></div><p class="muted" id="aiStatus">Abra a câmera ou envie um vídeo. Depois, ajuste as duas áreas de marcação e inicie a análise.</p><p id="camCnt" class="chip">0 acertos · 0 tentativas</p><div class="measurement-guide" aria-label="Como utilizar a câmera"><strong>Como contar seus arremessos</strong><ol><li>Posicione o celular de forma estável, mostrando o aro e a trajetória da bola.</li><li>Abra a câmera ou selecione um vídeo gravado.</li><li>Marque a área laranja por onde a bola passa durante a aproximação.</li><li>Marque a área verde na passagem da bola pelo aro. Você pode arrastar cada área para ajustar sua posição e tamanho. Mantenha as duas áreas separadas.</li><li>Inicie a análise. Para uma bandeja, o movimento esperado é verde → laranja → verde.</li><li>Ao terminar, confira o resultado. Se necessário, use os botões de acerto, erro ou desfazer para ajustar a contagem.</li></ol><p>Para melhores resultados, mantenha o aro visível, evite movimentar o celular e deixe as áreas de marcação cobrirem apenas a passagem relevante.</p></div></section>
 <section class="two" id="overviewTwo"><div class="panel" id="evolutionPanel"><h2>Evolução do aproveitamento</h2><p class="muted">Últimos treinos, do mais antigo ao mais recente</p><div class="bars" id="bars"></div></div>
