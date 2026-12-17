@@ -1047,7 +1047,7 @@ async function loadYoloModel(){
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
- events=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};layupReturnStreak=0;zoneMotionLatched={approach:false,success:false};lastMotionSample=0;
+ events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};layupReturnStreak=0;zoneMotionLatched={approach:false,success:false};lastMotionSample=0;
  motionCanvas=document.createElement('canvas');motionCanvas.width=320;motionCanvas.height=180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
@@ -1339,6 +1339,7 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  let perfChart=null;
  function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.focus_area!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>=0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
  function weekStartForDate(value){const d=new Date(value+'T12:00:00');d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+ function weekStartDate(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  const activeWeek=weekStartDate();
  function deriveWeeklyTargets(rows){
   const thisWeek=weekStartForDate(activeWeek),cutoff=new Date(thisWeek);cutoff.setDate(cutoff.getDate()-28);
