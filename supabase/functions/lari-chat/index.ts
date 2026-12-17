@@ -36,6 +36,19 @@ function buildAthleteContext(sessions: any[], shots: any[], analyses: any[]) {
       const a = Number(s.shots_attempted) || 0, m = Number(s.shots_made) || 0;
       return `${String(s.started_at).slice(0, 10)} | ${String(s.title || "Treino").slice(0, 50)} | ${m}/${a} (${a ? (m / a * 100).toFixed(1) : "—"}%)`;
     }).join("; "));
+    const focusTotals = new Map<string, { made: number; attempts: number; sessions: number }>();
+    for (const session of sessions) {
+      const key = String(session.focus_area || "");
+      if (!key || key === "mixed") continue;
+      const item = focusTotals.get(key) || { made: 0, attempts: 0, sessions: 0 };
+      item.made += Math.max(0, Number(session.shots_made) || 0);
+      item.attempts += Math.max(0, Number(session.shots_attempted) || 0);
+      item.sessions++;
+      focusTotals.set(key, item);
+    }
+    if (focusTotals.size) {
+      lines.push("Aproveitamento por fundamento nas sessões classificadas: " + [...focusTotals.entries()].map(([key, item]) => `${key}: ${item.made}/${item.attempts} (${item.attempts ? (item.made / item.attempts * 100).toFixed(1) : "sem dados"}%), ${item.sessions} sessões`).join("; "));
+    }
   } else {
     lines.push("Nenhuma sessão sincronizada encontrada. Não presuma resultados de treino.");
   }
@@ -91,7 +104,7 @@ Deno.serve(async (req: Request) => {
 
     // All three reads use the caller's JWT, so existing RLS ownership policies remain active.
     const [sessionResult, shotResult, analysisResult] = await Promise.all([
-      sb.from("training_sessions").select("title,started_at,shots_attempted,shots_made").eq("user_id", user.id).order("started_at", { ascending: false }).limit(10),
+      sb.from("training_sessions").select("title,started_at,shots_attempted,shots_made,focus_area").eq("user_id", user.id).order("started_at", { ascending: false }).limit(10),
       sb.from("shot_chart_events").select("zone,made,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(300),
       sb.from("shooting_analyses").select("score,metrics,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(3)
     ]);
