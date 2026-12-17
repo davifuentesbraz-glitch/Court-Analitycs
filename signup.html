@@ -57,7 +57,7 @@ $('signupForm').addEventListener('submit',async e=>{
  if(password!==confirmation){status.textContent='As senhas não coincidem. Confira os dois campos.';return}
  submit.disabled=true;status.className='status';status.textContent='Criando sua conta…';
  try{
-  const {data,error}=await sb.auth.signUp({email,password});
+  const {data:{session:existing}}=await sb.auth.getSession();if(existing){const {error:signOutError}=await sb.auth.signOut({scope:'local'});if(signOutError)throw signOutError;}const {data,error}=await sb.auth.signUp({email,password});
   if(error)throw error;
   if(data.session){status.className='status ok';status.textContent='Conta criada com sucesso. Entrando no Court Analytics…';sessionStorage.removeItem('court-local-mode');location.replace('/');return}
   status.className='status ok';status.textContent='Cadastro enviado. Verifique sua caixa de entrada e confirme o e-mail. Depois, volte à tela de login para entrar.';
