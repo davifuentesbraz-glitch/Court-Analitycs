@@ -274,6 +274,40 @@ input:focus,textarea:focus,select:focus{transform:scale(1.008)}
 #screen-appearance .swatch{width:42px;height:42px;box-shadow:0 4px 14px #0005;transition:transform 220ms var(--ease-spring),box-shadow 220ms}
 #screen-appearance .swatch:hover{transform:translateY(-4px) scale(1.08);box-shadow:0 10px 22px #0006}
 
+
+/* COURT ANALYTICS — REFINED TRANSITIONS & PERSONAL DESIGN SYSTEM */
+.screen{display:none!important;position:relative!important;inset:auto!important;transform:none!important;filter:none!important;will-change:auto!important}
+.screen.active{display:block!important;animation:ca-screen-reveal 210ms cubic-bezier(.2,.75,.25,1) both!important}
+.screen.screen-exit{display:none!important;animation:none!important}
+@keyframes ca-screen-reveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.screen-title{animation:none!important}
+.screen-title:before{animation:none!important}
+.screen.active>.panel,.screen.active>.grid,.screen.active>.two,.screen.active>.screen-content{animation:none!important}
+html{scroll-behavior:auto!important}
+.appnav:before{background:color-mix(in srgb,var(--accent) 15%,var(--panel))!important;transition:left 240ms cubic-bezier(.2,.75,.25,1),width 240ms cubic-bezier(.2,.75,.25,1)!important}
+.appnav{background:var(--panel)!important;border-color:var(--line)!important}
+.appnav button.active{color:var(--accent)!important}
+html[data-theme] body{background:var(--bg)!important;color:var(--text)}
+html[data-surface="solid"] body{background-color:var(--bg)!important;background-image:none!important}
+html[data-surface="grid"] body{background-color:var(--bg)!important;background-image:linear-gradient(to right,color-mix(in srgb,var(--text) 4%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--text) 4%,transparent) 1px,transparent 1px)!important;background-size:34px 34px!important}
+html[data-surface="court"] body{background-color:var(--bg)!important;background-image:radial-gradient(circle at 50% 38%,transparent 0 112px,color-mix(in srgb,var(--accent) 13%,transparent) 113px 114px,transparent 115px),linear-gradient(90deg,transparent calc(50% - .5px),color-mix(in srgb,var(--accent) 10%,transparent) 50%,transparent calc(50% + .5px))!important;background-size:100% 100%!important}
+html[data-corners="soft"]{--radius:12px}
+html[data-corners="sharp"]{--radius:3px}
+html[data-corners="round"]{--radius:22px}
+html[data-corners="sharp"] .card,html[data-corners="sharp"] .panel,html[data-corners="sharp"] .appnav,html[data-corners="sharp"] .btn,html[data-corners="sharp"] .chip,html[data-corners="sharp"] input,html[data-corners="sharp"] select,html[data-corners="sharp"] textarea{border-radius:3px!important}
+html[data-corners="round"] .card,html[data-corners="round"] .panel,html[data-corners="round"] .appnav,html[data-corners="round"] .btn,html[data-corners="round"] .chip,html[data-corners="round"] input,html[data-corners="round"] select,html[data-corners="round"] textarea{border-radius:22px!important}
+html[data-corners="soft"] .card,html[data-corners="soft"] .panel{border-radius:12px!important}
+.appearance-controls input[type=color]{width:100%;height:46px;padding:5px;background:var(--panel)!important;cursor:pointer}
+.palette-preview .swatch{border-radius:50%!important;background-image:none!important;border:3px solid var(--panel);outline:1px solid var(--line)}
+.palette-preview .swatch.purple{background:#b68cff!important}.palette-preview .swatch.green{background:#55c98a!important}.palette-preview .swatch.blue{background:#6da7ff!important}.palette-preview .swatch.bronze{background:#b8874b!important}
+#screen-appearance .appearance-panel{max-width:920px}
+#screen-appearance .appearance-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#screen-appearance .appearance-controls label{display:grid;gap:8px}
+#screen-appearance .appearance-panel h2{font-size:22px;margin-bottom:8px}
+#appearanceStatus{margin-top:14px}
+@media(max-width:600px){#screen-appearance .appearance-controls{grid-template-columns:1fr}.screen.active{animation-duration:170ms!important}}
+@media(prefers-reduced-motion:reduce){.screen.active{animation:none!important}}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -593,27 +627,40 @@ window.addEventListener('beforeunload',stop);render();
  const analysis=make('analysis','Lari — Assistente de basquete','Sua assistente para basquete, fundamentos e planejamento de treinos.');
  const profile=make('profile','Conta e sincronização','Gerencie seu acesso e sincronização de dados.');
  const appearance=make('appearance','Personalizar aparência','Escolha o tema e as cores do seu Court Analytics.');
- appearance.insertAdjacentHTML('beforeend',`<section class="panel appearance-panel"><h2>Seu estilo</h2><p class="muted">Altere a aparência quando quiser. Sua escolha fica salva neste dispositivo.</p><div class="appearance-controls"><label for="appearanceMode">Modo de exibição<select id="appearanceMode"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label for="appearancePalette">Paleta de cores<select id="appearancePalette"><option value="purple">Roxo</option><option value="green">Verde e branco</option><option value="blue">Azul e branco</option><option value="bronze">Preto e bronze</option></select></label></div><div class="palette-preview" aria-hidden="true"><span class="swatch purple"></span><span class="swatch green"></span><span class="swatch blue"></span><span class="swatch bronze"></span></div></section>`);
+ appearance.insertAdjacentHTML('beforeend',`<section class="panel appearance-panel"><h2>Construa sua identidade visual</h2><p class="muted">Personalize as cores e a superfície do Court Analytics. As escolhas ficam salvas neste dispositivo.</p><div class="appearance-controls"><label for="appearanceMode">Modo de exibição<select id="appearanceMode"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label for="appearancePalette">Paleta base<select id="appearancePalette"><option value="purple">Ametista</option><option value="green">Floresta</option><option value="blue">Atlântico</option><option value="bronze">Bronze</option></select></label><label for="appearanceSurface">Superfície do fundo<select id="appearanceSurface"><option value="solid">Cor sólida</option><option value="grid">Grade técnica</option><option value="court">Linhas de quadra</option></select></label><label for="appearanceCorners">Formato dos componentes<select id="appearanceCorners"><option value="soft">Suave</option><option value="sharp">Geométrico</option><option value="round">Arredondado</option></select></label><label for="appearanceBackground">Cor de fundo<input id="appearanceBackground" type="color" value="#101216"></label><label for="appearanceAccent">Cor de destaque<input id="appearanceAccent" type="color" value="#b68cff"></label></div><div class="palette-preview" aria-label="Prévia das paletas"><span class="swatch purple" title="Ametista"></span><span class="swatch green" title="Floresta"></span><span class="swatch blue" title="Atlântico"></span><span class="swatch bronze" title="Bronze"></span></div><p class="muted" id="appearanceStatus" aria-live="polite">Prévia aplicada em tempo real.</p><button class="btn ghost" id="appearanceReset" type="button">Restaurar identidade original</button></section>`);
  home.append(hero,stats,evolution);home.insertAdjacentHTML('beforeend',"\n<section class=\"panel\" id=\"shotDashboard\">\n <div class=\"section-kicker\">REGISTRO MANUAL DE LOCALIZAÇÃO</div><h2>Shot chart</h2>\n <p class=\"muted\"><strong>Como usar:</strong> este mapa não identifica de onde você arremessa pela câmera. Ele serve para você marcar manualmente a posição de cada tentativa, escolhendo acerto ou erro e tocando no local da quadra. Assim, você acompanha em quais regiões tem melhor ou pior aproveitamento. A evolução automática dos treinos é registrada separadamente.</p>\n <div class=\"shot-legend\"><span><i class=\"shot-dot made\"></i> Acerto manual</span><span><i class=\"shot-dot missed\"></i> Erro manual</span></div>\n <div class=\"camctl\"><button class=\"btn\" id=\"shotMadeMode\">Registrar acerto</button><button class=\"btn ghost\" id=\"shotMissMode\">Registrar erro</button><button class=\"btn ghost\" id=\"shotUndo\">Desfazer último</button><button class=\"btn ghost\" id=\"shotClear\">Limpar mapa</button></div>\n <div class=\"shot-wrap\"><canvas id=\"shotCourt\" width=\"600\" height=\"500\" aria-label=\"Mapa de arremessos da quadra\"></canvas><div><div class=\"metric-grid\" style=\"grid-template-columns:1fr 1fr\"><div class=\"metric\"><small>TENTATIVAS</small><b id=\"shotAtt\">0</b></div><div class=\"metric\"><small>ACERTOS</small><b id=\"shotMade\">0</b></div><div class=\"metric\"><small>APROVEITAMENTO</small><b id=\"shotPct\">0%</b></div><div class=\"metric\"><small>3 PONTOS</small><b id=\"shot3Pct\">0%</b></div></div><div class=\"zone-list\" id=\"shotZones\" style=\"margin-top:12px\"></div></div></div>\n <p class=\"muted\">Os pontos são salvos neste dispositivo e sincronizados na nuvem quando você está conectado. A associação automática de cada ponto a um treino ainda não está ativa.</p>\n</section>\n<section class=\"panel\" id=\"performanceCharts\"><div class=\"section-kicker\">TENDÊNCIA DE DESEMPENHO</div><h2>Evolução dos arremessos</h2><div class=\"performance-chart-wrap\"><canvas id=\"performanceChart\" role=\"img\" aria-label=\"Evolução do aproveitamento por treino\"></canvas></div></section>\n");training.append(form);cam.append(camera);hist.append(history);analysis.append(ai);profile.append(account); biomech.insertAdjacentHTML("beforeend","<section class=\"panel\" id=\"biomechPanel\">\n<h2>Análise biomecânica por vídeo</h2>\n<p class=\"muted\">Envie um vídeo do arremesso, de preferência com o corpo inteiro visível e a câmera estável. Você receberá indicadores para acompanhar sua execução.</p>\n<div class=\"camctl\"><label class=\"btn ghost\">Selecionar vídeo<input id=\"biomechFile\" type=\"file\" accept=\"video/*\" hidden></label><button class=\"btn\" id=\"biomechRun\" disabled>Analisar vídeo</button></div>\n<video id=\"biomechVideo\" controls playsinline style=\"display:block;width:100%;max-width:720px;margin-top:12px;border-radius:12px;background:#000\" hidden></video>\n<p id=\"biomechStatus\" class=\"muted\">Aguardando vídeo. Para melhores resultados, use câmera fixa, boa iluminação e visão desobstruída.</p>\n<div class=\"grid\" id=\"biomechMetrics\"><div class=\"card\"><small>COTOVELO</small><b id=\"bmElbow\">—</b><span class=\"muted\">Flexão durante o arremesso</span></div><div class=\"card\"><small>JOELHO</small><b id=\"bmKnee\">—</b><span class=\"muted\">Flexão das pernas</span></div><div class=\"card\"><small>TRONCO</small><b id=\"bmTrunk\">—</b><span class=\"muted\">Acompanhamento do movimento</span></div><div class=\"card\"><small>QUALIDADE DA IMAGEM</small><b id=\"bmVisibility\">—</b><span class=\"muted\">Clareza da captura</span></div></div>\n<div class=\"panel\"><h3>O que esses números indicam</h3><p id=\"bmReport\" class=\"muted\">As métricas aparecerão após a extração. Os resultados dependem do enquadramento e da perspectiva.</p><div class=\"camctl\"><button class=\"btn\" id=\"bmInterpret\" disabled>Interpretar métricas com IA</button></div><div id=\"bmAIResult\" class=\"muted\" style=\"white-space:pre-wrap;margin-top:10px\"></div></div>\n</section>");
  const items=[['home','Painel'],['training','Treinos'],['camera','Contagem'],['history','Histórico'],['biomech','Biomecânica'],['analysis','Lari IA'],['profile','Conta'],['appearance','Aparência']];
+ let currentScreen=null;
  function show(id){
+  const next=screens[id];if(!next||currentScreen===id)return;
   window.courtTrack?.('court_screen_view',{screen:id});
-  Object.values(screens).forEach(s=>{if(s.classList.contains('active')){s.classList.remove('active');s.classList.add('screen-exit');setTimeout(()=>s.classList.remove('screen-exit'),230)}});
-  const next=screens[id];next.classList.remove('screen-exit');next.classList.add('active','screen-entering');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>next.classList.remove('screen-entering')));
-  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));
+  Object.values(screens).forEach(s=>{s.classList.remove('active','screen-exit','screen-entering');s.setAttribute('aria-hidden','true')});
+  next.classList.add('active');next.setAttribute('aria-hidden','false');currentScreen=id;
+  nav.querySelectorAll('button').forEach(b=>{const selected=b.dataset.screen===id;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false')});
   const active=nav.querySelector('button.active');
-  if(active){nav.style.setProperty('--nav-x',active.offsetLeft+'px');nav.style.setProperty('--nav-w',active.offsetWidth+'px')}
+  if(active){nav.style.setProperty('--nav-x',active.offsetLeft+'px');nav.style.setProperty('--nav-w',active.offsetWidth+'px');active.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
   window.dispatchEvent(new CustomEvent('court-screen-change',{detail:{screen:id}}));
-  window.scrollTo({top:0,behavior:'smooth'});
-}
+  if(window.scrollY>0)window.scrollTo(0,0);
+ }
  items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});header.after(nav);
  const appearanceKey='court-analytics-appearance';
- let appearancePrefs={mode:'dark',palette:'purple'};
+ const defaultAppearance={mode:'dark',palette:'purple',surface:'solid',corners:'soft',background:'#100b19',accent:'#b68cff'};
+ let appearancePrefs={...defaultAppearance};
  try{appearancePrefs={...appearancePrefs,...JSON.parse(localStorage.getItem(appearanceKey)||'{}')}}catch(_){}
- function applyAppearance(){document.documentElement.dataset.theme=appearancePrefs.mode;document.documentElement.dataset.palette=appearancePrefs.palette;$('appearanceMode').value=appearancePrefs.mode;$('appearancePalette').value=appearancePrefs.palette;localStorage.setItem(appearanceKey,JSON.stringify(appearancePrefs));window.dispatchEvent(new CustomEvent('court-appearance-change'))}
- $('appearanceMode').onchange=()=>{appearancePrefs.mode=$('appearanceMode').value;applyAppearance()};
- $('appearancePalette').onchange=()=>{appearancePrefs.palette=$('appearancePalette').value;applyAppearance()};
+ const paletteColors={purple:{dark:'#100b19',light:'#f7f1ff',accent:'#b68cff'},green:{dark:'#091710',light:'#effaf3',accent:'#55c98a'},blue:{dark:'#091323',light:'#eff6ff',accent:'#6da7ff'},bronze:{dark:'#0b0a09',light:'#f7f4ef',accent:'#b8874b'}};
+ function syncAppearanceControls(){for(const [id,key] of [['appearanceMode','mode'],['appearancePalette','palette'],['appearanceSurface','surface'],['appearanceCorners','corners'],['appearanceBackground','background'],['appearanceAccent','accent']])$(id).value=appearancePrefs[key]}
+ function applyAppearance(){
+  const root=document.documentElement;root.dataset.theme=appearancePrefs.mode;root.dataset.palette=appearancePrefs.palette;root.dataset.surface=appearancePrefs.surface;root.dataset.corners=appearancePrefs.corners;
+  root.style.setProperty('--bg',appearancePrefs.background);root.style.setProperty('--accent',appearancePrefs.accent);root.style.setProperty('--accent-strong',appearancePrefs.accent);
+  syncAppearanceControls();localStorage.setItem(appearanceKey,JSON.stringify(appearancePrefs));window.dispatchEvent(new CustomEvent('court-appearance-change'));
+ }
+ $('appearanceMode').onchange=()=>{appearancePrefs.mode=$('appearanceMode').value;appearancePrefs.background=paletteColors[appearancePrefs.palette][appearancePrefs.mode];applyAppearance()};
+ $('appearancePalette').onchange=()=>{appearancePrefs.palette=$('appearancePalette').value;appearancePrefs.background=paletteColors[appearancePrefs.palette][appearancePrefs.mode];appearancePrefs.accent=paletteColors[appearancePrefs.palette].accent;applyAppearance()};
+ $('appearanceSurface').onchange=()=>{appearancePrefs.surface=$('appearanceSurface').value;applyAppearance()};
+ $('appearanceCorners').onchange=()=>{appearancePrefs.corners=$('appearanceCorners').value;applyAppearance()};
+ $('appearanceBackground').oninput=()=>{appearancePrefs.background=$('appearanceBackground').value;applyAppearance()};
+ $('appearanceAccent').oninput=()=>{appearancePrefs.accent=$('appearanceAccent').value;applyAppearance()};
+ $('appearanceReset').onclick=()=>{appearancePrefs={...defaultAppearance};applyAppearance();$('appearanceStatus').textContent='Identidade visual restaurada.'};
  applyAppearance();
  main.hidden=true;
  function enter(user){main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home');window.courtPreloadYolo?.()}
