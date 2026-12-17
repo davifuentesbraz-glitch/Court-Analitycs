@@ -638,7 +638,7 @@ window.addEventListener('beforeunload',stop);render();
   next.classList.add('active');next.setAttribute('aria-hidden','false');currentScreen=id;
   nav.querySelectorAll('button').forEach(b=>{const selected=b.dataset.screen===id;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false')});
   const active=nav.querySelector('button.active');
-  if(active){nav.style.setProperty('--nav-x',active.offsetLeft+'px');nav.style.setProperty('--nav-w',active.offsetWidth+'px');active.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+  if(active){nav.style.setProperty('--nav-x',active.offsetLeft+'px');nav.style.setProperty('--nav-w',active.offsetWidth+'px');nav.scrollTo({left:Math.max(0,active.offsetLeft-nav.clientWidth/2+active.offsetWidth/2),behavior:'smooth'})}
   window.dispatchEvent(new CustomEvent('court-screen-change',{detail:{screen:id}}));
   if(window.scrollY>0)window.scrollTo(0,0);
  }
