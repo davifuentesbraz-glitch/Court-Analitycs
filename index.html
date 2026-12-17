@@ -865,6 +865,10 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 #weeklyGoals label,#weeklyGoals input{min-width:0;width:100%}
 #focusBreakdown{display:grid;width:100%!important;max-width:none!important;min-width:0!important;grid-template-columns:minmax(0,1fr)}
 #focusBreakdown>*{min-width:0;max-width:100%}
+/* The home screen intentionally uses a 12-column bento grid; these new full-width sections must span it. */
+#screen-home>#performanceInsights,#screen-home>#weeklyGoals{grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch}
+#screen-home>#performanceInsights>.grid{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0}
+#screen-home>#weeklyGoals>.grid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0}
 @media(max-width:760px){
  main.wrap{padding:14px 13px 36px}
  #weeklyGoals>.grid,#weeklyGoals form{grid-template-columns:minmax(0,1fr)}
