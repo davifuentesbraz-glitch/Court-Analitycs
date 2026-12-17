@@ -65,6 +65,21 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #dfb7
 @media(hover:none){.auth-card:hover{transform:none}.auth-card .btn:hover:not(:disabled),button:hover:not(:disabled){transform:none;box-shadow:none}.auth-card .btn:active:not(:disabled),button:active:not(:disabled){transform:scale(.965)}}
 @media(prefers-reduced-motion:reduce){.auth-card,.auth-card .btn,button,.auth-card a,.auth-card input{animation:none!important;transition:none!important;transform:none!important;filter:none!important}}
 
+
+/* Shared customer-selected identity, also applied to authentication pages */
+html[data-surface="solid"] body{background:var(--bg)!important;background-image:none!important}
+html[data-surface="grid"] body{background-color:var(--bg)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M36 0H0V36' fill='none' stroke='%23ffffff' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E")!important;background-size:36px 36px!important}
+html[data-surface="court"] body{background-color:var(--bg)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.075' stroke-width='2'%3E%3Crect x='70' y='55' width='820' height='530'/%3E%3Cpath d='M480 55V585M70 320H890'/%3E%3Ccircle cx='480' cy='320' r='82'/%3E%3Crect x='70' y='205' width='145' height='230'/%3E%3Crect x='745' y='205' width='145' height='230'/%3E%3Cpath d='M70 150A170 170 0 0 1 70 490M890 150A170 170 0 0 0 890 490'/%3E%3C/g%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center 35%!important;background-size:min(94vw,960px) auto!important}
+html[data-corners="sharp"] .card,html[data-corners="sharp"] .btn,html[data-corners="sharp"] input{border-radius:3px!important}
+html[data-corners="round"] .card,html[data-corners="round"] .btn,html[data-corners="round"] input{border-radius:22px!important}
+html[data-corners="soft"] .card,html[data-corners="soft"] .btn,html[data-corners="soft"] input{border-radius:12px!important}
+html[data-theme] .card{background:var(--panel)!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] .brand,html[data-theme] a{color:var(--accent)!important}
+html[data-theme] .brand span,html[data-theme] h1{color:var(--text)!important}
+html[data-theme] input{background:var(--bg)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme] .btn{background:var(--accent)!important;border-color:var(--accent)!important}
+@media(prefers-reduced-motion:reduce){.card,.btn,input{transition:none!important;animation:none!important}}
+
 </style></head>
 <body><main class="card"><div class="brand"><img src="/court-analytics-logo.svg" alt="Court Analytics"><span>COURT ANALYTICS</span></div><h1>Acesse sua conta</h1><p>Entre com seu próprio e-mail para acessar apenas seus treinos, análises e arremessos.</p><p class="muted" id="currentAccount" hidden></p><button class="link" id="switchAccount" type="button" hidden>Trocar de conta neste dispositivo</button>
 <label>Email<input id="email" type="email" autocomplete="email" placeholder="seu@email.com"></label><label>Senha<span class="password-field"><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"><button class="password-toggle" id="togglePassword" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
@@ -79,4 +94,13 @@ $('forgot').onclick=async()=>{const email=$('email').value.trim();if(!email){sta
 $('local').onclick=async()=>{const {data:{session}}=await sb.auth.getSession();if(session){const {error}=await sb.auth.signOut({scope:'local'});if(error){status.textContent='Não foi possível encerrar a conta anterior: '+error.message;return}}sessionStorage.setItem('court-local-mode','1');location.href='/'};
 sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'&&session){sessionStorage.setItem('court-password-recovery','1');location.replace('/reset-password.html')}});
 sb.auth.getSession().then(({data})=>{if(data.session){$('currentAccount').hidden=false;$('currentAccount').textContent='Conta atualmente conectada neste navegador: '+data.session.user.email;$('switchAccount').hidden=false}});$('switchAccount').onclick=async()=>{const {error}=await sb.auth.signOut({scope:'local'});if(error){status.textContent='Não foi possível trocar de conta: '+error.message;return}$('currentAccount').hidden=true;$('switchAccount').hidden=true;status.textContent='Conta anterior desconectada. Agora entre com outro e-mail.'};
-</script></body></html>
+</script><script>
+(()=>{try{
+ const p=JSON.parse(localStorage.getItem('court-analytics-appearance')||'null');if(!p)return;
+ const palettes={purple:{dark:'#100b19',light:'#f7f1ff',accent:'#b68cff'},green:{dark:'#091710',light:'#effaf3',accent:'#55c98a'},blue:{dark:'#091323',light:'#eff6ff',accent:'#6da7ff'},bronze:{dark:'#0b0a09',light:'#f7f4ef',accent:'#b8874b'}};
+ const palette=palettes[p.palette]||palettes.purple,root=document.documentElement;
+ root.dataset.theme=p.mode||'dark';root.dataset.palette=p.palette||'purple';root.dataset.surface=p.surface||'solid';root.dataset.corners=p.corners||'soft';
+ root.style.setProperty('--bg',p.background||palette[root.dataset.theme]);root.style.setProperty('--accent',p.accent||palette.accent);root.style.setProperty('--accent-strong',p.accent||palette.accent);
+ }catch(_){}})();
+ </script>
+</body></html>
