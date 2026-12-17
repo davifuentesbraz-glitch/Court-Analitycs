@@ -1309,8 +1309,8 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>=0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
  const goalKey='court-analytics-goals:'+ownerId;
 function weekStartDate(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-const activeWeek=weekStartDate();let weeklyGoal={target_attempts:300,target_pct:45};
-try{const stored=JSON.parse(localStorage.getItem(goalKey)||'null');if(stored&&stored.week_start===activeWeek)weeklyGoal={...weeklyGoal,...stored}}catch(_){}
+const activeWeek=weekStartDate();let weeklyGoal={target_attempts:300,target_pct:45},hasLocalGoal=false;
+try{const stored=JSON.parse(localStorage.getItem(goalKey)||'null');if(stored&&stored.week_start===activeWeek){weeklyGoal={...weeklyGoal,...stored};hasLocalGoal=true}}catch(_){}
 $('goalTargetAttempts').value=String(weeklyGoal.target_attempts);$('goalTargetPct').value=String(weeklyGoal.target_pct);
 function renderWeeklyGoal(rows=getTrainingRows()){
  const start=new Date(activeWeek+'T00:00:00'),end=new Date(start);end.setDate(end.getDate()+7);
@@ -1333,7 +1333,7 @@ $('goalForm')?.addEventListener('submit',async e=>{
 });
 async function loadWeeklyGoal(){
  const {data:{session}}=await sb.auth.getSession();
- if(session?.user?.id===ownerId){const {data,error}=await sb.from('training_goals').select('target_attempts,target_pct,week_start').eq('user_id',ownerId).eq('week_start',activeWeek).maybeSingle();if(!error&&data){weeklyGoal=data;localStorage.setItem(goalKey,JSON.stringify(weeklyGoal));$('goalTargetAttempts').value=String(weeklyGoal.target_attempts);$('goalTargetPct').value=String(weeklyGoal.target_pct);$('goalStatus').textContent='Meta carregada da sua conta e sincronizada.'}else if(error){$('goalStatus').textContent='Usando meta local; não foi possível consultar a meta na nuvem.'}}
+ if(session?.user?.id===ownerId){const {data,error}=await sb.from('training_goals').select('target_attempts,target_pct,week_start').eq('user_id',ownerId).eq('week_start',activeWeek).maybeSingle();if(!error&&data){weeklyGoal=data;localStorage.setItem(goalKey,JSON.stringify(weeklyGoal));$('goalTargetAttempts').value=String(weeklyGoal.target_attempts);$('goalTargetPct').value=String(weeklyGoal.target_pct);$('goalStatus').textContent='Meta carregada da sua conta e sincronizada.'}else if(!error&&!data&&hasLocalGoal){const {error:syncError}=await sb.from('training_goals').upsert({user_id:ownerId,week_start:activeWeek,target_attempts:weeklyGoal.target_attempts,target_pct:weeklyGoal.target_pct},{onConflict:'user_id,week_start'});$('goalStatus').textContent=syncError?'Meta mantida neste dispositivo; falha ao sincronizar.':'Meta local migrada para sua conta.'}else if(error){$('goalStatus').textContent='Usando meta local; não foi possível consultar a meta na nuvem.'}}
  renderWeeklyGoal();
 }
 loadWeeklyGoal();
