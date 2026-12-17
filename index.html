@@ -849,6 +849,26 @@ button,.btn,input,textarea,select,
  font-variant-numeric:tabular-nums lining-nums;
 }
 
+
+/* Layout repair: keep application screens and newly added dashboard sections full-width. */
+body{display:block!important;place-items:initial!important}
+main.wrap{display:block!important;width:100%!important;max-width:1400px!important;min-width:0!important;margin:0 auto!important}
+.screen{width:100%;min-width:0;max-width:none}
+.screen.active{display:block!important;width:100%!important;min-width:0!important;max-width:none!important}
+.screen.active>.panel,
+.screen.active>.grid,
+.screen.active>.two,
+.screen.active>.screen-content{width:100%!important;max-width:100%!important;min-width:0!important}
+#weeklyGoals{display:block;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important}
+#weeklyGoals>.grid{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#weeklyGoals form{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#weeklyGoals label,#weeklyGoals input{min-width:0;width:100%}
+#focusBreakdown{display:grid;width:100%!important;max-width:none!important;min-width:0!important;grid-template-columns:minmax(0,1fr)}
+#focusBreakdown>*{min-width:0;max-width:100%}
+@media(max-width:760px){
+ main.wrap{padding:14px 13px 36px}
+ #weeklyGoals>.grid,#weeklyGoals form{grid-template-columns:minmax(0,1fr)}
+}
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
