@@ -597,6 +597,54 @@ html[data-theme] .lari-orbit,html[data-theme] .lari-pulse,html[data-theme] .shot
 html[data-theme] .lari-orbit:before,html[data-theme] .lari-orbit:after{background:var(--accent)!important}
 html[data-theme] .panel *,html[data-theme] .card *{scrollbar-color:var(--accent) var(--panel)}
 html[data-theme] .del{color:var(--muted)!important}
+
+/* PALETTE CONSISTENCY PATCH — remove legacy fixed bronze/green surfaces */
+html[data-theme] #screen-biomech #biomechPanel,
+html[data-theme] #screen-biomech #biomechPanel.panel{
+  background:var(--panel)!important;
+  background-image:none!important;
+  border-color:var(--line)!important;
+  border-top:2px solid var(--accent)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #screen-biomech #biomechPanel:before{
+  background:var(--accent)!important;
+}
+html[data-theme] #screen-biomech #biomechPanel .panel,
+html[data-theme] #screen-biomech #biomechMetrics .card{
+  background:var(--panel)!important;
+  background-image:none!important;
+  border-color:var(--line)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+}
+html[data-theme] #screen-biomech #biomechPanel video,
+html[data-theme] #screen-biomech #biomechPanel .stage{
+  background:var(--bg)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] #screen-biomech #biomechPanel h2,
+html[data-theme] #screen-biomech #biomechPanel h3,
+html[data-theme] #screen-biomech #biomechMetrics .card b{
+  color:var(--accent)!important;
+}
+html[data-theme] #screen-biomech #biomechPanel button,
+html[data-theme] #screen-biomech #biomechPanel .btn:not(.ghost){
+  background:var(--accent)!important;
+  border-color:var(--accent)!important;
+  color:var(--accent-contrast)!important;
+}
+html[data-theme] #screen-biomech #biomechPanel .ghost{
+  background:var(--accent-soft)!important;
+  border-color:var(--line)!important;
+  color:var(--text)!important;
+}
+html[data-theme] #screen-biomech #biomechPanel hr,
+html[data-theme] #screen-biomech #biomechPanel .divider,
+html[data-theme] #screen-biomech #biomechPanel [class*="border"]{
+  border-color:var(--line)!important;
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
