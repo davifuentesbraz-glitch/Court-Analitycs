@@ -139,7 +139,7 @@ html[data-theme] #shotCourt{background:var(--panel);border-color:var(--line)}
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 </main>
 <script>
-(()=>{const $=id=>document.getElementById(id),KEY='court-analytics-sessions';let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let layupReturnStreak=0;let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
+(async()=>{const $=id=>document.getElementById(id);const {data:{session:initialSession}}=await window.courtSupabase.auth.getSession();const ownerId=initialSession?.user?.id||'local';const KEY='court-analytics-sessions:'+ownerId;const legacyKeys=['court-analytics-sessions','court-analytics-deleted-sessions','court-analytics-shot-events'];if(ownerId==='local'){for(const legacy of legacyKeys){const scoped=legacy+':local';if(localStorage.getItem(scoped)===null&&localStorage.getItem(legacy)!==null)localStorage.setItem(scoped,localStorage.getItem(legacy));localStorage.removeItem(legacy)}}let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let layupReturnStreak=0;let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -452,7 +452,7 @@ window.addEventListener('beforeunload',stop);render();
  applyAppearance();
  main.hidden=true;
  function enter(user){main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home');window.courtPreloadYolo?.()}
- $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut();sessionStorage.removeItem('court-local-mode');window.location.href='/login.html'};
+ $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut({scope:'local'});sessionStorage.removeItem('court-local-mode');window.location.href='/login.html'};
  $('newBtn').onclick=()=>show('training');
  window.courtEnterApp=enter;
  if(sessionStorage.getItem('court-local-mode')==='1')enter(null);
@@ -461,14 +461,14 @@ window.addEventListener('beforeunload',stop);render();
 })();
 </script>
 <script>
-(()=>{const sb=window.courtSupabase,$=id=>document.getElementById(id),key='court-analytics-sessions',deletedKey='court-analytics-deleted-sessions';let user=null,busy=false,syncAgain=false;
+(async()=>{const sb=window.courtSupabase,$=id=>document.getElementById(id);const {data:{session:initialSession}}=await sb.auth.getSession();const ownerId=initialSession?.user?.id||'local';const key='court-analytics-sessions:'+ownerId,deletedKey='court-analytics-deleted-sessions:'+ownerId;let user=initialSession?.user||null,busy=false,syncAgain=false;
 const readDeleted=()=>{try{const v=JSON.parse(localStorage.getItem(deletedKey)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
 async function sync(){if(!user)return;if(busy){syncAgain=true;return}busy=true;try{const deleted=readDeleted();if(deleted.length){const {error}=await sb.from('training_sessions').delete().eq('user_id',user.id).in('id',deleted);if(error)throw error}
 const items=JSON.parse(localStorage.getItem(key)||'[]');for(const s of items){s.supabase_id=s.supabase_id||crypto.randomUUID();const {error}=await sb.from('training_sessions').upsert({id:s.supabase_id,user_id:user.id,title:s.title||'Treino',started_at:new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),ended_at:s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null,shots_attempted:s.att,shots_made:s.made});if(error)throw error;s.cloud_synced=true}
 const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;const deletedSet=new Set(readDeleted());const map=new Map((data||[]).filter(s=>!deletedSet.has(s.id)).map(s=>[s.id,{id:s.id,supabase_id:s.id,cloud_synced:true,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted}]));items.forEach(s=>{if(!deletedSet.has(s.supabase_id)&&!map.has(s.supabase_id))map.set(s.supabase_id,s)});localStorage.setItem(key,JSON.stringify([...map.values()]));window.dispatchEvent(new CustomEvent('court-sessions-updated'));$('caStatus').textContent='Conectado como '+user.email+'. '+data.filter(s=>!deletedSet.has(s.id)).length+' treinos sincronizados.';$('globalAccountStatus').textContent='Conectado · '+user.email;
 }catch(e){$('caStatus').textContent='Falha ao sincronizar: '+e.message}finally{busy=false;if(syncAgain){syncAgain=false;sync()}}}
 window.courtDeleteTraining=async s=>{while(busy)await new Promise(resolve=>setTimeout(resolve,40));if(!s.supabase_id)return;const {data:{session}}=await sb.auth.getSession();if(!session){if(s.cloud_synced)throw new Error('Entre na conta que sincronizou este treino para excluí-lo também do Supabase.');return}const deleted=new Set(readDeleted());deleted.add(s.supabase_id);localStorage.setItem(deletedKey,JSON.stringify([...deleted].slice(-500)));const {error}=await sb.from('training_sessions').delete().eq('id',s.supabase_id).eq('user_id',session.user.id);if(error)throw error};
-sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync()});sb.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)sync()});window.addEventListener('court-training-saved',sync);})();
+sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.id!==ownerId){location.reload();return}user=session?.user||null;if(user)sync()});window.addEventListener('court-training-saved',sync);})();
 </script>
 <script>
 (()=> {
@@ -514,10 +514,10 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
 </script>
 
 <script>
-(()=> {
- const $=id=>document.getElementById(id),sb=window.courtSupabase;
- // Shot chart coordinates use a half-court coordinate system; attempts are persisted locally.
- const shotKey='court-analytics-shot-events';let shots=[];try{const storedShots=JSON.parse(localStorage.getItem(shotKey)||'[]');shots=Array.isArray(storedShots)?storedShots:[]}catch(_){}
+(async()=> {
+ const $=id=>document.getElementById(id),sb=window.courtSupabase;const {data:{session:initialSession}}=await sb.auth.getSession();const ownerId=initialSession?.user?.id||'local';
+ // Shot chart coordinates and performance history are isolated per authenticated account.
+ const shotKey='court-analytics-shot-events:'+ownerId;let shots=[];try{const storedShots=JSON.parse(localStorage.getItem(shotKey)||'[]');shots=Array.isArray(storedShots)?storedShots:[]}catch(_){}
  let shotMadeMode=true;const court=$('shotCourt'),cx=court.getContext('2d');
  function drawCourt(){if(!court||!cx)return;const w=court.width,h=court.height,s=Math.min((w-48)/15,(h-48)/14),left=(w-15*s)/2,right=left+15*s,top=24,base=top+14*s,bx=w/2,by=base-1.575*s;cx.clearRect(0,0,w,h);cx.fillStyle='#17130f';cx.fillRect(0,0,w,h);cx.strokeStyle='#c39a69';cx.lineWidth=2.4;cx.lineJoin='round';cx.strokeRect(left,top,15*s,14*s);
  const laneW=4.9*s,laneD=5.8*s,ftY=base-laneD;cx.strokeRect(bx-laneW/2,ftY,laneW,laneD);cx.beginPath();cx.arc(bx,ftY,1.8*s,0,Math.PI*2);cx.stroke();
@@ -533,7 +533,7 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
  $('shotUndo').onclick=()=>{shots.pop();refreshShots()};$('shotClear').onclick=()=>{if(confirm('Apagar todos os pontos do shot chart?')){shots=[];refreshShots()}};refreshShots();
  // Gráfico de aproveitamento por treino, com visual estável e atualização após sincronização.
  let perfChart=null;
- function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions')||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>=0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
+ function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>=0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
  function renderPerformance(){
   const el=$('performanceChart'),wrap=el?.parentElement;if(!el||!wrap)return;const w=wrap.clientWidth,h=wrap.clientHeight;if(w<80||h<100)return;
   const rows=getTrainingRows(),labels=rows.map(x=>(x.title?String(x.title).slice(0,16)+' · ':'')+new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')),values=rows.map(x=>Number(x.att)>0?Number(x.made)/Number(x.att)*100:0);
@@ -552,7 +552,7 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
  window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='home')window.courtRefreshVisuals()});
  window.addEventListener('court-appearance-change',window.courtRefreshVisuals);
  window.addEventListener('court-sessions-updated',window.courtRefreshVisuals);
- window.addEventListener('storage',e=>{if(e.key==='court-analytics-sessions'||e.key==='court-analytics-shot-events')window.courtRefreshVisuals()});
+ window.addEventListener('storage',e=>{if(e.key==='court-analytics-sessions:'+ownerId||e.key==='court-analytics-shot-events:'+ownerId)window.courtRefreshVisuals()});
  window.addEventListener('resize',()=>{if(perfChart)perfChart.resize();else renderPerformance();drawCourt()});
  window.addEventListener('pageshow',window.courtRefreshVisuals);
  const mainEl=document.querySelector('main.wrap');if(mainEl&&window.MutationObserver)new MutationObserver(()=>window.courtRefreshVisuals()).observe(mainEl,{attributes:true,attributeFilter:['hidden','class','style'],subtree:true});
@@ -565,8 +565,8 @@ sb.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)sync(
  const uploadStatus=document.createElement('p');uploadStatus.className='muted';accountPanel?.append(uploadStatus);uploadBtn.onclick=()=>videoInput.click();
  videoInput.onchange=async()=>{const file=videoInput.files?.[0];if(!file)return;const {data:{session}}=await sb.auth.getSession();if(!session){uploadStatus.textContent='Faça login para armazenar vídeos na nuvem.';return}if(file.size>100*1024*1024){uploadStatus.textContent='O limite por vídeo é 100 MB.';return}const path=session.user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');uploadStatus.textContent='Enviando vídeo…';const {error}=await sb.storage.from('shooting-videos').upload(path,file,{contentType:file.type,upsert:false});uploadStatus.textContent=error?'Falha no upload: '+error.message:'Vídeo armazenado com acesso privado. Caminho: '+path};
  // Persist and restore shot-chart points through the owner-protected Supabase table.
- async function syncShotCloud(){const {data:{session}}=await sb.auth.getSession();if(!session)return;try{shots=JSON.parse(localStorage.getItem(shotKey)||'[]');const pending=shots.filter(s=>!s.cloud_id);for(const s of pending){s.cloud_id=crypto.randomUUID();localStorage.setItem(shotKey,JSON.stringify(shots));const {error}=await sb.from('shot_chart_events').insert({id:s.cloud_id,user_id:session.user.id,x:s.x,y:s.y,made:s.made,zone:s.zone,distance:s.distance,created_at:s.created_at});if(error){delete s.cloud_id;throw error}}const {data,error}=await sb.from('shot_chart_events').select('*').order('created_at',{ascending:true}).limit(1000);if(error)throw error;const merged=new Map(shots.map(s=>[s.cloud_id||('local-'+s.created_at+'-'+s.x),s]));(data||[]).forEach(s=>merged.set(s.id,{cloud_id:s.id,x:Number(s.x),y:Number(s.y),made:s.made,zone:s.zone,distance:s.distance,created_at:s.created_at}));shots=[...merged.values()];localStorage.setItem(shotKey,JSON.stringify(shots));refreshShots()}catch(e){console.warn('Shot chart cloud sync:',e.message)}}
- sb.auth.onAuthStateChange((event,session)=>{if(session)syncShotCloud()});
+ async function syncShotCloud(){const {data:{session}}=await sb.auth.getSession();if(!session||session.user.id!==ownerId)return;try{shots=JSON.parse(localStorage.getItem(shotKey)||'[]');const pending=shots.filter(s=>!s.cloud_id);for(const s of pending){s.cloud_id=crypto.randomUUID();localStorage.setItem(shotKey,JSON.stringify(shots));const {error}=await sb.from('shot_chart_events').insert({id:s.cloud_id,user_id:session.user.id,x:s.x,y:s.y,made:s.made,zone:s.zone,distance:s.distance,created_at:s.created_at});if(error){delete s.cloud_id;throw error}}const {data,error}=await sb.from('shot_chart_events').select('*').order('created_at',{ascending:true}).limit(1000);if(error)throw error;const merged=new Map(shots.map(s=>[s.cloud_id||('local-'+s.created_at+'-'+s.x),s]));(data||[]).forEach(s=>merged.set(s.id,{cloud_id:s.id,x:Number(s.x),y:Number(s.y),made:s.made,zone:s.zone,distance:s.distance,created_at:s.created_at}));shots=[...merged.values()];localStorage.setItem(shotKey,JSON.stringify(shots));refreshShots()}catch(e){console.warn('Shot chart cloud sync:',e.message)}}
+ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.id!==ownerId){location.reload();return}if(session)syncShotCloud()});
  setTimeout(syncShotCloud,700);
  window.courtTrack=(event,props={})=>{};
  window.courtTrack('court_app_loaded',{version:'yolo-browser-v1'});
