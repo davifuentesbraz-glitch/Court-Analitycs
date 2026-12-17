@@ -422,7 +422,7 @@ window.addEventListener('beforeunload',stop);render();
 <form id="lariForm" style="grid-template-columns:1fr;gap:8px"><label class="full">Sua pergunta<textarea id="lariInput" rows="3" maxlength="4000" placeholder="Ex.: Como melhorar a consistência do meu arremesso de três pontos?"></textarea></label><div class="camctl"><button class="btn" id="lariSend" type="submit">Enviar pergunta</button><button class="btn ghost" id="lariClear" type="button">Limpar conversa</button></div><p id="lariStatus" class="muted"></p></form>
 <p class="muted">Entre na sua conta para conversar com a Lari.</p>
 </section><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb');</script>
+<script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});</script>
 <script>
 (()=> {
  const $=id=>document.getElementById(id);
