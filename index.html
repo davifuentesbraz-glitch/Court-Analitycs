@@ -289,8 +289,8 @@ html{scroll-behavior:auto!important}
 .appnav button.active{color:var(--accent)!important}
 html[data-theme] body{background:var(--bg)!important;color:var(--text)}
 html[data-surface="solid"] body{background-color:var(--bg)!important;background-image:none!important}
-html[data-surface="grid"] body{background-color:var(--bg)!important;background-image:linear-gradient(to right,color-mix(in srgb,var(--text) 4%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--text) 4%,transparent) 1px,transparent 1px)!important;background-size:34px 34px!important}
-html[data-surface="court"] body{background-color:var(--bg)!important;background-image:radial-gradient(circle at 50% 38%,transparent 0 112px,color-mix(in srgb,var(--accent) 13%,transparent) 113px 114px,transparent 115px),linear-gradient(90deg,transparent calc(50% - .5px),color-mix(in srgb,var(--accent) 10%,transparent) 50%,transparent calc(50% + .5px))!important;background-size:100% 100%!important}
+html[data-surface="grid"] body{background-color:var(--bg)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M36 0H0V36' fill='none' stroke='%23ffffff' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E")!important;background-size:36px 36px!important}
+html[data-surface="court"] body{background-color:var(--bg)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.075' stroke-width='2'%3E%3Crect x='70' y='55' width='820' height='530' rx='2'/%3E%3Cpath d='M480 55V585M70 320H890'/%3E%3Ccircle cx='480' cy='320' r='82'/%3E%3Crect x='70' y='205' width='145' height='230'/%3E%3Crect x='745' y='205' width='145' height='230'/%3E%3Cpath d='M70 150A170 170 0 0 1 70 490M890 150A170 170 0 0 0 890 490'/%3E%3C/g%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center 35%!important;background-size:min(94vw,960px) auto!important}
 html[data-corners="soft"]{--radius:12px}
 html[data-corners="sharp"]{--radius:3px}
 html[data-corners="round"]{--radius:22px}
@@ -648,6 +648,12 @@ window.addEventListener('beforeunload',stop);render();
  let appearancePrefs={...defaultAppearance};
  try{appearancePrefs={...appearancePrefs,...JSON.parse(localStorage.getItem(appearanceKey)||'{}')}}catch(_){}
  const paletteColors={purple:{dark:'#100b19',light:'#f7f1ff',accent:'#b68cff'},green:{dark:'#091710',light:'#effaf3',accent:'#55c98a'},blue:{dark:'#091323',light:'#eff6ff',accent:'#6da7ff'},bronze:{dark:'#0b0a09',light:'#f7f4ef',accent:'#b8874b'}};
+ if(!paletteColors[appearancePrefs.palette])appearancePrefs.palette='purple';
+ if(!['dark','light'].includes(appearancePrefs.mode))appearancePrefs.mode='dark';
+ if(!appearancePrefs.background)appearancePrefs.background=paletteColors[appearancePrefs.palette][appearancePrefs.mode];
+ if(!appearancePrefs.accent)appearancePrefs.accent=paletteColors[appearancePrefs.palette].accent;
+ if(!['solid','grid','court'].includes(appearancePrefs.surface))appearancePrefs.surface='solid';
+ if(!['soft','sharp','round'].includes(appearancePrefs.corners))appearancePrefs.corners='soft';
  function syncAppearanceControls(){for(const [id,key] of [['appearanceMode','mode'],['appearancePalette','palette'],['appearanceSurface','surface'],['appearanceCorners','corners'],['appearanceBackground','background'],['appearanceAccent','accent']])$(id).value=appearancePrefs[key]}
  function applyAppearance(){
   const root=document.documentElement;root.dataset.theme=appearancePrefs.mode;root.dataset.palette=appearancePrefs.palette;root.dataset.surface=appearancePrefs.surface;root.dataset.corners=appearancePrefs.corners;
