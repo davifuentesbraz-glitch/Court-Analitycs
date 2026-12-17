@@ -390,6 +390,8 @@ input,textarea,select{border-radius:8px!important}
 <div class="msg" id="msg"></div><button class="btn" style="grid-column:1/-1" type="submit">Salvar treino</button></form></div></section>
 <section class="panel" id="historyPanel"><h2>Histórico</h2><div class="list" id="list"></div></section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});</script>
 <script>
 (async()=>{const $=id=>document.getElementById(id);const {data:{session:initialSession}}=await window.courtSupabase.auth.getSession();const ownerId=initialSession?.user?.id||'local';const KEY='court-analytics-sessions:'+ownerId;// Legacy unscoped browser data is intentionally not imported into any account.let sessions=[];let events=[];let stream=null;let detector=null;let detectorPromise=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let layupReturnStreak=0;let zoneMotionLatched={approach:false,success:false};let lastBall=null;let lastCount=0;let inferenceBusy=false;let yoloState='not_loaded';let yoloLastError='';let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
@@ -673,8 +675,7 @@ window.addEventListener('beforeunload',stop);render();
 <div id="lariMessages" class="list" aria-live="polite" style="min-height:180px;max-height:420px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="chip">Olá! Eu sou a Lari. Posso ajudar com basquete, técnica e organização dos seus treinos.</div></div>
 <form id="lariForm" style="grid-template-columns:1fr;gap:8px"><label class="full">Sua pergunta<textarea id="lariInput" rows="3" maxlength="4000" placeholder="Ex.: Como melhorar a consistência do meu arremesso de três pontos?"></textarea></label><div class="camctl"><button class="btn" id="lariSend" type="submit">Enviar pergunta</button><button class="btn ghost" id="lariClear" type="button">Limpar conversa</button></div><p id="lariStatus" class="muted"></p></form>
 <p class="muted">Entre na sua conta para conversar com a Lari.</p>
-</section><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});</script>
+</section>
 <script>
 (()=> {
  const $=id=>document.getElementById(id);
@@ -837,7 +838,7 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  window.addEventListener('resize',()=>{if(perfChart)perfChart.resize();else renderPerformance();drawCourt()});
  window.addEventListener('pageshow',window.courtRefreshVisuals);
  const mainEl=document.querySelector('main.wrap');if(mainEl&&window.MutationObserver)new MutationObserver(()=>window.courtRefreshVisuals()).observe(mainEl,{attributes:true,attributeFilter:['hidden','class','style'],subtree:true});
- if(window.ResizeObserver){const ro=new ResizeObserver(()=>window.courtRefreshVisuals());ro.observe(wrap);if(court?.parentElement)ro.observe(court.parentElement)}
+ if(window.ResizeObserver){const ro=new ResizeObserver(()=>window.courtRefreshVisuals());ro.observe(main);if(court?.parentElement)ro.observe(court.parentElement)}
  requestAnimationFrame(window.courtRefreshVisuals);window.addEventListener('load',()=>setTimeout(window.courtRefreshVisuals,100));setTimeout(window.courtRefreshVisuals,350);setTimeout(window.courtRefreshVisuals,1100);
  $('f')?.addEventListener('submit',()=>setTimeout(window.courtRefreshVisuals,150));
  // Supabase Storage upload and Realtime subscription for the signed-in account.
