@@ -87,6 +87,24 @@ html[data-theme] input{background:var(--bg)!important;color:var(--text)!importan
 html[data-theme] .btn{background:var(--accent)!important;border-color:var(--accent)!important}
 @media(prefers-reduced-motion:reduce){.card,.btn,input{transition:none!important;animation:none!important}}
 
+
+/* COURT ANALYTICS — AUTHENTICATION BRAND CONTINUITY */
+:root{--ca-metal:#c59a68;--ca-line:#303839;--ca-surface:#121617}
+.auth-screen{background-color:var(--bg,#0b0d0e)!important;background-image:none!important;position:relative;isolation:isolate;overflow:hidden}
+.auth-screen:before{content:"";position:absolute;z-index:-1;width:min(75vw,620px);aspect-ratio:1;right:-18%;top:-38%;
+ border:1px solid color-mix(in srgb,var(--accent,#c59a68) 24%,transparent);border-radius:50%;
+ box-shadow:0 0 0 48px color-mix(in srgb,var(--accent,#c59a68) 3%,transparent),0 0 0 96px color-mix(in srgb,var(--accent,#c59a68) 2%,transparent)}
+.auth-card{border-radius:10px!important;border:1px solid var(--line)!important;border-top:2px solid var(--accent,#c59a68)!important;
+ background:var(--panel)!important;box-shadow:0 26px 90px rgba(0,0,0,.42)!important}
+.auth-brand{letter-spacing:.15em}
+.auth-card h1,.auth-card h2{letter-spacing:-.055em}
+.auth-card input{border-radius:8px!important}
+.auth-card button{border-radius:8px!important;font-weight:750;transition:transform 180ms,filter 180ms}
+.auth-card button:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.auth-card button:active{transform:scale(.98)}
+@media(max-width:600px){.auth-card{padding:24px!important;border-radius:8px!important}}
+@media(prefers-reduced-motion:reduce){.auth-card button{transition:none!important}}
+
 </style>
 </head>
 <body>
