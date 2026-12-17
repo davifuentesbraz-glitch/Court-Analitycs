@@ -838,7 +838,7 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  window.addEventListener('resize',()=>{if(perfChart)perfChart.resize();else renderPerformance();drawCourt()});
  window.addEventListener('pageshow',window.courtRefreshVisuals);
  const mainEl=document.querySelector('main.wrap');if(mainEl&&window.MutationObserver)new MutationObserver(()=>window.courtRefreshVisuals()).observe(mainEl,{attributes:true,attributeFilter:['hidden','class','style'],subtree:true});
- if(window.ResizeObserver){const ro=new ResizeObserver(()=>window.courtRefreshVisuals());ro.observe(main);if(court?.parentElement)ro.observe(court.parentElement)}
+ if(window.ResizeObserver){const ro=new ResizeObserver(()=>window.courtRefreshVisuals());ro.observe(mainEl);if(court?.parentElement)ro.observe(court.parentElement)}
  requestAnimationFrame(window.courtRefreshVisuals);window.addEventListener('load',()=>setTimeout(window.courtRefreshVisuals,100));setTimeout(window.courtRefreshVisuals,350);setTimeout(window.courtRefreshVisuals,1100);
  $('f')?.addEventListener('submit',()=>setTimeout(window.courtRefreshVisuals,150));
  // Supabase Storage upload and Realtime subscription for the signed-in account.
