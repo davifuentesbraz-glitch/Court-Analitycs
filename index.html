@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750;800&family=Plus+Jakarta+Sans:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0b0a09"><title>Court Analytics</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0f17;--panel:#131b28;--line:#243044;--text:#eef2f7;--muted:#8d9bb0;--accent:#ff7a1a;--ok:#2fd08a;--bad:#ff5c5c}
@@ -815,6 +818,36 @@ html[data-theme] .shot-dot.missed{background:#d97970!important}
 html[data-theme] #shotCourt{background:var(--panel)!important;border-color:var(--line)!important}
 html[data-theme] .del{color:var(--muted)!important}
 html[data-theme] .btn:disabled{opacity:.48}
+
+
+/* TYPOGRAPHY SYSTEM — PLUS JAKARTA SANS + INTER */
+:root{
+ --font-heading:"Plus Jakarta Sans",Inter,system-ui,sans-serif;
+ --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+html,body,button,input,textarea,select{
+ font-family:var(--font-body)!important;
+ font-variant-numeric:tabular-nums lining-nums;
+}
+h1,h2,h3,h4,h5,h6,
+.screen-title,.screen-title h1,.section-title,
+.panel-title,.card-title,.brand-heading,
+[class*="heading"],[class*="title"]:not(input){
+ font-family:var(--font-heading)!important;
+ font-variant-numeric:normal;
+ letter-spacing:-.035em;
+}
+p,small,label,span,a,li,td,th,
+button,.btn,input,textarea,select,
+.metric,.kpi,.stat,.value,.number,
+[class*="metric"],[class*="stat"],[class*="value"],[class*="count"],[class*="percent"]{
+ font-family:var(--font-body)!important;
+}
+.metric b,.kpi b,.stat b,.value,.number,
+[class*="metric"] b,[class*="stat"] b,
+[class*="count"],[class*="percent"],canvas{
+ font-variant-numeric:tabular-nums lining-nums;
+}
 
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
