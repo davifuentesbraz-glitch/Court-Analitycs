@@ -372,6 +372,23 @@ input,textarea,select{border-radius:8px!important}
 }
 
 
+
+/* LAYOUT FIX — charts occupy the available dashboard width */
+#overviewTwo{display:block!important;width:100%;min-width:0}
+#overviewTwo>#evolutionPanel{display:block!important;width:100%!important;max-width:none!important;min-width:0;grid-column:1/-1!important;margin:0 0 16px!important}
+#overviewTwo>#formPanel{display:block;width:100%;max-width:none;margin:0}
+#screen-home>#shotDashboard,#screen-home>#performanceCharts{display:block!important;grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0;margin:0 0 16px!important}
+#screen-home>#shotDashboard .shot-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%;align-items:start;justify-items:stretch;gap:18px}
+#screen-home>#shotDashboard #shotCourt{display:block;width:100%!important;max-width:900px!important;height:auto!important;max-height:none;margin:0 auto}
+#screen-home>#shotDashboard .metric-grid{width:100%;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#screen-home>#performanceCharts .performance-chart-wrap{width:100%!important;max-width:none!important;min-width:0;height:340px;min-height:300px}
+#screen-home>#performanceCharts canvas{width:100%!important;max-width:100%!important;height:100%!important}
+#screen-home>#evolutionPanel .bars{width:100%;min-width:0}
+@media(max-width:640px){
+ #screen-home>#shotDashboard .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #screen-home>#performanceCharts .performance-chart-wrap{height:270px;min-height:250px}
+}
+
 /* BENTO GRID — asymmetric dashboard */
 #screen-home.active{display:grid!important}
 
