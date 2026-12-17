@@ -308,6 +308,69 @@ html[data-corners="soft"] .card,html[data-corners="soft"] .panel{border-radius:1
 @media(max-width:600px){#screen-appearance .appearance-controls{grid-template-columns:1fr}.screen.active{animation-duration:170ms!important}}
 @media(prefers-reduced-motion:reduce){.screen.active{animation:none!important}}
 
+
+/* COURT ANALYTICS — SIGNATURE COURT-SIDE DESIGN SYSTEM */
+:root{
+ --ca-ink:#0b0d0e;--ca-surface:#121617;--ca-raised:#181e1f;--ca-line:#303839;
+ --ca-paper:#f0eee8;--ca-muted:#9a9d98;--ca-metal:#c59a68;--ca-metal-hi:#e0bd8e;
+ --ca-court:#8b745b;--ca-radius:10px;
+ --ca-shadow:0 18px 48px rgba(0,0,0,.24);
+}
+body{font-feature-settings:"ss01" on,"cv11" on;font-kerning:normal}
+.wrap{max-width:1440px}
+.brand{letter-spacing:.075em}
+.brand-wordmark b{font-weight:900;letter-spacing:.14em}
+.brand-wordmark i{font-style:normal;color:var(--accent,var(--ca-metal));letter-spacing:.19em}
+.brand-wordmark small{letter-spacing:.17em;font-size:8px}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(22px,4vw,42px)!important;
+ background:var(--panel)!important;border:1px solid var(--line);border-left:3px solid var(--accent,var(--ca-metal));
+ border-radius:var(--ca-radius);box-shadow:var(--ca-shadow)}
+.hero:after{content:"";position:absolute;z-index:-1;right:-34px;top:-90px;width:clamp(210px,30vw,390px);aspect-ratio:1;
+ border:1px solid color-mix(in srgb,var(--accent,var(--ca-metal)) 25%,transparent);border-radius:50%;
+ background:radial-gradient(circle at center,transparent 0 34%,color-mix(in srgb,var(--accent,var(--ca-metal)) 12%,transparent) 34.2% 34.6%,transparent 34.8% 68%,color-mix(in srgb,var(--accent,var(--ca-metal)) 22%,transparent) 68.2% 68.5%,transparent 68.8%)}
+.hero:before{content:"";position:absolute;z-index:-1;right:clamp(25px,7vw,92px);top:0;height:100%;border-left:1px solid color-mix(in srgb,var(--accent,var(--ca-metal)) 14%,transparent)}
+.hero h1{max-width:760px;font-size:clamp(34px,5.3vw,66px)!important;line-height:.98!important;letter-spacing:-.065em!important;font-weight:820!important}
+.hero h1 span{color:var(--accent,var(--ca-metal));text-shadow:none}
+.hero p{max-width:48ch;line-height:1.65}
+.hero>div>small,.screen-title small,.panel>small{letter-spacing:.16em;font-weight:750}
+.grid .card,.stats-grid .card{position:relative;overflow:hidden;background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:var(--ca-radius)!important;box-shadow:none!important}
+.grid .card:before,.stats-grid .card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--accent,var(--ca-metal)) 70%,transparent);opacity:.72}
+.grid .card b,.stats-grid .card b{font-size:clamp(28px,3.2vw,42px);font-weight:780;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.grid .card small,.stats-grid .card small{font-size:10px;letter-spacing:.13em;font-weight:750}
+.panel{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:var(--ca-radius)!important;box-shadow:0 10px 28px rgba(0,0,0,.13)}
+.panel h2,.panel h3{letter-spacing:-.04em}
+.screen-title{border-bottom:1px solid var(--line);padding-bottom:13px}
+.screen-title h1{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.055em;font-weight:800}
+.appnav{border-radius:var(--ca-radius)!important}
+.appnav:before{border-radius:7px!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,var(--ca-metal)) 28%,transparent)!important}
+.appnav button{letter-spacing:.025em;font-weight:700}
+.btn{border-radius:8px!important;font-weight:750;letter-spacing:.015em}
+.btn:not(.ghost){box-shadow:inset 0 1px rgba(255,255,255,.18),0 5px 14px rgba(0,0,0,.17)}
+input,textarea,select{border-radius:8px!important}
+.row{border-bottom:1px solid var(--line)}
+#cameraPanel,#biomechPanel,#historyPanel,#aiPanel,#accountPanel{position:relative;overflow:hidden}
+#cameraPanel:before,#biomechPanel:before,#historyPanel:before,#aiPanel:before,#accountPanel:before{
+ content:"";position:absolute;left:0;top:0;width:44px;height:2px;background:var(--accent,var(--ca-metal))}
+#cameraPanel .stage{border:1px solid #66533e;background:#080b0c}
+#biomechPanel video{border-radius:8px;background:#07090a}
+#biomechMetrics .card{background:var(--ca-raised)!important;border:1px solid var(--ca-line)!important}
+#biomechMetrics .card b{font-size:clamp(30px,4vw,46px)!important;letter-spacing:-.06em}
+#shotCourt{border:1px solid var(--ca-court);border-radius:8px;box-shadow:inset 0 0 0 5px rgba(0,0,0,.08)}
+#historyPanel .row:hover{border-left-color:var(--accent,var(--ca-metal))}
+.chip{letter-spacing:.035em}
+:focus-visible{outline:2px solid var(--accent,var(--ca-metal))!important;outline-offset:3px}
+@media(max-width:640px){
+ .hero{padding:22px!important}.hero:after{right:-100px;opacity:.65}
+ .hero h1{font-size:38px!important}.grid .card b,.stats-grid .card b{font-size:29px}
+ .panel{border-radius:8px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hero .btn,.appnav button,.grid .card,.panel,.row{transition:transform 220ms cubic-bezier(.2,.8,.2,1),border-color 180ms,box-shadow 220ms,background 180ms}
+ .hero .btn:hover{transform:translateY(-2px)}
+ .grid .card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent,var(--ca-metal)) 45%,var(--line))!important}
+ .panel:hover{border-color:color-mix(in srgb,var(--accent,var(--ca-metal)) 24%,var(--line))!important}
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
