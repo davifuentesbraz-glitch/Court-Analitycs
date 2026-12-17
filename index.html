@@ -645,6 +645,177 @@ html[data-theme] #screen-biomech #biomechPanel [class*="border"]{
   border-color:var(--line)!important;
 }
 
+
+/* APP-WIDE THEME NORMALIZATION — all screens use the selected palette */
+html[data-theme]{
+  --panel-raised:color-mix(in srgb,var(--panel) 82%,var(--accent) 18%);
+  --panel-soft:color-mix(in srgb,var(--panel) 90%,var(--accent) 10%);
+  --line-strong:color-mix(in srgb,var(--line) 72%,var(--accent) 28%);
+}
+html[data-theme] body,
+html[data-theme] .screen,
+html[data-theme] .screen-title,
+html[data-theme] .screen-content{
+  color:var(--text)!important;
+}
+html[data-theme] .panel,
+html[data-theme] .card,
+html[data-theme] .chip,
+html[data-theme] .row,
+html[data-theme] .metric,
+html[data-theme] .stage,
+html[data-theme] .measurement-guide,
+html[data-theme] .performance-chart-wrap,
+html[data-theme] .zone-row,
+html[data-theme] .integration,
+html[data-theme] .lari-insight,
+html[data-theme] #lariMessages,
+html[data-theme] #lariMessages .chip,
+html[data-theme] #lariMessages .panel,
+html[data-theme] #screen-home #statsGrid .card,
+html[data-theme] #screen-biomech #biomechPanel,
+html[data-theme] #screen-biomech #biomechMetrics .card,
+html[data-theme] #screen-camera #cameraPanel,
+html[data-theme] #screen-history #historyPanel,
+html[data-theme] #screen-analysis #aiPanel,
+html[data-theme] #screen-profile #accountPanel,
+html[data-theme] #screen-appearance .appearance-panel{
+  background:var(--panel)!important;
+  background-image:none!important;
+  border-color:var(--line)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+}
+html[data-theme] .card:hover,
+html[data-theme] .row:hover,
+html[data-theme] .stage:hover,
+html[data-theme] .panel:hover,
+html[data-theme] #screen-home #statsGrid .card:hover{
+  background:var(--panel-raised)!important;
+  border-color:var(--line-strong)!important;
+}
+html[data-theme] #screen-camera #cameraPanel,
+html[data-theme] #screen-biomech #biomechPanel,
+html[data-theme] #screen-training #formPanel,
+html[data-theme] #screen-profile #accountPanel,
+html[data-theme] #screen-appearance .appearance-panel{
+  border-top:2px solid var(--accent)!important;
+}
+html[data-theme] #screen-history #historyPanel .row{
+  border-left:2px solid var(--line-strong)!important;
+}
+html[data-theme] .stage,
+html[data-theme] #cameraPanel .stage,
+html[data-theme] #biomechPanel .stage,
+html[data-theme] #biomechVideo,
+html[data-theme] #biomechPanel video,
+html[data-theme] #cameraPanel video{
+  background:var(--bg)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] .measurement-guide,
+html[data-theme] .zone-row,
+html[data-theme] .metric,
+html[data-theme] .integration{
+  background:var(--panel-soft)!important;
+}
+html[data-theme] .appnav,
+html[data-theme] .appnav button,
+html[data-theme] .appnav:before{
+  border-color:var(--line)!important;
+}
+html[data-theme] .appnav,
+html[data-theme] .appnav:before{
+  background:var(--panel)!important;
+}
+html[data-theme] .appnav button.active,
+html[data-theme] .appnav button:hover{
+  background:var(--panel-raised)!important;
+  border-color:var(--accent)!important;
+  color:var(--accent)!important;
+}
+html[data-theme] button,
+html[data-theme] .btn,
+html[data-theme] .btn:not(.ghost){
+  border-color:var(--line)!important;
+}
+html[data-theme] .btn:not(.ghost),
+html[data-theme] button.btn:not(.ghost){
+  background:var(--accent)!important;
+  color:var(--accent-contrast)!important;
+  border-color:var(--accent)!important;
+}
+html[data-theme] .btn.ghost,
+html[data-theme] .ghost,
+html[data-theme] button.ghost{
+  background:var(--panel-raised)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] input,
+html[data-theme] textarea,
+html[data-theme] select{
+  background:var(--panel-soft)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] input:focus,
+html[data-theme] textarea:focus,
+html[data-theme] select:focus{
+  border-color:var(--accent)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)!important;
+}
+html[data-theme] hr,
+html[data-theme] .divider,
+html[data-theme] .separator,
+html[data-theme] header,
+html[data-theme] .screen-title,
+html[data-theme] .performance-chart-wrap,
+html[data-theme] .row,
+html[data-theme] .stage,
+html[data-theme] .panel,
+html[data-theme] .card,
+html[data-theme] .chip{
+  border-color:var(--line)!important;
+}
+html[data-theme] .brand-wordmark b,
+html[data-theme] .section-kicker,
+html[data-theme] .measurement-guide strong,
+html[data-theme] .biomech-metric-title,
+html[data-theme] .card b,
+html[data-theme] .metric b,
+html[data-theme] .screen-title h1,
+html[data-theme] h1 span,
+html[data-theme] .brand span,
+html[data-theme] a:not(.btn){
+  color:var(--accent)!important;
+}
+html[data-theme] p,
+html[data-theme] small,
+html[data-theme] label,
+html[data-theme] .muted,
+html[data-theme] .card small,
+html[data-theme] .metric small,
+html[data-theme] .integration small{
+  color:var(--muted)!important;
+}
+html[data-theme] .status-good,
+html[data-theme] .msg.ok{color:var(--ok)!important}
+html[data-theme] .status-warn,
+html[data-theme] .msg:not(.ok){color:var(--bad)!important}
+html[data-theme] .card:before,
+html[data-theme] .lari-orbit:before,
+html[data-theme] .lari-orbit:after,
+html[data-theme] .lari-pulse{
+  background-color:var(--accent)!important;
+  border-color:var(--accent)!important;
+}
+html[data-theme] .shot-dot.made{background:#78b58a!important}
+html[data-theme] .shot-dot.missed{background:#d97970!important}
+html[data-theme] #shotCourt{background:var(--panel)!important;border-color:var(--line)!important}
+html[data-theme] .del{color:var(--muted)!important}
+html[data-theme] .btn:disabled{opacity:.48}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
