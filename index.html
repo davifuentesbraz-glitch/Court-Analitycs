@@ -903,7 +903,7 @@ const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffse
 $('date').value=today();const focusLabel=v=>({mixed:'Treino misto',layup:'Bandejas',midrange:'Média distância',three_point:'Três pontos',free_throw:'Lances livres'}[v]||'Não classificado');const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
 function save(){localStorage.setItem(KEY,JSON.stringify(sessions));window.courtTrack?.('court_training_saved',{count:sessions.length});window.dispatchEvent(new CustomEvent('court-sessions-updated'));window.dispatchEvent(new CustomEvent('court-training-saved'))}
 function render(){
- const all=[...sessions].sort((a,b)=>b.date.localeCompare(a.date)),shots=all.filter(x=>x.focus_area!=='layup');
+ const all=[...sessions].sort((a,b)=>b.date.localeCompare(a.date)),shots=all.filter(x=>x.focus_area!=='layup'&&Number(x.att)>0);
  const made=shots.reduce((a,x)=>a+Math.max(0,Number(x.made)||0),0),att=shots.reduce((a,x)=>a+Math.max(0,Number(x.att)||0),0);
  const layupMade=all.reduce((a,x)=>a+Math.max(0,Number(x.layup_shots_made||x.layup_made||(x.focus_area==='layup'?x.made:0))||0),0),layupAtt=all.reduce((a,x)=>a+Math.max(0,Number(x.layup_shots_attempted||x.layup_att||(x.focus_area==='layup'?x.att:0))||0),0);
  const mins=all.reduce((a,x)=>a+(x.dur||0),0),best=shots.reduce((a,x)=>!a||pct(x)>pct(a)?x:a,null);
@@ -1337,7 +1337,7 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  $('shotUndo').onclick=()=>{shots.pop();refreshShots()};$('shotClear').onclick=()=>{if(confirm('Apagar todos os pontos do shot chart?')){shots=[];refreshShots()}};refreshShots();
  // Gráfico de aproveitamento por treino, com visual estável e atualização após sincronização.
  let perfChart=null;
- function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.focus_area!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>=0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
+ function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.focus_area!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
  function weekStartForDate(value){const d=new Date(value+'T12:00:00');d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
  function weekStartDate(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  const activeWeek=weekStartDate();
