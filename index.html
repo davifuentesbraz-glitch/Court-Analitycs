@@ -1402,7 +1402,7 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
   chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,p=n?v.made/n:null,el=areaRoot?.querySelector('[data-zone="'+z.id+'"]');if(el){el.setAttribute('fill',heatColor(p));el.setAttribute('fill-opacity',n?'.78':'.28');el.setAttribute('aria-label',z.name+': '+v.made+' de '+n)}});
   const list=$('shotZones');if(list){list.replaceChildren();chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,row=document.createElement('div');row.className='zone-row';row.textContent=z.name+' · '+v.made+'/'+n+' · '+(n?(100*v.made/n).toFixed(1)+'%':'—');list.append(row)})}
  }
- refreshShots();window.addEventListener('court-camera-events-synced',refreshShots);window.addEventListener('court-training-saved',refreshShots);window.addEventListener('court-sessions-updated',refreshShots);
+ refreshShots();window.addEventListener('court-counting-updated',refreshShots);window.addEventListener('court-camera-events-synced',refreshShots);window.addEventListener('court-training-saved',refreshShots);window.addEventListener('court-sessions-updated',refreshShots);
  // Gráfico de aproveitamento por treino, com visual estável e atualização após sincronização.
  let perfChart=null;
  function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&x.focus_area!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
@@ -1565,7 +1565,7 @@ function renderPerformance(){
      <div class="fz-metric"><small>ACERTOS</small><b id="fzMade">0</b></div>
      <div class="fz-metric"><small>TENTATIVAS</small><b id="fzAtt">0</b></div>
      <div class="fz-metric"><small>APROVEITAMENTO</small><b id="fzPct">—</b></div>
-     <div class="fz-metric"><small>ZONA ATIVA</small><b id="fzZoneAtt">0</b></div>
+     <div class="fz-metric"><small>3 PONTOS (ACERTOS/TENT.)</small><b id="fzZoneAtt">0/0</b></div>
     </div>
     <details class="fz-details"><summary>Estatísticas detalhadas das 15 zonas</summary><div class="fz-zone-list" id="fzZoneList"></div></details>
     <p class="fz-note">Aproveitamento por zona é calculado por acertos ÷ tentativas. Para comparar regiões, procure acumular pelo menos 20 tentativas em cada uma; amostras menores são preliminares.</p>
@@ -1586,7 +1586,8 @@ function renderPerformance(){
  function render(){
   const t=totals(),att=t.made+t.miss;
   $('fzMade').textContent=t.made;$('fzAtt').textContent=att;$('fzPct').textContent=pct(t.made,att);
-  const z=active[selected]||{made:0,miss:0};$('fzZoneAtt').textContent=z.made+z.miss;
+  const threeZones=['left_three','center_three','right_three'],three=threeZones.reduce((a,id)=>{const v=active[id]||{made:0,miss:0};a.made+=v.made;a.att+=v.made+v.miss;return a},{made:0,att:0});$('fzZoneAtt').textContent=three.made+'/'+three.att;
+  window.courtCurrentZoneStats=JSON.parse(JSON.stringify(active));window.dispatchEvent(new CustomEvent('court-counting-updated',{detail:{zone:selected,totals:t,zones:window.courtCurrentZoneStats}}));
   $('fzSelected').textContent='Zona ativa: '+zones.find(x=>x.id===selected).name;
   document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>{const id=p.dataset.zone,v=active[id]||{made:0,miss:0},n=v.made+v.miss,pct=n?v.made/n:null;p.classList.toggle('selected',id===selected);p.setAttribute('fill',pct===null?'#261d35':pct>=.6?'#315c4d':pct>=.45?'#685338':pct>=.3?'#62445f':'#743f48');p.setAttribute('fill-opacity',n?'.78':'.28')});
   [...labelRoot.children].forEach((label,i)=>{const zone=zones[i],v=active[zone.id]||{made:0,miss:0},n=v.made+v.miss;while(label.firstChild)label.removeChild(label.firstChild);const a=document.createElementNS('http://www.w3.org/2000/svg','tspan');a.setAttribute('x',zone.cx);a.setAttribute('dy','0');a.textContent=zone.short;const b=document.createElementNS('http://www.w3.org/2000/svg','tspan');b.setAttribute('x',zone.cx);b.setAttribute('dy','14');b.textContent=v.made+'/'+n;const c=document.createElementNS('http://www.w3.org/2000/svg','tspan');c.setAttribute('x',zone.cx);c.setAttribute('dy','12');c.textContent=n?(100*v.made/n).toFixed(1)+'%':'—';label.append(a,b,c)});
