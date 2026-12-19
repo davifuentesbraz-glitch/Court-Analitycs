@@ -1436,7 +1436,7 @@ function renderPerformance(){
 /* Five-zone training layer; deliberately isolated from the camera detector/counting code. */
 #fiveZonePanel{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
 #fiveZonePanel .fz-layout{display:grid;grid-template-columns:minmax(280px,1.2fr) minmax(240px,.8fr);gap:18px;align-items:center}
-#fiveZoneCourt{width:100%;display:block;touch-action:manipulation}
+#fiveZoneCourt{width:100%;display:block;touch-action:manipulation;aspect-ratio:600/560;background:#17130f;border:1px solid #c49a67;border-radius:10px}
 #fiveZoneCourt .fz-area{stroke:#c49a67;stroke-width:2;cursor:pointer;transition:fill .15s,opacity .15s}
 #fiveZoneCourt .fz-area:not(.selected){fill:#8b7357;fill-opacity:.15}
 #fiveZoneCourt .fz-area.selected{fill:#c49a67;fill-opacity:.58;stroke:#f1d4ad;stroke-width:4}
@@ -1464,11 +1464,21 @@ function renderPerformance(){
  // Resolve account-scoped storage asynchronously without blocking the UI.
  let storageKey=owner, selected='central', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
  const zones=[
-  {id:'left_corner',name:'Corner esquerdo',short:'Corner E'},
-  {id:'left_wing',name:'45° esquerdo',short:'45° E'},
-  {id:'central',name:'Central',short:'Central'},
-  {id:'right_wing',name:'45° direito',short:'45° D'},
-  {id:'right_corner',name:'Corner direito',short:'Corner D'}
+  {id:'left_corner_deep',name:'Corner esquerdo (linha de fundo)',short:'C-E',color:'#e85b43',d:'M22 22H60V300H22Z',cx:40,cy:160},
+  {id:'left_wing_upper',name:'Ala esquerda superior',short:'Ala E sup.',color:'#65b84c',d:'M60 22H220V205L160 260L60 180Z',cx:135,cy:120},
+  {id:'paint_upper',name:'Pintura superior',short:'Pintura',color:'#f0d52f',d:'M220 22H380V230Q300 300 220 230Z',cx:300,cy:135},
+  {id:'right_wing_upper',name:'Ala direita superior',short:'Ala D sup.',color:'#e85b43',d:'M380 22H540L540 180L440 260L380 205Z',cx:465,cy:120},
+  {id:'right_corner_deep',name:'Corner direito (linha de fundo)',short:'C-D',color:'#e85b43',d:'M540 22H578V300H540Z',cx:560,cy:160},
+  {id:'left_mid_side',name:'Média distância lateral esquerda',short:'MD lat. E',color:'#e85b43',d:'M60 180L160 260L220 330L170 390L60 300Z',cx:125,cy:290},
+  {id:'right_mid_side',name:'Média distância lateral direita',short:'MD lat. D',color:'#e85b43',d:'M540 180L440 260L380 330L430 390L540 300Z',cx:475,cy:290},
+  {id:'free_throw_arc',name:'Semicírculo do lance livre',short:'Garrafão alto',color:'#e85b43',d:'M220 230Q300 300 380 230L390 300Q300 365 210 300Z',cx:300,cy:285},
+  {id:'left_elbow',name:'Cotovelo esquerdo / média distância',short:'Cotovelo E',color:'#e85b43',d:'M170 390L220 330L260 390L220 450L150 450Z',cx:205,cy:400},
+  {id:'right_elbow',name:'Cotovelo direito / média distância',short:'Cotovelo D',color:'#e85b43',d:'M430 390L380 330L340 390L380 450L450 450Z',cx:395,cy:400},
+  {id:'midrange_center',name:'Média distância central',short:'MD central',color:'#65b84c',d:'M260 390Q300 420 340 390L400 540H200Z',cx:300,cy:475},
+  {id:'left_three',name:'Três pontos esquerdo',short:'3 pts E',color:'#e85b43',d:'M22 300H60L150 450L180 540H22Z',cx:85,cy:465},
+  {id:'center_three',name:'Três pontos central',short:'3 pts C',color:'#65b84c',d:'M180 540L200 540L260 390Q300 420 340 390L400 540Z',cx:300,cy:510},
+  {id:'right_three',name:'Três pontos direito',short:'3 pts D',color:'#65b84c',d:'M540 300H578V540H420L450 450Z',cx:500,cy:465},
+  {id:'restricted_area',name:'Área restrita / aro',short:'Restrita',color:'#65b84c',d:'M220 22H380V95Q300 150 220 95Z',cx:300,cy:65}
  ];
  const read=()=>{try{const v=JSON.parse(localStorage.getItem(storageKey)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
  const write=a=>localStorage.setItem(storageKey,JSON.stringify(a));
@@ -1476,21 +1486,20 @@ function renderPerformance(){
  const panel=document.createElement('section');panel.id='fiveZonePanel';
  panel.innerHTML=`
   <div class="section-kicker">TREINO POR POSIÇÃO</div>
-  <h3 style="margin:6px 0">Shot Chart · 5 zonas de três pontos</h3>
+  <h3 style="margin:6px 0">Shot Chart · 15 zonas de arremesso</h3>
   <p class="muted" style="margin:0 0 12px">Selecione a posição de onde está arremessando. A câmera e o mecanismo de contagem continuam funcionando sem alterações; os eventos são atribuídos à zona ativa.</p>
   <div class="fz-layout">
    <div>
-    <svg id="fiveZoneCourt" viewBox="0 0 600 390" role="group" aria-label="Selecione uma das cinco zonas de arremesso">
-     <rect x="22" y="18" width="556" height="350" rx="4" fill="#17130f" stroke="#c49a67" stroke-width="3"/>
-     <path d="M230 368V270H370V368M260 270V235A40 40 0 0 1 340 235V270" fill="none" stroke="#c49a67" stroke-width="2"/>
-     <circle cx="300" cy="235" r="7" fill="none" stroke="#c49a67" stroke-width="2"/>
-     <path d="M55 368V292A245 245 0 0 1 545 292V368" fill="none" stroke="#c49a67" stroke-width="2"/>
-     <path class="fz-area" data-zone="left_corner" d="M25 365V292L56 292L105 178L165 211L125 365Z"/>
-     <path class="fz-area" data-zone="left_wing" d="M56 292A245 245 0 0 1 170 115L250 176L205 270L165 365H125Z"/>
-     <path class="fz-area" data-zone="central" d="M170 115A245 245 0 0 1 430 115L395 205L350 270H250L205 270L250 176Z"/>
-     <path class="fz-area" data-zone="right_wing" d="M430 115A245 245 0 0 1 544 292L475 365H435L395 270L350 205Z"/>
-     <path class="fz-area" data-zone="right_corner" d="M544 292H575V365H475L435 365L395 270L475 211Z"/>
-     <text x="82" y="335">CORNER E</text><text x="166" y="224">45° E</text><text x="300" y="145">CENTRAL</text><text x="434" y="224">45° D</text><text x="518" y="335">CORNER D</text>
+    <svg id="fiveZoneCourt" viewBox="0 0 600 560" role="group" aria-label="Quadra dividida em 15 zonas de arremesso">
+     <rect x="20" y="20" width="560" height="520" fill="#17130f" stroke="#f4eee6" stroke-width="5"/>
+     <g id="fiveZoneAreas"></g>
+     <g fill="none" stroke="#f4eee6" stroke-width="7" stroke-linecap="round">
+      <path d="M220 20V230H380V20M260 230V190A40 40 0 0 1 340 190V230"/>
+      <path d="M60 20V300M540 20V300M60 300Q300 600 540 300"/>
+      <path d="M220 230Q300 310 380 230M240 540A60 60 0 0 1 360 540"/>
+      <circle cx="300" cy="95" r="12" stroke-width="5"/>
+     </g>
+     <g id="fiveZoneLabels"></g>
     </svg>
     <div class="fz-actions"><span class="chip" id="fzSelected">Zona ativa: Central</span><button type="button" class="btn ghost" id="fzReset">Zerar divisão deste treino</button></div>
    </div>
@@ -1510,6 +1519,8 @@ function renderPerformance(){
    <div class="fz-zone-list" id="fzHistory"></div>
    <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
   </div>`;
+ const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
+ zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill',zone.color);path.setAttribute('fill-opacity','.68');path.setAttribute('stroke','#17130f');path.setAttribute('stroke-width','2');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);path.addEventListener('click',()=>select(zone.id));});
  const camCnt=counter;camCnt.insertAdjacentElement('afterend',panel);
  const countNow=()=>{const m=camCnt.textContent.match(/(\d+) acertos\s*[·•]\s*(\d+) erros\s*[·•]\s*(\d+) tentativas/);return m?{made:+m[1],miss:+m[2],attempts:+m[3]}:null};
  const totals=()=>zones.reduce((a,z)=>{const v=active[z.id]||{made:0,miss:0};a.made+=v.made;a.miss+=v.miss;return a},{made:0,miss:0});
@@ -1597,7 +1608,7 @@ function renderPerformance(){
  const screen=document.createElement('section');screen.className='screen';screen.id='screen-trainer';
  screen.innerHTML='<div class="screen-title"><div><h1>Treinador</h1><p class="muted">Monte um treino, execute cada bloco e acompanhe o desempenho por zona.</p></div></div>'+
  '<section class="panel"><h2>Gerar treino de arremesso</h2><p class="muted">Os blocos são salvos no Supabase. Ao ativar um bloco, a zona correspondente é selecionada na análise por câmera.</p>'+
- '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">5 zonas de três pontos</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option></select></label>'+
+ '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">Todas as 15 zonas</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option></select></label>'+
  '<label>Nível<select id="trLevel"><option value="beginner">Iniciante</option><option value="intermediate" selected>Intermediário</option><option value="advanced">Avançado</option></select></label>'+
  '<label>Duração<select id="trDuration"><option value="30">30 minutos</option><option value="45" selected>45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option></select></label>'+
  '<label>Volume<select id="trVolume"><option value="30">30 tentativas</option><option value="50">50 tentativas</option><option value="75" selected>75 tentativas</option><option value="100">100 tentativas</option><option value="150">150 tentativas</option></select></label></div>'+
@@ -1609,15 +1620,15 @@ function renderPerformance(){
  function openTrainer(){document.querySelectorAll('.screen').forEach(x=>{x.classList.remove('active','screen-exit','screen-entering');x.setAttribute('aria-hidden','true')});screen.classList.add('active');screen.setAttribute('aria-hidden','false');nav.querySelectorAll('button').forEach(b=>{const on=b===navButton;b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false')});window.dispatchEvent(new CustomEvent('court-screen-change',{detail:{screen:'trainer'}}));window.scrollTo(0,0);loadHistory()}
  navButton.addEventListener('click',openTrainer);
  window.addEventListener('court-screen-change',e=>{if(e.detail&&e.detail.screen!=='trainer')screen.classList.remove('active')});
- const zoneNames={left_corner:'Corner esquerdo',left_wing:'45° esquerdo',central:'Central',right_wing:'45° direito',right_corner:'Corner direito',paint:'Pintura',midrange:'Média distância'};
- const allZones=['left_corner','left_wing','central','right_wing','right_corner'];
+ const zoneNames={left_corner_deep:'Corner esquerdo',left_wing_upper:'Ala esquerda superior',paint_upper:'Pintura superior',right_wing_upper:'Ala direita superior',right_corner_deep:'Corner direito',left_mid_side:'Média distância lateral esquerda',right_mid_side:'Média distância lateral direita',free_throw_arc:'Semicírculo do lance livre',left_elbow:'Cotovelo esquerdo',right_elbow:'Cotovelo direito',midrange_center:'Média distância central',left_three:'Três pontos esquerdo',center_three:'Três pontos central',right_three:'Três pontos direito',restricted_area:'Área restrita / aro'};
+ const allZones=['left_corner_deep','left_wing_upper','paint_upper','right_wing_upper','right_corner_deep','left_mid_side','right_mid_side','free_throw_arc','left_elbow','right_elbow','midrange_center','left_three','center_three','right_three','restricted_area'];
  let plan=null,user=null;
  async function getUser(){const {data:{session}}=await sb.auth.getSession();user=session&&session.user||null;return user}
  function distribute(total,zones,weights){const sum=weights.reduce((a,b)=>a+b,0),raw=weights.map(w=>total*w/sum),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);raw.map((v,i)=>({i,f:v-out[i]})).sort((a,b)=>b.f-a.f).slice(0,left).forEach(x=>out[x.i]++);return out}
  async function generate(){
   user=await getUser();if(!user){$('trStatus').textContent='Entre na sua conta para gerar e salvar um treino.';return}
   const goal=$('trGoal').value,level=$('trLevel').value,duration=Number($('trDuration').value),volume=Number($('trVolume').value);
-  let zones=goal==='45'?['left_wing','right_wing']:goal==='corners'?['left_corner','right_corner']:goal==='balanced'?['left_wing','right_wing','central','paint','midrange']:allZones.slice(),total=volume;
+  let zones=goal==='45'?['left_wing','right_wing']:goal==='corners'?['left_corner','right_corner']:goal==='balanced'?allZones.slice():allZones.slice(),total=volume;
   if(goal==='45'||goal==='corners')total=volume;
   let weights=zones.map(()=>1);
   if(goal==='weak'){
