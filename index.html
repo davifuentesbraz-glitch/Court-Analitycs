@@ -1455,7 +1455,7 @@ function renderPerformance(){
  let ledger=[];
  const owner='court-analytics-five-zone:'+((window.courtSupabase&&window.courtSupabase.auth)?'account':'local');
  // Resolve account-scoped storage asynchronously without blocking the UI.
- let storageKey=owner, selected='central', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
+ let storageKey=owner, selected='paint_upper', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
  const zones=[
   {id:'left_corner_deep',name:'Corner esquerdo (linha de fundo)',short:'C-E',color:'#e85b43',d:'M22 22H60V300H22Z',cx:40,cy:160},
   {id:'left_wing_upper',name:'Ala esquerda superior',short:'Ala E sup.',color:'#65b84c',d:'M60 22H220V205L160 260L60 180Z',cx:135,cy:120},
@@ -1552,11 +1552,12 @@ function renderPerformance(){
   const da=now.attempts-last.attempts,dm=now.made-last.made;
    if(da>0){
     const trainerZone=localStorage.getItem('court-active-plan-zone');
-    const eventZone=trainerZone||selected;
+    const legacyZoneMap={left_corner:'left_corner_deep',left_wing:'left_wing_upper',central:'paint_upper',right_wing:'right_wing_upper',right_corner:'right_corner_deep',paint:'paint_upper',midrange:'midrange_center',free_throw:'free_throw_arc'};
+    const eventZone=trainerZone?(legacyZoneMap[trainerZone]||trainerZone):selected;
     const eventType=localStorage.getItem('court-active-plan-event-type')||($('camFocus')?.value==='layup'?'layup':'shot');
     const planItemId=localStorage.getItem('court-active-plan-item')||null;
     const sessionId=localStorage.getItem('court-active-training-session')||null;
-    if(trainerZone)selected=trainerZone;
+    if(trainerZone)selected=eventZone;
     const made=Math.max(0,Math.min(da,dm)),miss=da-made,v=active[eventZone]||(active[eventZone]={made:0,miss:0});
     v.made+=made;v.miss+=miss;
     const source=pendingSource,occurredAt=new Date().toISOString();
@@ -1621,7 +1622,7 @@ function renderPerformance(){
  async function generate(){
   user=await getUser();if(!user){$('trStatus').textContent='Entre na sua conta para gerar e salvar um treino.';return}
   const goal=$('trGoal').value,level=$('trLevel').value,duration=Number($('trDuration').value),volume=Number($('trVolume').value);
-  let zones=goal==='45'?['left_wing','right_wing']:goal==='corners'?['left_corner','right_corner']:goal==='balanced'?allZones.slice():allZones.slice(),total=volume;
+  let zones=goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:goal==='balanced'?allZones.slice():allZones.slice(),total=volume;
   if(goal==='45'||goal==='corners')total=volume;
   let weights=zones.map(()=>1);
   if(goal==='weak'){
@@ -1630,7 +1631,7 @@ function renderPerformance(){
    weights=zones.map(z=>{const rows=(data||[]).filter(x=>x.zone===z),pct=rows.length?rows.filter(x=>x.made).length/rows.length:null;return rows.length>=20?1+Math.max(0,.55-pct):1});
   }
   const reps=distribute(total,zones,weights);
-  plan={goal:goal,level:level,duration:duration,total:total,title:goal==='45'?'Treino de 45° bilateral':goal==='corners'?'Treino de corners':goal==='balanced'?'Treino misto de arremesso':goal==='weak'?'Treino adaptativo por zona':'Treino de 5 zonas',zones:zones.map((zone,i)=>({zone:zone,target_attempts:reps[i]})).filter(x=>x.target_attempts>0)};
+  plan={goal:goal,level:level,duration:duration,total:total,title:goal==='45'?'Treino de 45° bilateral':goal==='corners'?'Treino de corners':goal==='balanced'?'Treino misto de arremesso':goal==='weak'?'Treino adaptativo por zona':'Treino completo de 15 zonas',zones:zones.map((zone,i)=>({zone:zone,target_attempts:reps[i]})).filter(x=>x.target_attempts>0)};
   $('trPlanTitle').textContent=plan.title;$('trPlanAttempts').textContent=total;$('trPlanBlocks').textContent=plan.zones.length;$('trPlanTime').textContent=duration+' min';$('trBlocks').replaceChildren();
   plan.zones.forEach((item,i)=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=(i+1)+'. '+zoneNames[item.zone];small.textContent=item.target_attempts+' tentativas · pausa '+(level==='beginner'?45:level==='advanced'?20:30)+' s';left.append(strong,small);row.append(left);$('trBlocks').append(row)});
   $('trPlanPanel').hidden=false;$('trStart').disabled=false;$('trStatus').textContent='Plano gerado. Ao iniciar, ele será registrado no banco e associado à sessão.';
