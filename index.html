@@ -928,7 +928,7 @@ window.addEventListener('court-sessions-updated',()=>{try{sessions=JSON.parse(lo
 $('f').onsubmit=e=>{e.preventDefault();let title=$('title').value.trim(),date=$('date').value,dur=$('dur').value===''?null:Number($('dur').value),made=Number($('made').value),att=Number($('att').value);$('msg').className='msg';$('msg').textContent='';if(!title||!date||$('made').value===''||$('att').value===''||made<0||att<0||made>att||dur!==null&&(dur<0||dur>600)){$('msg').textContent='Confira os campos. Acertos não podem superar tentativas.';return}const focus=$('focusArea').value||'mixed';sessions.push({id:Date.now().toString(),title,date,dur,made:focus==='layup'?0:made,att:focus==='layup'?0:att,layup_made:focus==='layup'?made:0,layup_att:focus==='layup'?att:0,focus_area:focus});save();render();e.target.reset();$('date').value=today();$('msg').className='msg ok';$('msg').textContent='Treino salvo com sucesso.'};
 $('newBtn').onclick=()=>{$('formPanel').scrollIntoView({behavior:'smooth'});$('title').focus()};
 function count(){window.courtTrack?.('court_camera_attempt',{attempts:events.length,made:events.filter(Boolean).length});let m=events.filter(Boolean).length,miss=events.length-m;$('camCnt').textContent=m+' acertos · '+miss+' erros · '+events.length+' tentativas'+(unknownEvents?' · '+unknownEvents+' inconclusivas':'')}
-const pushManualEvent=made=>{events.push(made);eventTypes.push($('camFocus').value==='layup'?'layup':'shot');count()};$('mMade').onclick=()=>pushManualEvent(true);$('mMiss').onclick=()=>pushManualEvent(false);$('mUndo').onclick=()=>{events.pop();eventTypes.pop();count()};
+window.courtHasUnsavedCameraEvents=()=>events.length>0;const pushManualEvent=made=>{events.push(made);eventTypes.push($('camFocus').value==='layup'?'layup':'shot');count()};$('mMade').onclick=()=>pushManualEvent(true);$('mMiss').onclick=()=>pushManualEvent(false);$('mUndo').onclick=()=>{events.pop();eventTypes.pop();count()};
 $('camEnd').onclick=()=>{if(!events.length){$('camErr').className='muted';$('camErr').textContent='Registre pelo menos uma tentativa.';return}const title=$('title').value.trim()||'Treino por câmera',focus=$('camFocus').value||'mixed',flags=events.map((_,i)=>focus==='layup'||eventTypes[i]==='layup'),layupAtt=flags.filter(Boolean).length,layupMade=events.reduce((n,m,i)=>n+(flags[i]&&m?1:0),0),shotAtt=events.length-layupAtt,shotMade=events.reduce((n,m,i)=>n+(!flags[i]&&m?1:0),0);const activeTrainingId=localStorage.getItem('court-active-training-session');const activeTraining=activeTrainingId?sessions.find(x=>x.id===activeTrainingId):null;if(activeTraining){activeTraining.title=title;activeTraining.date=today();activeTraining.made=(Number(activeTraining.made)||0)+shotMade;activeTraining.att=(Number(activeTraining.att)||0)+shotAtt;activeTraining.layup_made=(Number(activeTraining.layup_made)||0)+layupMade;activeTraining.layup_att=(Number(activeTraining.layup_att)||0)+layupAtt;activeTraining.focus_area=focus==='layup'?'layup':(focus==='mixed'?'three_point':focus);activeTraining.session_source='trainer';activeTraining.needs_cloud_update=true}else{sessions.push({id:crypto.randomUUID(),title,date:today(),dur:null,made:shotMade,att:shotAtt,layup_made:layupMade,layup_att:layupAtt,focus_area:focus,session_source:'camera'})}save();render();events=[];eventTypes=[];count();$('camErr').className='msg ok';$('camErr').textContent='Treino salvo. Arremessos e bandejas foram separados nas estatísticas.'};
 const video=$('preview'),canvas=$('overlay'),ctx=canvas.getContext('2d');
 // The previous UI markup did not include #intYolo although the analysis code updated it.
@@ -1462,7 +1462,7 @@ function renderPerformance(){
  let ledger=[];
  const owner='court-analytics-five-zone:'+((window.courtSupabase&&window.courtSupabase.auth)?'account':'local');
  // Resolve account-scoped storage asynchronously without blocking the UI.
- let storageKey=owner, selected='central', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];
+ let storageKey=owner, selected='central', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
  const zones=[
   {id:'left_corner',name:'Corner esquerdo',short:'Corner E'},
   {id:'left_wing',name:'45° esquerdo',short:'45° E'},
@@ -1680,6 +1680,7 @@ function renderPerformance(){
   const finish=document.createElement('button');finish.type='button';finish.className='btn';finish.textContent='Finalizar treino';
   finish.onclick=async()=>{
    finish.disabled=true;
+   if(window.courtHasUnsavedCameraEvents?.()||window.courtHasPendingCameraEvents?.()){$('trStatus').textContent='Existem tentativas ainda não salvas na câmera. Clique em “Salvar treino” na tela da câmera e aguarde a sincronização antes de finalizar.';finish.disabled=false;return}
    const queueKey='court-analytics-camera-events:'+user.id;let queued=[];
    try{queued=JSON.parse(localStorage.getItem(queueKey)||'[]')}catch(_){}
    if(queued.some(e=>e.session_id===sessionId)){
