@@ -1522,20 +1522,20 @@ function renderPerformance(){
  // Resolve account-scoped storage asynchronously without blocking the UI.
  let storageKey=owner, selected=localStorage.getItem('court-active-shot-zone')||'paint_upper', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
  const zones=[
-  {id:'left_corner_deep',name:'Corner esquerdo (linha de fundo)',short:'C-E',color:'#e85b43',d:'M22 22H60V300H22Z',cx:40,cy:160},
-  {id:'left_wing_upper',name:'Ala esquerda superior',short:'Ala E sup.',color:'#65b84c',d:'M60 22H220V205L160 260L60 180Z',cx:135,cy:120},
-  {id:'paint_upper',name:'Pintura superior',short:'Pintura',color:'#f0d52f',d:'M220 22H380V230Q300 300 220 230Z',cx:300,cy:135},
-  {id:'right_wing_upper',name:'Ala direita superior',short:'Ala D sup.',color:'#e85b43',d:'M380 22H540L540 180L440 260L380 205Z',cx:465,cy:120},
-  {id:'right_corner_deep',name:'Corner direito (linha de fundo)',short:'C-D',color:'#e85b43',d:'M540 22H578V300H540Z',cx:560,cy:160},
+  {id:'left_corner_deep',name:'Corner esquerdo (linha de fundo)',short:'Corner Esq.',color:'#e85b43',d:'M22 22H60V300H22Z',cx:40,cy:160},
+  {id:'left_wing_upper',name:'Ala esquerda superior',short:'45° Esq.',color:'#65b84c',d:'M60 22H220V205L160 260L60 180Z',cx:135,cy:120},
+  {id:'paint_upper',name:'Pintura superior',short:'Garrafão',color:'#f0d52f',d:'M220 22H380V230Q300 300 220 230Z',cx:300,cy:135},
+  {id:'right_wing_upper',name:'Ala direita superior',short:'45° Dir.',color:'#e85b43',d:'M380 22H540L540 180L440 260L380 205Z',cx:465,cy:120},
+  {id:'right_corner_deep',name:'Corner direito (linha de fundo)',short:'Corner Dir.',color:'#e85b43',d:'M540 22H578V300H540Z',cx:560,cy:160},
   {id:'left_mid_side',name:'Média distância lateral esquerda',short:'MD lat. E',color:'#e85b43',d:'M60 180L160 260L220 330L170 390L60 300Z',cx:125,cy:290},
   {id:'right_mid_side',name:'Média distância lateral direita',short:'MD lat. D',color:'#e85b43',d:'M540 180L440 260L380 330L430 390L540 300Z',cx:475,cy:290},
-  {id:'free_throw_arc',name:'Semicírculo do lance livre',short:'Garrafão alto',color:'#e85b43',d:'M220 230Q300 300 380 230L390 300Q300 365 210 300Z',cx:300,cy:285},
+  {id:'free_throw_arc',name:'Semicírculo do lance livre',short:'Lance livre',color:'#e85b43',d:'M220 230Q300 300 380 230L390 300Q300 365 210 300Z',cx:300,cy:285},
   {id:'left_elbow',name:'Cotovelo esquerdo / média distância',short:'Cotovelo E',color:'#e85b43',d:'M170 390L220 330L260 390L220 450L150 450Z',cx:205,cy:400},
   {id:'right_elbow',name:'Cotovelo direito / média distância',short:'Cotovelo D',color:'#e85b43',d:'M430 390L380 330L340 390L380 450L450 450Z',cx:395,cy:400},
   {id:'midrange_center',name:'Média distância central',short:'MD central',color:'#65b84c',d:'M260 390Q300 420 340 390L400 540H200Z',cx:300,cy:475},
-  {id:'left_three',name:'Três pontos esquerdo',short:'3 pts E',color:'#e85b43',d:'M22 300H60L150 450L180 540H22Z',cx:85,cy:465},
-  {id:'center_three',name:'Três pontos central',short:'3 pts C',color:'#65b84c',d:'M180 540L200 540L260 390Q300 420 340 390L400 540Z',cx:300,cy:510},
-  {id:'right_three',name:'Três pontos direito',short:'3 pts D',color:'#65b84c',d:'M540 300H578V540H420L450 450Z',cx:500,cy:465},
+  {id:'left_three',name:'Três pontos esquerdo',short:'3PT Esq.',color:'#e85b43',d:'M22 300H60L150 450L180 540H22Z',cx:85,cy:465},
+  {id:'center_three',name:'Três pontos central',short:'Topo 3PT',color:'#65b84c',d:'M180 540L200 540L260 390Q300 420 340 390L400 540Z',cx:300,cy:510},
+  {id:'right_three',name:'Três pontos direito',short:'3PT Dir.',color:'#65b84c',d:'M540 300H578V540H420L450 450Z',cx:500,cy:465},
   {id:'restricted_area',name:'Área restrita / aro',short:'Restrita',color:'#65b84c',d:'M220 22H380V95Q300 150 220 95Z',cx:300,cy:65}
  ];
  const read=()=>{try{const v=JSON.parse(localStorage.getItem(storageKey)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
@@ -1574,7 +1574,7 @@ function renderPerformance(){
   </div>
   <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
    <div class="section-kicker">HISTÓRICO E MAPA DE CALOR</div>
-   <details class="fz-details"><summary>Histórico detalhado por zona</summary><div class="fz-zone-list" id="fzHistory"></div></details>
+   <details class="fz-details"><summary>Histórico detalhado por zona</summary><details class="fz-details"><summary>Histórico detalhado por zona</summary><div class="fz-zone-list" id="fzHistory"></div></details></details>
    <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
   </div>`;
  const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
