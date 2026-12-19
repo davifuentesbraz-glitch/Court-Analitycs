@@ -1431,4 +1431,139 @@ function renderPerformance(){
 })();
 </script>
 
+
+<style>
+/* Five-zone training layer; deliberately isolated from the camera detector/counting code. */
+#fiveZonePanel{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+#fiveZonePanel .fz-layout{display:grid;grid-template-columns:minmax(280px,1.2fr) minmax(240px,.8fr);gap:18px;align-items:center}
+#fiveZoneCourt{width:100%;display:block;touch-action:manipulation}
+#fiveZoneCourt .fz-area{stroke:#c49a67;stroke-width:2;cursor:pointer;transition:fill .15s,opacity .15s}
+#fiveZoneCourt .fz-area:not(.selected){fill:#8b7357;fill-opacity:.15}
+#fiveZoneCourt .fz-area.selected{fill:#c49a67;fill-opacity:.58;stroke:#f1d4ad;stroke-width:4}
+#fiveZoneCourt text{fill:#f5eee4;font:700 13px Inter,Arial;pointer-events:none;text-anchor:middle}
+.fz-zone-list{display:grid;gap:8px}
+.fz-zone-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--panel) 86%,var(--accent));cursor:pointer;text-align:left;color:var(--text);font:inherit}
+.fz-zone-row.selected{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.fz-zone-row small{display:block;color:var(--muted)}
+.fz-zone-row b{font-variant-numeric:tabular-nums}
+.fz-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.fz-metric{padding:10px;border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--panel) 85%,var(--accent))}
+.fz-metric b{display:block;font-size:22px;color:var(--text)}.fz-metric small{color:var(--muted);font-size:10px}
+.fz-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.fz-heat{height:8px;border-radius:10px;background:linear-gradient(90deg,#b9574f,#c49a67,#4c9a70);margin-top:7px}
+.fz-note{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:760px){#fiveZonePanel .fz-layout{grid-template-columns:1fr}.fz-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const camera=$('cameraPanel'),counter=$('camCnt');
+ if(!camera||!counter||$('fiveZonePanel'))return;
+ const {data:{session}}=window.courtSupabase?.auth?.getSession?{data:{session:null}}:{data:{session:null}};
+ const owner='court-analytics-five-zone:'+((window.courtSupabase&&window.courtSupabase.auth)?'account':'local');
+ // Resolve account-scoped storage asynchronously without blocking the UI.
+ let storageKey=owner, selected='central', last={made:0,miss:0,attempts:0}, active={};
+ const zones=[
+  {id:'left_corner',name:'Corner esquerdo',short:'Corner E'},
+  {id:'left_wing',name:'45° esquerdo',short:'45° E'},
+  {id:'central',name:'Central',short:'Central'},
+  {id:'right_wing',name:'45° direito',short:'45° D'},
+  {id:'right_corner',name:'Corner direito',short:'Corner D'}
+ ];
+ const read=()=>{try{const v=JSON.parse(localStorage.getItem(storageKey)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
+ const write=a=>localStorage.setItem(storageKey,JSON.stringify(a));
+ let history=read();
+ const panel=document.createElement('section');panel.id='fiveZonePanel';
+ panel.innerHTML=`
+  <div class="section-kicker">TREINO POR POSIÇÃO</div>
+  <h3 style="margin:6px 0">Shot Chart · 5 zonas de três pontos</h3>
+  <p class="muted" style="margin:0 0 12px">Selecione a posição de onde está arremessando. A câmera e o mecanismo de contagem continuam funcionando sem alterações; os eventos são atribuídos à zona ativa.</p>
+  <div class="fz-layout">
+   <div>
+    <svg id="fiveZoneCourt" viewBox="0 0 600 390" role="group" aria-label="Selecione uma das cinco zonas de arremesso">
+     <rect x="22" y="18" width="556" height="350" rx="4" fill="#17130f" stroke="#c49a67" stroke-width="3"/>
+     <path d="M230 368V270H370V368M260 270V235A40 40 0 0 1 340 235V270" fill="none" stroke="#c49a67" stroke-width="2"/>
+     <circle cx="300" cy="235" r="7" fill="none" stroke="#c49a67" stroke-width="2"/>
+     <path d="M55 368V292A245 245 0 0 1 545 292V368" fill="none" stroke="#c49a67" stroke-width="2"/>
+     <path class="fz-area" data-zone="left_corner" d="M25 365V292L56 292L105 178L165 211L125 365Z"/>
+     <path class="fz-area" data-zone="left_wing" d="M56 292A245 245 0 0 1 170 115L250 176L205 270L165 365H125Z"/>
+     <path class="fz-area" data-zone="central" d="M170 115A245 245 0 0 1 430 115L395 205L350 270H250L205 270L250 176Z"/>
+     <path class="fz-area" data-zone="right_wing" d="M430 115A245 245 0 0 1 544 292L475 365H435L395 270L350 205Z"/>
+     <path class="fz-area" data-zone="right_corner" d="M544 292H575V365H475L435 365L395 270L475 211Z"/>
+     <text x="82" y="335">CORNER E</text><text x="166" y="224">45° E</text><text x="300" y="145">CENTRAL</text><text x="434" y="224">45° D</text><text x="518" y="335">CORNER D</text>
+    </svg>
+    <div class="fz-actions"><span class="chip" id="fzSelected">Zona ativa: Central</span><button type="button" class="btn ghost" id="fzReset">Zerar divisão deste treino</button></div>
+   </div>
+   <div>
+    <div class="fz-metrics">
+     <div class="fz-metric"><small>ACERTOS</small><b id="fzMade">0</b></div>
+     <div class="fz-metric"><small>TENTATIVAS</small><b id="fzAtt">0</b></div>
+     <div class="fz-metric"><small>APROVEITAMENTO</small><b id="fzPct">—</b></div>
+     <div class="fz-metric"><small>ZONA ATIVA</small><b id="fzZoneAtt">0</b></div>
+    </div>
+    <div class="fz-zone-list" id="fzZoneList"></div>
+    <p class="fz-note">Aproveitamento por zona é calculado por acertos ÷ tentativas. Para comparar regiões, procure acumular pelo menos 20 tentativas em cada uma; amostras menores são preliminares.</p>
+   </div>
+  </div>
+  <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
+   <div class="section-kicker">HISTÓRICO E MAPA DE CALOR</div>
+   <div class="fz-zone-list" id="fzHistory"></div>
+   <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
+  </div>`;
+ const camCnt=counter;camCnt.insertAdjacentElement('afterend',panel);
+ const countNow=()=>{const m=camCnt.textContent.match(/(\d+) acertos\s*[·•]\s*(\d+) erros\s*[·•]\s*(\d+) tentativas/);return m?{made:+m[1],miss:+m[2],attempts:+m[3]}:null};
+ const totals=()=>zones.reduce((a,z)=>{const v=active[z.id]||{made:0,miss:0};a.made+=v.made;a.miss+=v.miss;return a},{made:0,miss:0});
+ const pct=(m,a)=>a?(100*m/a).toFixed(1).replace('.',',')+'%':'—';
+ const color=p=>p===null?'#777':p<35?'#b9574f':p<50?'#c49a67':'#4c9a70';
+ function render(){
+  const t=totals(),att=t.made+t.miss;
+  $('fzMade').textContent=t.made;$('fzAtt').textContent=att;$('fzPct').textContent=pct(t.made,att);
+  const z=active[selected]||{made:0,miss:0};$('fzZoneAtt').textContent=z.made+z.miss;
+  $('fzSelected').textContent='Zona ativa: '+zones.find(x=>x.id===selected).name;
+  document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>p.classList.toggle('selected',p.dataset.zone===selected));
+  const list=$('fzZoneList');list.replaceChildren();
+  zones.forEach(zone=>{
+   const v=active[zone.id]||{made:0,miss:0},n=v.made+v.miss,p=n?v.made/n*100:null;
+   const b=document.createElement('button');b.type='button';b.className='fz-zone-row'+(zone.id===selected?' selected':'');
+   const left=document.createElement('span'),right=document.createElement('b'),small=document.createElement('small');
+   left.textContent=zone.name;small.textContent=v.made+' acertos · '+v.miss+' erros';left.append(small);
+   right.textContent=p===null?'—':p.toFixed(1).replace('.',',')+'%';right.style.color=color(p);
+   b.append(left,right);b.onclick=()=>select(zone.id);list.append(b);
+  });
+  const hist=$('fzHistory');hist.replaceChildren();
+  const aggregate=zones.map(zone=>{let made=0,miss=0,sessions=0;history.forEach(s=>{const v=s.zones?.[zone.id];if(v){made+=v.made||0;miss+=v.miss||0;if((v.made||0)+(v.miss||0)>0)sessions++}});return {...zone,made,miss,sessions,pct:made+miss?made/(made+miss)*100:null}});
+  aggregate.forEach(v=>{const row=document.createElement('div');row.className='fz-zone-row';row.style.cursor='default';const l=document.createElement('span'),r=document.createElement('b'),sm=document.createElement('small');l.textContent=v.name;sm.textContent=v.made+'/'+(v.made+v.miss)+' · '+v.sessions+' sessões';l.append(sm);r.textContent=v.pct===null?'Sem dados':v.pct.toFixed(1).replace('.',',')+'%';r.style.color=color(v.pct);row.append(l,r);hist.append(row)});
+  $('fzHistoryNote').textContent=history.length+' sessões segmentadas salvas. Zonas com menos de 20 tentativas devem ser interpretadas com cautela.';
+ }
+ function select(id){selected=id;render()}
+ document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>p.addEventListener('click',()=>select(p.dataset.zone)));
+ $('fzReset').onclick=()=>{if(!confirm('Zerar a divisão por zona desta sessão? A contagem geral da câmera não será alterada.'))return;active={};const n=countNow();if(n)last=n;render()};
+ function processCounter(){
+  const now=countNow();if(!now)return;
+  if(now.attempts<last.attempts){last=now;return}
+  const da=now.attempts-last.attempts,dm=now.made-last.made;
+  if(da>0){
+   const made=Math.max(0,Math.min(da,dm)),miss=da-made,v=active[selected]||(active[selected]={made:0,miss:0});
+   v.made+=made;v.miss+=miss;
+  }
+  last=now;render();
+ }
+ new MutationObserver(processCounter).observe(camCnt,{childList:true,characterData:true,subtree:true});
+ // Save zone attribution alongside the existing camera session; no changes to the counter itself.
+ $('camEnd')?.addEventListener('click',()=>{
+  processCounter();const t=totals(),attempts=t.made+t.miss;
+  if(!attempts)return;
+  const title=$('title')?.value?.trim()||'Treino por câmera';
+  history.push({id:crypto.randomUUID(),title,date:new Date().toISOString().slice(0,10),zones:JSON.parse(JSON.stringify(active))});
+  write(history);active={};last={made:0,miss:0,attempts:0};render();
+ },true);
+ // Keep the segmentation layer account-scoped when the authenticated account is available.
+ window.courtSupabase?.auth?.getSession?.().then(({data})=>{
+  const id=data?.session?.user?.id;if(!id)return;
+  storageKey='court-analytics-five-zone:'+id;history=read();render();
+ });
+ render();
+})();
+</script>
+
 </body></html>
