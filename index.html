@@ -1578,7 +1578,7 @@ function renderPerformance(){
    <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
   </div>`;
  const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
- zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill','#261d35');path.setAttribute('fill-opacity','.28');path.setAttribute('stroke','rgba(255,255,255,.16)');path.setAttribute('stroke-width','1.4');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);path.addEventListener('click',()=>select(zone.id));});
+ zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill','#261d35');path.setAttribute('fill-opacity','.28');path.setAttribute('stroke','rgba(255,255,255,.16)');path.setAttribute('stroke-width','1.4');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);});
  const camCnt=counter;camCnt.insertAdjacentElement('afterend',panel);
  const countNow=()=>{const m=camCnt.textContent.match(/(\d+) acertos\s*[·•]\s*(\d+) erros\s*[·•]\s*(\d+) tentativas/);return m?{made:+m[1],miss:+m[2],attempts:+m[3]}:null};
  const totals=()=>zones.reduce((a,z)=>{const v=active[z.id]||{made:0,miss:0};a.made+=v.made;a.miss+=v.miss;return a},{made:0,miss:0});
@@ -1617,7 +1617,7 @@ function renderPerformance(){
   if(now.attempts<last.attempts){
    const removed=last.attempts-now.attempts;
    for(let i=0;i<removed&&ledger.length;i++){const ev=ledger.pop(),v=active[ev.zone];if(v)v[ev.made?'made':'miss']=Math.max(0,v[ev.made?'made':'miss']-1)}
-   last=now;render();return;
+   last=now;pendingSource='camera';render();return;
   }
   const da=now.attempts-last.attempts,dm=now.made-last.made;
    if(da>0){
