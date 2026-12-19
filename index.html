@@ -1356,13 +1356,13 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  const svg=(tag,attrs)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));return el};
  const courtLines=[['path',{d:'M20 20H580V540H20Z'}],['path',{d:'M220 20V230H380V20'}],['path',{d:'M260 230V190A40 40 0 0 1 340 190V230'}],['path',{d:'M60 20V300M540 20V300'}],['path',{d:'M60 300Q300 600 540 300'}],['path',{d:'M220 230Q300 310 380 230'}],['path',{d:'M240 540A60 60 0 0 1 360 540'}],['circle',{cx:300,cy:95,r:12}]];
  if(areaRoot&&lineRoot){
-  chartZones.forEach(z=>{const p=svg('path',{d:z.d,class:'dashboard-zone','data-zone':z.id,fill:'#261d35','fill-opacity':'.28',stroke:'rgba(255,255,255,.16)','stroke-width':'1.4'});p.addEventListener('click',()=>{window.dispatchEvent(new CustomEvent('court-zone-selected',{detail:{zone:z.id}}));updateDashboardHud(z.id,window.courtDashboardZoneStats||{})});areaRoot.append(p)});
-  courtLines.forEach(([tag,attrs])=>lineRoot.append(svg(tag,{...attrs,fill:'none',stroke:'rgba(255,255,255,.24)','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'})));
+  chartZones.forEach(z=>{const p=svg('path',{d:z.d,class:'dashboard-zone','data-zone':z.id,fill:'var(--court-zone)','fill-opacity':'.28',stroke:'var(--court-line)','stroke-width':'1.4'});p.addEventListener('click',()=>{window.dispatchEvent(new CustomEvent('court-zone-selected',{detail:{zone:z.id}}));updateDashboardHud(z.id,window.courtDashboardZoneStats||{})});areaRoot.append(p)});
+  courtLines.forEach(([tag,attrs])=>lineRoot.append(svg(tag,{...attrs,fill:'none',stroke:'var(--court-line)','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'})));
   lineRoot.setAttribute('pointer-events','none');
  }
- const heatColor=p=>p===null?'#261d35':p>=.6?'#315c4d':p>=.45?'#685338':p>=.3?'#62445f':'#743f48';
+ const heatColor=p=>p===null?'var(--court-zone)':`color-mix(in srgb, var(--accent) ${Math.round(18+p*38)}%, var(--panel))`;
  const updateDashboardHud=(id,stats)=>{const z=chartZones.find(x=>x.id===id),v=stats[id]||{made:0,miss:0},n=v.made+v.miss;if(dashboardHud&&z)dashboardHud.textContent=z.name+' · '+v.made+'/'+n+' tentativas · '+(n?(100*v.made/n).toFixed(1)+'%':'sem tentativas')};
- window.addEventListener('court-zone-selected',e=>{const id=e.detail?.zone;updateDashboardHud(id,window.courtDashboardZoneStats||{});document.querySelectorAll('#shotCourt [data-zone]').forEach(p=>{const active=p.dataset.zone===id;p.classList.toggle('selected',active);p.setAttribute('stroke',active?'#d8b8ff':'rgba(255,255,255,.16)');p.setAttribute('stroke-width',active?'3':'1.4')})});
+ window.addEventListener('court-zone-selected',e=>{const id=e.detail?.zone;updateDashboardHud(id,window.courtDashboardZoneStats||{});document.querySelectorAll('#shotCourt [data-zone]').forEach(p=>{const active=p.dataset.zone===id;p.classList.toggle('selected',active);p.setAttribute('stroke',active?'var(--accent)':'var(--court-line)');p.setAttribute('stroke-width',active?'3':'1.4')})});
 
  async function refreshShots(){
   const agg=Object.fromEntries(chartZones.map(z=>[z.id,{made:0,miss:0}]));
@@ -1433,7 +1433,7 @@ function renderPerformance(){
   const rows=getTrainingRows();renderTrainingInsights(rows);renderWeeklyGoal(rows);const labels=rows.map(x=>(x.title?String(x.title).slice(0,16)+' · ':'')+new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')),values=rows.map(x=>Number(x.att)>0?Number(x.made)/Number(x.att)*100:0);
   if(perfChart){perfChart.destroy();perfChart=null}
   if(window.Chart){
-   const config={type:'line',data:{labels:labels,datasets:[{label:'Aproveitamento por treino',data:values,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),backgroundColor:getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim(),fill:true,tension:.28,pointRadius:4,pointBackgroundColor:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),pointBorderColor:'#ffffff',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:value=>value+'%'}}}}};
+   const config={type:'line',data:{labels:labels,datasets:[{label:'Aproveitamento por treino',data:values,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),backgroundColor:getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim(),fill:true,tension:.28,pointRadius:4,pointBackgroundColor:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),pointBorderColor:'#ffffff',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:getComputedStyle(document.documentElement).getPropertyValue('--muted').trim()},grid:{color:getComputedStyle(document.documentElement).getPropertyValue('--line').trim()}},y:{min:0,max:100,ticks:{color:getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(),callback:value=>value+'%'},grid:{color:getComputedStyle(document.documentElement).getPropertyValue('--line').trim()}}}}};
    perfChart=new Chart(el,config);return;
   }
   const dpr=Math.max(1,window.devicePixelRatio||1);el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);const ctx=el.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -1821,6 +1821,13 @@ html[data-theme] .zone-row b,
 html[data-theme] .section-kicker,
 html[data-theme] .hero h1 span{color:var(--accent)!important}
 html[data-theme] canvas{accent-color:var(--accent)}
+
+
+html[data-theme] #shotCourt{background:var(--panel)!important}
+html[data-theme] #shotCourt [data-zone]{stroke:var(--court-line)!important}
+html[data-theme] #shotCourt [data-zone].selected{stroke:var(--accent)!important;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 65%,transparent))}
+html[data-theme] #shotDashboard .zone-row{background:color-mix(in srgb,var(--panel) 86%,var(--accent))!important;color:var(--text)!important}
+html[data-theme] #performanceChart{color:var(--text)}
 
 </style>
 <script>
