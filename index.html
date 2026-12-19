@@ -1538,7 +1538,7 @@ function renderPerformance(){
      <div class="fz-metric"><small>ACERTOS</small><b id="fzMade">0</b></div>
      <div class="fz-metric"><small>TENTATIVAS</small><b id="fzAtt">0</b></div>
      <div class="fz-metric"><small>APROVEITAMENTO</small><b id="fzPct">—</b></div>
-     <div class="fz-metric"><small>3 PONTOS (ACERTOS/TENT.)</small><b id="fzZoneAtt">0/0</b></div>
+     <div class="fz-metric"><small>APROVEITAMENTO 3PT</small><b id="fzZoneAtt">—</b></div>
     </div>
     <details class="fz-details"><summary>Estatísticas detalhadas das 15 zonas</summary><div class="fz-zone-list" id="fzZoneList"></div></details>
     <p class="fz-note">Aproveitamento por zona é calculado por acertos ÷ tentativas. Para comparar regiões, procure acumular pelo menos 20 tentativas em cada uma; amostras menores são preliminares.</p>
@@ -1559,7 +1559,7 @@ function renderPerformance(){
  function render(){
   const t=totals(),att=t.made+t.miss;
   $('fzMade').textContent=t.made;$('fzAtt').textContent=att;$('fzPct').textContent=pct(t.made,att);
-  const threeZones=['left_three','center_three','right_three'],three=threeZones.reduce((a,id)=>{const v=active[id]||{made:0,miss:0};a.made+=v.made;a.att+=v.made+v.miss;return a},{made:0,att:0});$('fzZoneAtt').textContent=three.made+'/'+three.att;
+  const threeZones=['left_three','center_three','right_three'],three=threeZones.reduce((a,id)=>{const v=active[id]||{made:0,miss:0};a.made+=v.made;a.att+=v.made+v.miss;return a},{made:0,att:0});$('fzZoneAtt').textContent=three.att?pct(three.made,three.att):'—';
   window.courtCurrentZoneStats=JSON.parse(JSON.stringify(active));window.dispatchEvent(new CustomEvent('court-counting-updated',{detail:{zone:selected,totals:t,zones:window.courtCurrentZoneStats}}));
   $('fzSelected').textContent='Zona ativa: '+zones.find(x=>x.id===selected).name;
   document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>{const id=p.dataset.zone,v=active[id]||{made:0,miss:0},n=v.made+v.miss,pct=n?v.made/n:null;p.classList.toggle('selected',id===selected);p.setAttribute('fill',pct===null?'#261d35':pct>=.6?'#315c4d':pct>=.45?'#685338':pct>=.3?'#62445f':'#743f48');p.setAttribute('fill-opacity',n?'.78':'.28')});
