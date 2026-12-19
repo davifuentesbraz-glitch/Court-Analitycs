@@ -1459,7 +1459,7 @@ function renderPerformance(){
  const $=id=>document.getElementById(id);
  const camera=$('cameraPanel'),counter=$('camCnt');
  if(!camera||!counter||$('fiveZonePanel'))return;
- const {data:{session}}=window.courtSupabase?.auth?.getSession?{data:{session:null}}:{data:{session:null}};
+ let ledger=[];
  const owner='court-analytics-five-zone:'+((window.courtSupabase&&window.courtSupabase.auth)?'account':'local');
  // Resolve account-scoped storage asynchronously without blocking the UI.
  let storageKey=owner, selected='central', last={made:0,miss:0,attempts:0}, active={};
@@ -1540,11 +1540,17 @@ function renderPerformance(){
  $('fzReset').onclick=()=>{if(!confirm('Zerar a divisão por zona desta sessão? A contagem geral da câmera não será alterada.'))return;active={};const n=countNow();if(n)last=n;render()};
  function processCounter(){
   const now=countNow();if(!now)return;
-  if(now.attempts<last.attempts){last=now;return}
+  if(now.attempts<last.attempts){
+   const removed=last.attempts-now.attempts;
+   for(let i=0;i<removed&&ledger.length;i++){const ev=ledger.pop(),v=active[ev.zone];if(v)v[ev.made?'made':'miss']=Math.max(0,v[ev.made?'made':'miss']-1)}
+   last=now;render();return;
+  }
   const da=now.attempts-last.attempts,dm=now.made-last.made;
   if(da>0){
    const made=Math.max(0,Math.min(da,dm)),miss=da-made,v=active[selected]||(active[selected]={made:0,miss:0});
    v.made+=made;v.miss+=miss;
+   for(let i=0;i<made;i++)ledger.push({zone:selected,made:true});
+   for(let i=0;i<miss;i++)ledger.push({zone:selected,made:false});
   }
   last=now;render();
  }
@@ -1555,7 +1561,7 @@ function renderPerformance(){
   if(!attempts)return;
   const title=$('title')?.value?.trim()||'Treino por câmera';
   history.push({id:crypto.randomUUID(),title,date:new Date().toISOString().slice(0,10),zones:JSON.parse(JSON.stringify(active))});
-  write(history);active={};last={made:0,miss:0,attempts:0};render();
+  write(history);active={};ledger=[];last={made:0,miss:0,attempts:0};render();
  },true);
  // Keep the segmentation layer account-scoped when the authenticated account is available.
  window.courtSupabase?.auth?.getSession?.().then(({data})=>{
