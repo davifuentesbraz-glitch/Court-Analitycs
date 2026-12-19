@@ -1214,7 +1214,7 @@ window.addEventListener('beforeunload',stop);render();
  const analysis=make('analysis','Lari — Assistente de basquete','Sua assistente para basquete, fundamentos e planejamento de treinos.');
  const profile=make('profile','Conta e sincronização','Gerencie seu acesso e sincronização de dados.');
  const appearance=make('appearance','Personalizar aparência','Escolha o tema e as cores do seu Court Analytics.');
- appearance.insertAdjacentHTML('beforeend',`<section class="panel appearance-panel"><h2>Construa sua identidade visual</h2><p class="muted">Personalize as cores e a superfície do Court Analytics. As escolhas ficam salvas neste dispositivo.</p><div class="appearance-controls"><label for="appearanceMode">Modo de exibição<select id="appearanceMode"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label for="appearancePalette">Paleta base<select id="appearancePalette"><option value="purple">Ametista</option><option value="green">Floresta</option><option value="blue">Atlântico</option><option value="bronze">Bronze</option></select></label><label for="appearanceSurface">Superfície do fundo<select id="appearanceSurface"><option value="solid">Cor sólida</option><option value="grid">Grade técnica</option><option value="court">Linhas de quadra</option></select></label><label for="appearanceCorners">Formato dos componentes<select id="appearanceCorners"><option value="soft">Suave</option><option value="sharp">Geométrico</option><option value="round">Arredondado</option></select></label><label for="appearanceBackground">Cor de fundo<input id="appearanceBackground" type="color" value="#101216"></label><label for="appearanceAccent">Cor de destaque<input id="appearanceAccent" type="color" value="#b68cff"></label></div><div class="palette-preview" aria-label="Prévia das paletas"><span class="swatch purple" title="Ametista"></span><span class="swatch green" title="Floresta"></span><span class="swatch blue" title="Atlântico"></span><span class="swatch bronze" title="Bronze"></span></div><p class="muted" id="appearanceStatus" aria-live="polite">Prévia aplicada em tempo real.</p><button class="btn ghost" id="appearanceReset" type="button">Restaurar identidade original</button></section>`);
+ appearance.insertAdjacentHTML('beforeend',`<section class="panel appearance-panel"><h2>Construa sua identidade visual</h2><p class="muted">Personalize as cores e a superfície do Court Analytics. As escolhas ficam salvas neste dispositivo.</p><div class="appearance-controls"><label for="appearanceMode">Modo de exibição<select id="appearanceMode"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label for="appearancePalette">Paleta base<select id="appearancePalette"><option value="purple">Ametista</option><option value="green">Floresta</option><option value="blue">Atlântico</option><option value="bronze">Bronze</option></select></label><label for="appearanceSurface">Superfície do fundo<select id="appearanceSurface"><option value="solid">Cor sólida</option><option value="grid">Grade técnica</option><option value="court">Linhas de quadra</option></select></label><label for="appearanceCorners">Formato dos componentes<select id="appearanceCorners"><option value="soft">Suave</option><option value="sharp">Geométrico</option><option value="round">Arredondado</option></select></label><label for="appearanceBackground">Cor de fundo<input id="appearanceBackground" type="color" value="#101216"></label><label for="appearanceAccent">Cor de destaque<input id="appearanceAccent" type="color" value="#b68cff"></label></div><div class="palette-preview" aria-label="Prévia das paletas"><span class="swatch purple" title="Ametista"></span><span class="swatch green" title="Floresta"></span><span class="swatch blue" title="Atlântico"></span><span class="swatch bronze" title="Bronze"></span></div><p class="muted" id="appearanceStatus" aria-live="polite">Prévia aplicada em tempo real.</p><div class="appearance-actions"><button class="btn" id="appearanceSave" type="button">Salvar minha aparência</button><span class="muted" id="appearanceSaveStatus" role="status">Preferência local e da conta.</span></div><button class="btn ghost" id="appearanceReset" type="button">Restaurar identidade original</button></section>`);
  home.append(hero,stats,evolution);home.insertAdjacentHTML('beforeend',`<section class="panel" id="lariDashboardCard">
  <div class="section-kicker">COACHING INTELIGENTE</div><div class="lari-card-head"><div><h2>Lari IA</h2><p class="muted">Transforme seus dados em decisões de treino.</p></div><span class="lari-orbit" aria-hidden="true"><i></i></span></div>
  <div class="lari-insight"><span class="lari-pulse"></span><div><strong>Seu próximo passo começa aqui</strong><p class="muted">Peça uma análise de fundamentos, técnica, tática ou planejamento com base no seu objetivo.</p></div></div>
@@ -1264,10 +1264,11 @@ window.addEventListener('beforeunload',stop);render();
  $('appearanceCorners').onchange=()=>{appearancePrefs.corners=$('appearanceCorners').value;applyAppearance()};
  $('appearanceBackground').oninput=()=>{appearancePrefs.background=$('appearanceBackground').value;applyAppearance()};
  $('appearanceAccent').oninput=()=>{appearancePrefs.accent=$('appearanceAccent').value;applyAppearance()};
- $('appearanceReset').onclick=()=>{appearancePrefs={...defaultAppearance};applyAppearance();$('appearanceStatus').textContent='Identidade visual restaurada.'};
+ $('appearanceSave').onclick=async()=>{const status=$('appearanceSaveStatus');status.textContent='Salvando preferência…';try{localStorage.setItem(appearanceKey,JSON.stringify(appearancePrefs));const {data:{user},error:getUserError}=await window.courtSupabase.auth.getUser();if(getUserError)throw getUserError;if(user){const {error}=await window.courtSupabase.auth.updateUser({data:{court_analytics_appearance:appearancePrefs}});if(error)throw error;status.textContent='Aparência salva na sua conta e neste dispositivo.'}else status.textContent='Aparência salva neste dispositivo.'}catch(error){status.textContent='Falha ao salvar na conta: '+(error?.message||'erro desconhecido')+'. A cópia local foi mantida.'}};
+ $('appearanceReset').onclick=()=>{appearancePrefs={...defaultAppearance};applyAppearance();$('appearanceStatus').textContent='Identidade visual restaurada.';$('appearanceSaveStatus').textContent='Padrão aplicado. Salve para sincronizar com sua conta.'};
  applyAppearance();
  main.hidden=true;
- function enter(user){main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home');window.courtPreloadYolo?.()}
+ async function enter(user){if(user?.user_metadata?.court_analytics_appearance){const saved=user.user_metadata.court_analytics_appearance;if(saved&&typeof saved==='object'){appearancePrefs={...defaultAppearance,...saved};if(!paletteColors[appearancePrefs.palette])appearancePrefs.palette='purple';if(!['dark','light'].includes(appearancePrefs.mode))appearancePrefs.mode='dark';if(!['solid','grid','court'].includes(appearancePrefs.surface))appearancePrefs.surface='solid';if(!['soft','sharp','round'].includes(appearancePrefs.corners))appearancePrefs.corners='soft';appearancePrefs.background=appearancePrefs.background||paletteColors[appearancePrefs.palette][appearancePrefs.mode];appearancePrefs.accent=appearancePrefs.accent||paletteColors[appearancePrefs.palette].accent;applyAppearance();$('appearanceSaveStatus').textContent='Preferência carregada da sua conta.'}}main.hidden=false;$('globalAccountStatus').textContent=user?'Conectado · '+user.email:'Modo local · neste dispositivo';$('globalLogout').hidden=!user;show('home');window.courtPreloadYolo?.()}
  $('globalLogout').onclick=async()=>{await window.courtSupabase.auth.signOut({scope:'local'});sessionStorage.removeItem('court-local-mode');window.location.href='/login.html'};
  $('newBtn').onclick=()=>show('training');
  window.courtEnterApp=enter;
@@ -1436,10 +1437,10 @@ function renderPerformance(){
    perfChart=new Chart(el,config);return;
   }
   const dpr=Math.max(1,window.devicePixelRatio||1);el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);const ctx=el.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  const left=44,right=14,top=18,bottom=44,cw=Math.max(1,w-left-right),ch=Math.max(1,h-top-bottom);ctx.font='11px system-ui';ctx.textAlign='right';ctx.fillStyle='#68758a';ctx.strokeStyle='rgba(40,103,232,.16)';ctx.lineWidth=1;
+  const left=44,right=14,top=18,bottom=44,cw=Math.max(1,w-left-right),ch=Math.max(1,h-top-bottom);ctx.font='11px system-ui';ctx.textAlign='right';const theme=getComputedStyle(document.documentElement),accent=theme.getPropertyValue('--accent').trim()||'#b68cff',muted=theme.getPropertyValue('--muted').trim()||'#68758a',line=theme.getPropertyValue('--line').trim()||'#68758a';ctx.fillStyle=muted;ctx.strokeStyle=line;ctx.lineWidth=1;
   for(let v=0;v<=100;v+=20){const y=top+ch-(v/100)*ch;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(v+'%',left-8,y+4)}
-  if(!rows.length){ctx.textAlign='center';ctx.fillStyle='#68758a';ctx.font='13px system-ui';ctx.fillText('Os treinos salvos aparecerão aqui automaticamente.',w/2,h/2);ctx.textAlign='start';return}
-  const xAt=i=>rows.length===1?left+cw/2:left+i*cw/(rows.length-1),yAt=v=>top+ch-(v/100)*ch;ctx.strokeStyle='#2867e8';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();values.forEach((v,i)=>{if(i===0)ctx.moveTo(xAt(i),yAt(v));else ctx.lineTo(xAt(i),yAt(v))});ctx.stroke();values.forEach((v,i)=>{ctx.beginPath();ctx.arc(xAt(i),yAt(v),4,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();ctx.fill()});ctx.textAlign='center';ctx.fillStyle='#68758a';const stride=Math.max(1,Math.ceil(labels.length/6));labels.forEach((label,i)=>{if(i%stride===0||i===labels.length-1)ctx.fillText(label.slice(-10),xAt(i),h-12)});ctx.textAlign='start';
+  if(!rows.length){ctx.textAlign='center';ctx.fillStyle=muted;ctx.font='13px system-ui';ctx.fillText('Os treinos salvos aparecerão aqui automaticamente.',w/2,h/2);ctx.textAlign='start';return}
+  const xAt=i=>rows.length===1?left+cw/2:left+i*cw/(rows.length-1),yAt=v=>top+ch-(v/100)*ch;ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();values.forEach((v,i)=>{if(i===0)ctx.moveTo(xAt(i),yAt(v));else ctx.lineTo(xAt(i),yAt(v))});ctx.stroke();values.forEach((v,i)=>{ctx.beginPath();ctx.arc(xAt(i),yAt(v),4,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();ctx.fill()});ctx.textAlign='center';ctx.fillStyle=muted;const stride=Math.max(1,Math.ceil(labels.length/6));labels.forEach((label,i)=>{if(i%stride===0||i===labels.length-1)ctx.fillText(label.slice(-10),xAt(i),h-12)});ctx.textAlign='start';
  }
  window.courtRefreshVisuals=()=>requestAnimationFrame(()=>{drawCourt();renderPerformance()});
  window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='home')window.courtRefreshVisuals()});
@@ -1574,7 +1575,7 @@ function renderPerformance(){
   const threeZones=['left_three','center_three','right_three'],three=threeZones.reduce((a,id)=>{const v=active[id]||{made:0,miss:0};a.made+=v.made;a.att+=v.made+v.miss;return a},{made:0,att:0});$('fzZoneAtt').textContent=three.att?pct(three.made,three.att):'—';
   window.courtCurrentZoneStats=JSON.parse(JSON.stringify(active));window.dispatchEvent(new CustomEvent('court-counting-updated',{detail:{zone:selected,totals:t,zones:window.courtCurrentZoneStats}}));
   $('fzSelected').textContent='Zona ativa: '+zones.find(x=>x.id===selected).name;
-  document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>{const id=p.dataset.zone,v=active[id]||{made:0,miss:0},n=v.made+v.miss,pct=n?v.made/n:null;p.classList.toggle('selected',id===selected);p.setAttribute('fill',pct===null?'#261d35':pct>=.6?'#315c4d':pct>=.45?'#685338':pct>=.3?'#62445f':'#743f48');p.setAttribute('fill-opacity',n?'.78':'.28')});
+  document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>{const id=p.dataset.zone,v=active[id]||{made:0,miss:0},n=v.made+v.miss,pct=n?v.made/n:null;p.classList.toggle('selected',id===selected);p.setAttribute('fill',id===selected?'var(--accent)':'color-mix(in srgb, var(--accent) '+(n?Math.round(18+(pct||0)*30):7)+'%, var(--panel))');p.setAttribute('fill-opacity',id===selected?'.78':n?'.82':'.5')});
   [...labelRoot.children].forEach((label,i)=>{const zone=zones[i],v=active[zone.id]||{made:0,miss:0},n=v.made+v.miss;while(label.firstChild)label.removeChild(label.firstChild);const a=document.createElementNS('http://www.w3.org/2000/svg','tspan');a.setAttribute('x',zone.cx);a.setAttribute('dy','0');a.textContent=zone.short;const b=document.createElementNS('http://www.w3.org/2000/svg','tspan');b.setAttribute('x',zone.cx);b.setAttribute('dy','14');b.textContent=v.made+'/'+n;const c=document.createElementNS('http://www.w3.org/2000/svg','tspan');c.setAttribute('x',zone.cx);c.setAttribute('dy','12');c.textContent=n?(100*v.made/n).toFixed(1)+'%':'—';label.append(a,b,c)});
   const selectedStats=active[selected]||{made:0,miss:0};$('fzZoneLive').textContent=(selectedStats.made+selectedStats.miss)+' tentativas nesta zona';
   const sessionTotal=att;$('fzSessionTotal').textContent=sessionTotal+' arremessos registrados · '+t.made+' acertos';
@@ -1780,6 +1781,46 @@ html[data-theme] .measurement-guide strong,
 html[data-theme] .section-kicker,
 html[data-theme] .hero>div>small{color:var(--accent)!important}
 html[data-theme] .del:hover{background:color-mix(in srgb,var(--bad) 18%,var(--panel))!important}
+
+
+/* Appearance palette is the single source of color for charts, court maps and controls. */
+html[data-theme]{
+ --chart-accent:var(--accent);
+ --chart-grid:color-mix(in srgb,var(--text) 16%,transparent);
+ --chart-label:var(--muted);
+ --court-line:color-mix(in srgb,var(--text) 58%,transparent);
+ --court-zone:color-mix(in srgb,var(--accent) 18%,var(--panel));
+ --court-zone-active:var(--accent);
+}
+html[data-theme] .appearance-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+html[data-theme] .appearance-actions #appearanceSaveStatus{font-size:12px}
+html[data-theme] #fiveZonePanel,
+html[data-theme] #fiveZoneCourt{background:var(--panel)!important;border-color:var(--line)!important}
+html[data-theme] #fiveZoneCourt .fz-area{stroke:color-mix(in srgb,var(--accent) 58%,var(--line))!important}
+html[data-theme] #fiveZoneCourt .fz-area.selected{fill:var(--accent)!important;stroke:var(--accent)!important;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 55%,transparent))!important}
+html[data-theme] #fiveZoneCourt text{fill:var(--text)!important;stroke:var(--panel)!important}
+html[data-theme] #fiveZonePanel .fz-metric,
+html[data-theme] #fiveZonePanel .fz-zone-row,
+html[data-theme] #fiveZonePanel .fz-session-row,
+html[data-theme] #fiveZonePanel .fz-session-summary,
+html[data-theme] .count-zone-control,
+html[data-theme] .count-zone-chip,
+html[data-theme] .count-zone-badge{background:color-mix(in srgb,var(--panel) 82%,var(--accent))!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] .count-zone-chip[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-contrast)!important}
+html[data-theme] #shotCourt,
+html[data-theme] #shotCourt [data-zone]{stroke:var(--accent)!important}
+html[data-theme] #shotCourt [data-zone].selected{fill:var(--accent)!important;stroke:var(--accent)!important}
+html[data-theme] .fz-heat{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 35%,var(--panel)),var(--accent),color-mix(in srgb,var(--accent) 65%,var(--text)))!important}
+html[data-theme] .metric,
+html[data-theme] .zone-row,
+html[data-theme] .integration,
+html[data-theme] .card,
+html[data-theme] .panel{border-color:var(--line)}
+html[data-theme] .metric b,
+html[data-theme] .zone-row b,
+html[data-theme] .section-kicker,
+html[data-theme] .hero h1 span{color:var(--accent)!important}
+html[data-theme] canvas{accent-color:var(--accent)}
 
 </style>
 <script>
