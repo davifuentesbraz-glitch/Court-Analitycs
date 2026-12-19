@@ -1687,6 +1687,100 @@ function renderPerformance(){
 
 .shot-zone-hud{width:min(100%,620px);margin:4px auto 10px;padding:9px 12px;border:1px solid #49365f;border-radius:10px;background:#241a35;color:#e5d9f1;font-size:12px;font-weight:650;text-align:center;min-height:38px;display:flex;align-items:center;justify-content:center}
 #shotCourt [data-zone].selected{stroke:#d8b8ff!important;stroke-width:3!important;filter:drop-shadow(0 0 5px #bd91f4aa)}#countShotChartMount{display:block;min-height:80px;margin-top:12px}
+
+/* Global appearance contract: every application surface follows the user's active appearance tokens. */
+html[data-theme]{
+ color-scheme:var(--_color-scheme,normal);
+ --surface-1:color-mix(in srgb,var(--panel) 92%,var(--accent));
+ --surface-2:color-mix(in srgb,var(--panel) 82%,var(--accent));
+ --surface-3:color-mix(in srgb,var(--panel) 70%,var(--accent));
+ --accent-border:color-mix(in srgb,var(--accent) 58%,var(--line));
+ --accent-glow:color-mix(in srgb,var(--accent) 22%,transparent);
+}
+html[data-theme="dark"]{--_color-scheme:dark}
+html[data-theme="light"]{--_color-scheme:light}
+html[data-theme] .chip,
+html[data-theme] .count-zone-control,
+html[data-theme] .count-zone-badge,
+html[data-theme] .count-zone-chip,
+html[data-theme] #fiveZonePanel,
+html[data-theme] #fiveZoneCourt,
+html[data-theme] #fiveZonePanel .fz-metric,
+html[data-theme] #fiveZonePanel .fz-zone-row,
+html[data-theme] #shotDashboard .zone-row,
+html[data-theme] .shot-zone-hud,
+html[data-theme] .fz-details,
+html[data-theme] .zone-details,
+html[data-theme] .fz-session-row,
+html[data-theme] .fz-session-summary,
+html[data-theme] #lariMessages,
+html[data-theme] #lariMessages .chip{
+ background:var(--surface-1)!important;
+ color:var(--text)!important;
+ border-color:var(--line)!important;
+}
+html[data-theme] .count-zone-head strong,
+html[data-theme] .count-zone-badge,
+html[data-theme] .count-zone-chip,
+html[data-theme] #fiveZonePanel .fz-metric b,
+html[data-theme] #fiveZonePanel .fz-zone-row,
+html[data-theme] #shotDashboard .zone-row,
+html[data-theme] .shot-zone-hud,
+html[data-theme] #lariMessages .chip{color:var(--text)!important}
+html[data-theme] .count-zone-chip[aria-pressed="true"],
+html[data-theme] #fiveZoneCourt .fz-area.selected,
+html[data-theme] #shotCourt [data-zone].selected{
+ background:var(--accent)!important;
+ border-color:var(--accent)!important;
+ color:var(--accent-contrast,#fff)!important;
+ stroke:var(--accent)!important;
+ filter:drop-shadow(0 0 5px var(--accent-glow))!important;
+}
+html[data-theme] .count-zone-chip[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent-glow)!important}
+html[data-theme] #fiveZoneCourt{background:var(--panel)!important;border-color:var(--line)!important}
+html[data-theme] #fiveZoneCourt>g[fill="none"]{stroke:color-mix(in srgb,var(--text) 48%,transparent)!important}
+html[data-theme] #fiveZoneCourt .fz-area{stroke:var(--line)!important}
+html[data-theme] #fiveZoneCourt .fz-area.selected{stroke:var(--accent)!important}
+html[data-theme] .count-zone-control{background:var(--surface-1)!important}
+html[data-theme] .count-zone-chip{background:var(--surface-2)!important;border-color:var(--line)!important}
+html[data-theme] .count-zone-badge{background:var(--accent-glow)!important;border-color:var(--accent-border)!important}
+html[data-theme] #fiveZonePanel .fz-metric{background:var(--surface-2)!important;border-color:var(--line)!important}
+html[data-theme] #fiveZonePanel .fz-zone-row,
+html[data-theme] #shotDashboard .zone-row,
+html[data-theme] .fz-session-row{background:var(--surface-2)!important;border-color:var(--line)!important}
+html[data-theme] .fz-details,
+html[data-theme] .zone-details,
+html[data-theme] .shot-zone-hud{background:var(--surface-2)!important;border-color:var(--line)!important}
+html[data-theme] #lariMessages{background:var(--bg)!important;border-color:var(--line)!important}
+html[data-theme] #lariMessages .chip{background:var(--surface-2)!important;border-color:var(--accent-border)!important}
+html[data-theme] #lariMessages .chip[ data-role="assistant" ],
+html[data-theme] #lariMessages .assistant{border-left:3px solid var(--accent)!important}
+html[data-theme] .appnav,
+html[data-theme] .appnav button.active,
+html[data-theme] .appnav button:hover,
+html[data-theme] .trainer-block,
+html[data-theme] .trainer-status,
+html[data-theme] .integration,
+html[data-theme] .row,
+html[data-theme] .metric,
+html[data-theme] .zone-row{border-color:var(--line)!important}
+html[data-theme] .appnav button.active,
+html[data-theme] .appnav button:hover{background:var(--accent-glow)!important;color:var(--accent)!important}
+html[data-theme] .card:hover,
+html[data-theme] .row:hover{background:var(--surface-2)!important;border-color:var(--accent-border)!important}
+html[data-theme] .btn:not(.ghost){background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-contrast,#fff)!important}
+html[data-theme] .btn.ghost,
+html[data-theme] .ghost{background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] input:focus,
+html[data-theme] textarea:focus,
+html[data-theme] select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-glow)!important}
+html[data-theme] .measurement-guide,
+html[data-theme] .stage{background:var(--surface-1)!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] .measurement-guide strong,
+html[data-theme] .section-kicker,
+html[data-theme] .hero>div>small{color:var(--accent)!important}
+html[data-theme] .del:hover{background:color-mix(in srgb,var(--bad) 18%,var(--panel))!important}
+
 </style>
 <script>
 (()=> {
