@@ -1490,6 +1490,7 @@ function renderPerformance(){
 .fz-heat{height:8px;border-radius:10px;background:linear-gradient(90deg,#b9574f,#c49a67,#4c9a70);margin-top:7px}
 .fz-note{font-size:12px;color:var(--muted);margin-top:10px}
 @media(max-width:760px){#fiveZonePanel .fz-layout{grid-template-columns:1fr}.fz-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#fiveZonePanel{margin-top:12px}#fiveZoneCourt{background:#1b1429;border:1px solid var(--line);border-radius:12px}#fiveZoneCourt .fz-area{stroke:rgba(255,255,255,.2);stroke-width:1.5}#fiveZoneCourt text{font-size:10px}#fiveZonePanel .fz-session-summary{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--panel) 88%,var(--accent))}.fz-session-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.fz-session-heading span{font-size:12px;color:var(--muted)}.fz-session-zones{display:grid;gap:6px}.fz-session-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--panel) 78%,var(--accent))}.fz-session-row small{display:block;color:var(--muted)}.fz-session-row b{font-variant-numeric:tabular-nums}.fz-session-row.active{outline:1px solid var(--accent)}@media(max-width:420px){#fiveZonePanel{padding:12px}#fiveZonePanel .fz-metric b{font-size:19px}.fz-session-heading{align-items:flex-start;flex-direction:column}}
 </style>
 <script>
 (()=> {
@@ -1524,7 +1525,7 @@ function renderPerformance(){
  panel.innerHTML=`
   <div class="section-kicker">TREINO POR POSIÇÃO</div>
   <h3 style="margin:6px 0">Shot Chart · 15 zonas de arremesso</h3>
-  <p class="muted" style="margin:0 0 12px">Selecione a posição de onde está arremessando. A câmera e o mecanismo de contagem continuam funcionando sem alterações; os eventos são atribuídos à zona ativa.</p>
+  <p class="muted" style="margin:0 0 12px">Toque diretamente na quadra para escolher de onde está arremessando. Funciona em treino livre ou em um plano do Treinador; o plano nunca bloqueia a escolha da zona.</p>
   <div class="fz-layout">
    <div>
     <svg id="fiveZoneCourt" viewBox="0 0 600 560" role="group" aria-label="Quadra dividida em 15 zonas de arremesso">
@@ -1538,7 +1539,7 @@ function renderPerformance(){
      </g>
      <g id="fiveZoneLabels"></g>
     </svg>
-    <div class="fz-actions"><span class="chip" id="fzSelected">Zona ativa: Central</span><button type="button" class="btn ghost" id="fzReset">Zerar divisão deste treino</button></div>
+    <div class="fz-actions"><span class="chip" id="fzSelected">Zona ativa: Central</span><span class="chip" id="fzZoneLive">0 tentativas nesta zona</span></div>
    </div>
    <div>
     <div class="fz-metrics">
@@ -1547,18 +1548,21 @@ function renderPerformance(){
      <div class="fz-metric"><small>APROVEITAMENTO</small><b id="fzPct">—</b></div>
      <div class="fz-metric"><small>APROVEITAMENTO 3PT</small><b id="fzZoneAtt">—</b></div>
     </div>
+    <div class="fz-session-summary" aria-live="polite"><div class="fz-session-heading"><strong>Minha sessão atual</strong><span id="fzSessionTotal">0 arremessos registrados</span></div><div id="fzSessionZones" class="fz-session-zones"><p class="fz-note">Os registros aparecerão aqui conforme você arremessar.</p></div></div>
     <details class="fz-details"><summary>Estatísticas detalhadas das 15 zonas</summary><div class="fz-zone-list" id="fzZoneList"></div></details>
     <p class="fz-note">Aproveitamento por zona é calculado por acertos ÷ tentativas. Para comparar regiões, procure acumular pelo menos 20 tentativas em cada uma; amostras menores são preliminares.</p>
    </div>
   </div>
   <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
    <div class="section-kicker">HISTÓRICO E MAPA DE CALOR</div>
-   <details class="fz-details"><summary>Histórico detalhado por zona</summary><details class="fz-details"><summary>Histórico detalhado por zona</summary><div class="fz-zone-list" id="fzHistory"></div></details></details>
+   <details class="fz-details"><summary>Histórico detalhado por zona</summary><div class="fz-zone-list" id="fzHistory"></div></details>
    <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
   </div>`;
  const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
  zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill','#261d35');path.setAttribute('fill-opacity','.28');path.setAttribute('stroke','rgba(255,255,255,.16)');path.setAttribute('stroke-width','1.4');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);});
- const camCnt=counter;camCnt.insertAdjacentElement('afterend',panel);
+ const camCnt=counter;
+ const countZoneControl=$('countZoneControl');
+ if(countZoneControl)countZoneControl.insertAdjacentElement('afterend',panel);else camCnt.insertAdjacentElement('beforebegin',panel);
  const countNow=()=>{const m=camCnt.textContent.match(/(\d+) acertos\s*[·•]\s*(\d+) erros\s*[·•]\s*(\d+) tentativas/);return m?{made:+m[1],miss:+m[2],attempts:+m[3]}:null};
  const totals=()=>zones.reduce((a,z)=>{const v=active[z.id]||{made:0,miss:0};a.made+=v.made;a.miss+=v.miss;return a},{made:0,miss:0});
  const pct=(m,a)=>a?(100*m/a).toFixed(1).replace('.',',')+'%':'—';
