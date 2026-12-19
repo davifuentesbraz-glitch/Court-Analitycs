@@ -1671,7 +1671,7 @@ function renderPerformance(){
  if(!main||!nav||$('screen-trainer'))return;
  const screen=document.createElement('section');screen.className='screen';screen.id='screen-trainer';
  screen.innerHTML='<div class="screen-title"><div><h1>Treinador</h1><p class="muted">Monte um treino, execute cada bloco e acompanhe o desempenho por zona.</p></div></div>'+
- '<section class="panel"><h2>Gerar treino de arremesso</h2><p class="muted">Os blocos são salvos no Supabase. Ao ativar um bloco, a zona correspondente é selecionada na análise por câmera.</p>'+
+ '<section class="panel"><h2>Gerar treino de arremesso</h2><p class="muted">Os blocos são salvos no Supabase. A execução do treino e a seleção de zonas acontecem na área de Contagem.</p>'+
  '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">Todas as 15 zonas</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option></select></label>'+
  '<label>Nível<select id="trLevel"><option value="beginner">Iniciante</option><option value="intermediate" selected>Intermediário</option><option value="advanced">Avançado</option></select></label>'+
  '<label>Duração<select id="trDuration"><option value="30">30 minutos</option><option value="45" selected>45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option></select></label>'+
@@ -1704,7 +1704,7 @@ function renderPerformance(){
   plan={goal:goal,level:level,duration:duration,total:total,title:goal==='45'?'Treino de 45° bilateral':goal==='corners'?'Treino de corners':goal==='balanced'?'Treino misto de arremesso':goal==='weak'?'Treino adaptativo por zona':'Treino completo de 15 zonas',zones:zones.map((zone,i)=>({zone:zone,target_attempts:reps[i]})).filter(x=>x.target_attempts>0)};
   $('trPlanTitle').textContent=plan.title;$('trPlanAttempts').textContent=total;$('trPlanBlocks').textContent=plan.zones.length;$('trPlanTime').textContent=duration+' min';$('trBlocks').replaceChildren();
   plan.zones.forEach((item,i)=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=(i+1)+'. '+zoneNames[item.zone];small.textContent=item.target_attempts+' tentativas · pausa '+(level==='beginner'?45:level==='advanced'?20:30)+' s';left.append(strong,small);row.append(left);$('trBlocks').append(row)});
-  $('trPlanPanel').hidden=false;$('trStart').disabled=false;$('trStatus').textContent='Plano gerado. Ao iniciar, ele será registrado no banco e associado à sessão.';
+  $('trPlanPanel').hidden=false;$('trStart').disabled=false;$('trStatus').textContent='Plano gerado. Ao iniciar, ele será salvo e executado na área de Contagem.';
  }
  async function start(){
   user=await getUser();if(!user||!plan){$('trStatus').textContent='Entre na conta e gere um plano antes de iniciar.';return}
@@ -1729,7 +1729,7 @@ function renderPerformance(){
   localStorage.setItem('court-active-plan-items',JSON.stringify(savedItems));localStorage.setItem('court-active-plan-item',savedItems[0].id);
   localStorage.setItem('court-active-plan-zone',savedItems[0].zone);
   localStorage.setItem('court-active-plan-event-type',savedItems[0].event_type);
-  $('trStatus').textContent='Treino criado atomicamente e salvo. Ative o bloco desejado para iniciar.';
+  $('trStatus').textContent='Treino criado e salvo. Continue a execução na área de Contagem; selecione cada zona no controle acima dos botões de arremesso.';
   $('trBlocks').replaceChildren();
   savedItems.forEach((item,i)=>{
    const row=document.createElement('div');row.className='trainer-block';row.dataset.planItem=item.id;
@@ -1739,7 +1739,7 @@ function renderPerformance(){
    const tag=document.createElement('span');tag.className='chip';tag.textContent='Executar na Contagem';
    row.append(left,tag);$('trBlocks').append(row);
   });
-  const finish=document.createElement('button');finish.type='button';finish.className='btn';finish.textContent='Finalizar treino';
+  $('finishTrainerSession')?.remove();const finish=document.createElement('button');finish.id='finishTrainerSession';finish.type='button';finish.className='btn';finish.textContent='Finalizar treino';
   finish.onclick=async()=>{
    finish.disabled=true;
    if(window.courtHasUnsavedCameraEvents?.()||window.courtHasPendingCameraEvents?.()){$('trStatus').textContent='Existem tentativas ainda não salvas na câmera. Clique em “Salvar treino” na tela da câmera e aguarde a sincronização antes de finalizar.';finish.disabled=false;return}
