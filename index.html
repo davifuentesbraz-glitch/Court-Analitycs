@@ -1559,10 +1559,11 @@ function renderPerformance(){
    <details class="fz-details"><summary>Histórico detalhado por zona</summary><div class="fz-zone-list" id="fzHistory"></div></details>
    <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
   </div>`;
- const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
- zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill','#261d35');path.setAttribute('fill-opacity','.28');path.setAttribute('stroke','rgba(255,255,255,.16)');path.setAttribute('stroke-width','1.4');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);});
  const camCnt=counter;
  if(mount)mount.replaceWith(panel);else{const countZoneControl=$('countZoneControl');if(countZoneControl)countZoneControl.insertAdjacentElement('afterend',panel);else camCnt.insertAdjacentElement('beforebegin',panel)}
+ const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
+ if(!areaRoot||!labelRoot){panel.innerHTML='<p class="fz-note">Não foi possível montar a quadra. Recarregue a página.</p>';console.error('Shot Chart: SVG mount failed');return}
+ zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill','#261d35');path.setAttribute('fill-opacity','.28');path.setAttribute('stroke','rgba(255,255,255,.16)');path.setAttribute('stroke-width','1.4');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);});
  const countNow=()=>{const text=camCnt.textContent||'';let m=text.match(/(\d+)\s*acertos\s*[·•]\s*(\d+)\s*erros\s*[·•]\s*(\d+)\s*tentativas/);if(m)return{made:+m[1],miss:+m[2],attempts:+m[3]};m=text.match(/(\d+)\s*acertos\s*[·•]\s*(\d+)\s*tentativas/);if(m){const made=+m[1],attempts=+m[2];return{made,miss:Math.max(0,attempts-made),attempts}}return null};
  const totals=()=>zones.reduce((a,z)=>{const v=active[z.id]||{made:0,miss:0};a.made+=v.made;a.miss+=v.miss;return a},{made:0,miss:0});
  const pct=(m,a)=>a?(100*m/a).toFixed(1).replace('.',',')+'%':'—';
