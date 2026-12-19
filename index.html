@@ -1280,7 +1280,7 @@ window.addEventListener('beforeunload',stop);render();
 const readDeleted=()=>{try{const v=JSON.parse(localStorage.getItem(deletedKey)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
 async function sync(){if(!user)return;if(busy){syncAgain=true;return}busy=true;try{const deleted=readDeleted();if(deleted.length){const {error}=await sb.from('training_sessions').delete().eq('user_id',user.id).in('id',deleted);if(error)throw error}
 const items=JSON.parse(localStorage.getItem(key)||'[]');for(const s of items){if(s.cloud_synced&&s.supabase_id&&!s.needs_cloud_update)continue;s.supabase_id=s.supabase_id||(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s.id||'')?s.id:crypto.randomUUID());const legacyLayup=s.focus_area==='layup'&&!(Number(s.layup_shots_attempted)||Number(s.layup_att)),shotAtt=legacyLayup?0:s.att,shotMade=legacyLayup?0:s.made,layupAtt=Number(s.layup_shots_attempted)||Number(s.layup_att)||(legacyLayup?s.att:0),layupMade=Number(s.layup_shots_made)||Number(s.layup_made)||(legacyLayup?s.made:0);const {error}=await sb.from('training_sessions').upsert({id:s.supabase_id,user_id:user.id,title:s.title||'Treino',started_at:s.started_at||new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString(),ended_at:s.ended_at||(s.dur!=null?new Date(new Date((s.date||new Date().toISOString().slice(0,10))+'T12:00:00').getTime()+s.dur*60000).toISOString():null),shots_attempted:shotAtt,shots_made:shotMade,layup_shots_attempted:layupAtt,layup_shots_made:layupMade,focus_area:s.focus_area||null,training_plan_id:s.training_plan_id||null,session_source:s.session_source||'manual'});if(error)throw error;s.cloud_synced=true;delete s.needs_cloud_update}
-const cameraQueueKey='court-analytics-camera-events:'+user.id;let cameraQueue=[];try{cameraQueue=JSON.parse(localStorage.getItem(cameraQueueKey)||'[]')}catch(_){}if(cameraQueue.length){const {error:shotError}=await sb.from('shot_events').upsert(cameraQueue,{onConflict:'id'});if(shotError)throw shotError;const blockKeys=[...new Set(cameraQueue.filter(e=>e.plan_item_id).map(e=>e.session_id+'|'+e.plan_item_id))];for(const k of blockKeys){const parts=k.split('|'),sid=parts[0],pid=parts[1];const {data:rows,error:readError}=await sb.from('shot_events').select('made').eq('session_id',sid).eq('plan_item_id',pid);if(readError)throw readError;const attempts=(rows||[]).length,makes=(rows||[]).filter(x=>x.made).length;const {error:updateError}=await sb.from('training_session_blocks').update({completed_attempts:attempts,completed_makes:makes,completed_at:attempts?new Date().toISOString():null}).eq('session_id',sid).eq('plan_item_id',pid).eq('user_id',user.id);if(updateError)throw updateError}localStorage.removeItem(cameraQueueKey);window.dispatchEvent(new CustomEvent('court-camera-events-synced'))}const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;const deletedSet=new Set(readDeleted());const map=new Map((data||[]).filter(s=>!deletedSet.has(s.id)).map(s=>[s.id,{id:s.id,supabase_id:s.id,cloud_synced:true,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted,layup_shots_made:s.layup_shots_made||0,layup_shots_attempted:s.layup_shots_attempted||0,focus_area:s.focus_area||null,training_plan_id:s.training_plan_id||null,session_source:s.session_source||'manual'}]));items.forEach(s=>{if(!deletedSet.has(s.supabase_id)&&!map.has(s.supabase_id))map.set(s.supabase_id,s)});localStorage.setItem(key,JSON.stringify([...map.values()]));window.dispatchEvent(new CustomEvent('court-sessions-updated'));$('caStatus').textContent='Conectado como '+user.email+'. '+data.filter(s=>!deletedSet.has(s.id)).length+' treinos sincronizados.';$('globalAccountStatus').textContent='Conectado · '+user.email;
+const cameraQueueKey='court-analytics-camera-events:'+user.id;let cameraQueue=[];try{cameraQueue=JSON.parse(localStorage.getItem(cameraQueueKey)||'[]')}catch(_){}if(cameraQueue.length){const {error:shotError}=await sb.from('shot_events').upsert(cameraQueue,{onConflict:'id'});if(shotError)throw shotError;// Block totals are maintained transactionally by Postgres triggers.localStorage.removeItem(cameraQueueKey);window.dispatchEvent(new CustomEvent('court-camera-events-synced'))}const {data,error}=await sb.from('training_sessions').select('*').order('started_at',{ascending:false}).limit(100);if(error)throw error;const deletedSet=new Set(readDeleted());const map=new Map((data||[]).filter(s=>!deletedSet.has(s.id)).map(s=>[s.id,{id:s.id,supabase_id:s.id,cloud_synced:true,title:s.title,date:s.started_at.slice(0,10),dur:s.ended_at?Math.max(0,Math.round((new Date(s.ended_at)-new Date(s.started_at))/60000)):null,made:s.shots_made,att:s.shots_attempted,layup_shots_made:s.layup_shots_made||0,layup_shots_attempted:s.layup_shots_attempted||0,focus_area:s.focus_area||null,training_plan_id:s.training_plan_id||null,session_source:s.session_source||'manual'}]));items.forEach(s=>{if(!deletedSet.has(s.supabase_id)&&!map.has(s.supabase_id))map.set(s.supabase_id,s)});localStorage.setItem(key,JSON.stringify([...map.values()]));window.dispatchEvent(new CustomEvent('court-sessions-updated'));$('caStatus').textContent='Conectado como '+user.email+'. '+data.filter(s=>!deletedSet.has(s.id)).length+' treinos sincronizados.';$('globalAccountStatus').textContent='Conectado · '+user.email;
 }catch(e){$('caStatus').textContent='Falha ao sincronizar: '+e.message}finally{busy=false;if(syncAgain){syncAgain=false;sync()}}}
 window.courtDeleteTraining=async s=>{while(busy)await new Promise(resolve=>setTimeout(resolve,40));if(!s.supabase_id)return;const {data:{session}}=await sb.auth.getSession();if(!session){if(s.cloud_synced)throw new Error('Entre na conta que sincronizou este treino para excluí-lo também do Supabase.');return}const deleted=new Set(readDeleted());deleted.add(s.supabase_id);localStorage.setItem(deletedKey,JSON.stringify([...deleted].slice(-500)));const {error}=await sb.from('training_sessions').delete().eq('id',s.supabase_id).eq('user_id',session.user.id);if(error)throw error};
 sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.id!==ownerId){location.reload();return}user=session?.user||null;if(user)sync()});window.addEventListener('court-training-saved',sync);window.addEventListener('court-camera-events-pending',sync);})();
@@ -1546,11 +1546,19 @@ function renderPerformance(){
    last=now;render();return;
   }
   const da=now.attempts-last.attempts,dm=now.made-last.made;
-  if(da>0){
-   const made=Math.max(0,Math.min(da,dm)),miss=da-made,v=active[selected]||(active[selected]={made:0,miss:0});
-   v.made+=made;v.miss+=miss;
-   const eventType=$('camFocus')?.value==='layup'?'layup':'shot',source=pendingSource;for(let i=0;i<made;i++)ledger.push({id:crypto.randomUUID(),zone:selected,made:true,event_type:eventType,source,occurred_at:new Date().toISOString(),plan_item_id:localStorage.getItem('court-active-plan-item')||null});
-   for(let i=0;i<miss;i++)ledger.push({id:crypto.randomUUID(),zone:selected,made:false,event_type:eventType,source,occurred_at:new Date().toISOString(),plan_item_id:localStorage.getItem('court-active-plan-item')||null});pendingSource='camera';
+   if(da>0){
+    const trainerZone=localStorage.getItem('court-active-plan-zone');
+    const eventZone=trainerZone||selected;
+    const eventType=localStorage.getItem('court-active-plan-event-type')||($('camFocus')?.value==='layup'?'layup':'shot');
+    const planItemId=localStorage.getItem('court-active-plan-item')||null;
+    const sessionId=localStorage.getItem('court-active-training-session')||null;
+    if(trainerZone)selected=trainerZone;
+    const made=Math.max(0,Math.min(da,dm)),miss=da-made,v=active[eventZone]||(active[eventZone]={made:0,miss:0});
+    v.made+=made;v.miss+=miss;
+    const source=pendingSource,occurredAt=new Date().toISOString();
+    for(let i=0;i<made;i++)ledger.push({id:crypto.randomUUID(),zone:eventZone,made:true,event_type:eventType,source,occurred_at:occurredAt,session_id:sessionId,plan_item_id:planItemId});
+    for(let i=0;i<miss;i++)ledger.push({id:crypto.randomUUID(),zone:eventZone,made:false,event_type:eventType,source,occurred_at:occurredAt,session_id:sessionId,plan_item_id:planItemId});pendingSource='camera';
+   }
   }
   last=now;render();
  }
@@ -1565,7 +1573,7 @@ function renderPerformance(){
   pendingCameraEvents=ledger.map(e=>({...e}));write(history);active={};ledger=[];last={made:0,miss:0,attempts:0};render();
  },true);
  // Keep the segmentation layer account-scoped when the authenticated account is available.
- window.addEventListener('court-training-saved',async()=>{if(!pendingCameraEvents.length)return;try{const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session?.user?.id)return;const activeId=localStorage.getItem('court-active-training-session');const sid=activeId||(()=>{try{const a=JSON.parse(localStorage.getItem('court-analytics-sessions:'+session.user.id)||'[]');return a[a.length-1]?.id||null}catch(_){return null}})();if(!sid)return;const queueKey='court-analytics-camera-events:'+session.user.id;let queue=[];try{queue=JSON.parse(localStorage.getItem(queueKey)||'[]')}catch(_){}const rows=pendingCameraEvents.map(e=>({id:e.id,user_id:session.user.id,session_id:sid,made:e.made,detection_method:e.source==='manual'?'manual':'camera',occurred_at:e.occurred_at,zone:e.zone,event_type:e.event_type,plan_item_id:e.plan_item_id,metadata:{source:e.source,zone_source:'five_zone_camera'}}));localStorage.setItem(queueKey,JSON.stringify([...queue,...rows]));pendingCameraEvents=[];window.dispatchEvent(new CustomEvent('court-camera-events-pending'))}catch(e){console.warn('Camera event queue:',e.message)}});
+ window.addEventListener('court-training-saved',async()=>{if(!pendingCameraEvents.length)return;try{const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session?.user?.id)return;const activeId=localStorage.getItem('court-active-training-session');const fallbackSid=activeId||(()=>{try{const a=JSON.parse(localStorage.getItem('court-analytics-sessions:'+session.user.id)||'[]');return a[a.length-1]?.id||null}catch(_){return null}})();const queueKey='court-analytics-camera-events:'+session.user.id;let queue=[];try{queue=JSON.parse(localStorage.getItem(queueKey)||'[]')}catch(_){}const rows=pendingCameraEvents.map(e=>({id:e.id,user_id:session.user.id,session_id:e.session_id||fallbackSid,made:e.made,detection_method:e.source==='manual'?'manual':'camera',occurred_at:e.occurred_at,zone:e.zone,event_type:e.event_type,plan_item_id:e.plan_item_id,metadata:{source:e.source,zone_source:'five_zone_camera'}})).filter(e=>e.session_id);if(!rows.length)return;localStorage.setItem(queueKey,JSON.stringify([...queue,...rows]));pendingCameraEvents=[];window.dispatchEvent(new CustomEvent('court-camera-events-pending'))}catch(e){console.warn('Camera event queue:',e.message)}});
  window.addEventListener('court-camera-events-synced',async()=>{try{const {data:{session}}=await window.courtSupabase.auth.getSession();if(!session)return;const {data,error}=await window.courtSupabase.from('shot_events').select('session_id,zone,made,training_sessions(title,started_at)').not('zone','is',null).order('occurred_at',{ascending:true}).limit(2000);if(error)throw error;const grouped=new Map();(data||[]).forEach(e=>{if(!e.session_id||!e.zone)return;let row=grouped.get(e.session_id);if(!row){row={id:e.session_id,title:e.training_sessions?.title||'Treino por câmera',date:(e.training_sessions?.started_at||new Date().toISOString()).slice(0,10),zones:{}};grouped.set(e.session_id,row)}const z=row.zones[e.zone]||(row.zones[e.zone]={made:0,miss:0});z[e.made?'made':'miss']++});history=[...grouped.values()];write(history);render()}catch(e){console.warn('Zone history cloud read:',e.message)}});
  window.courtSupabase?.auth?.getSession?.().then(async({data})=>{
   const id=data?.session?.user?.id;if(!id)return;
@@ -1626,27 +1634,70 @@ function renderPerformance(){
  }
  async function start(){
   user=await getUser();if(!user||!plan){$('trStatus').textContent='Entre na conta e gere um plano antes de iniciar.';return}
-  $('trStart').disabled=true;$('trStatus').textContent='Gravando plano, blocos e sessão…';
-  const now=new Date().toISOString(),planId=crypto.randomUUID(),sessionId=crypto.randomUUID();
-  const {error:planError}=await sb.from('training_plans').insert({id:planId,user_id:user.id,title:plan.title,objective:plan.goal,skill_level:plan.level,duration_minutes:plan.duration,target_attempts:plan.total,status:'active',plan_data:{generated_by:'court_analytics_trainer',version:1}});
-  if(planError){$('trStatus').textContent='Falha ao salvar plano: '+planError.message;$('trStart').disabled=false;return}
-  const items=plan.zones.map((x,i)=>({id:crypto.randomUUID(),plan_id:planId,user_id:user.id,position:i+1,zone:x.zone,event_type:x.zone==='paint'?'layup':'shot',target_attempts:x.target_attempts,rest_seconds:plan.level==='beginner'?45:plan.level==='advanced'?20:30,coaching_cue:'Mantenha a rotina pré-arremesso, base equilibrada e finalize com a mão de arremesso.'}));
-  const {data:savedItems,error:itemError}=await sb.from('training_plan_items').insert(items).select();
-  if(itemError){$('trStatus').textContent='Plano salvo, erro ao gravar blocos: '+itemError.message;$('trStart').disabled=false;return}
-  const {error:sessionError}=await sb.from('training_sessions').insert({id:sessionId,user_id:user.id,title:plan.title,started_at:now,shots_attempted:0,shots_made:0,focus_area:'three_point',training_plan_id:planId,session_source:'trainer'});
-  if(sessionError){$('trStatus').textContent='Plano salvo, erro ao criar sessão: '+sessionError.message;$('trStart').disabled=false;return}
-  const blocks=savedItems.map((x,i)=>({session_id:sessionId,plan_item_id:x.id,user_id:user.id,position:i+1,zone:x.zone,event_type:x.event_type,target_attempts:x.target_attempts,started_at:i===0?now:null}));
-  const {error:blockError}=await sb.from('training_session_blocks').insert(blocks);
-  if(blockError){$('trStatus').textContent='Sessão criada, erro ao criar blocos: '+blockError.message;$('trStart').disabled=false;return}
-  const key='court-analytics-sessions:'+user.id;let local=[];try{local=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}local.push({id:sessionId,supabase_id:sessionId,cloud_synced:true,title:plan.title,date:now.slice(0,10),started_at:now,ended_at:null,dur:null,made:0,att:0,focus_area:'three_point',session_source:'trainer',training_plan_id:planId});localStorage.setItem(key,JSON.stringify(local));
-  localStorage.setItem('court-active-training-session',sessionId);localStorage.setItem('court-active-training-plan',planId);localStorage.setItem('court-active-plan-item',savedItems[0].id);
-  $('trStatus').textContent='Treino iniciado e salvo. Ative um bloco para selecionar a zona e abrir a câmera.';
+  $('trStart').disabled=true;$('trStatus').textContent='Criando plano, sessão e blocos em uma única transação…';
+  const itemsInput=plan.zones.map(x=>({zone:x.zone,event_type:x.zone==='paint'?'layup':'shot',target_attempts:x.target_attempts}));
+  const {data,error}=await sb.rpc('create_trainer_session',{
+   p_title:plan.title,p_objective:plan.goal,p_skill_level:plan.level,
+   p_duration_minutes:plan.duration,p_target_attempts:plan.total,
+   p_plan_data:{generated_by:'court_analytics_trainer',version:2},p_items:itemsInput
+  });
+  if(error||!data?.session_id||!Array.isArray(data.items)||!data.items.length){
+   $('trStatus').textContent='Falha ao criar treino (nenhum registro parcial foi mantido): '+(error?.message||'Resposta inválida do banco.');
+   $('trStart').disabled=false;return;
+  }
+  const sessionId=data.session_id,planId=data.plan_id,savedItems=data.items,key='court-analytics-sessions:'+user.id;
+  let local=[];try{local=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}
+  local=local.filter(x=>x.id!==sessionId);
+  local.push({id:sessionId,supabase_id:sessionId,cloud_synced:true,title:plan.title,date:data.started_at.slice(0,10),started_at:data.started_at,ended_at:null,dur:null,made:0,att:0,focus_area:'three_point',session_source:'trainer',training_plan_id:planId});
+  localStorage.setItem(key,JSON.stringify(local));
+  localStorage.setItem('court-active-training-session',sessionId);
+  localStorage.setItem('court-active-training-plan',planId);
+  localStorage.setItem('court-active-plan-item',savedItems[0].id);
+  localStorage.setItem('court-active-plan-zone',savedItems[0].zone);
+  localStorage.setItem('court-active-plan-event-type',savedItems[0].event_type);
+  $('trStatus').textContent='Treino criado atomicamente e salvo. Ative o bloco desejado para iniciar.';
   $('trBlocks').replaceChildren();
-  savedItems.forEach((item,i)=>{const row=document.createElement('div');row.className='trainer-block';row.dataset.planItem=item.id;const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small'),btn=document.createElement('button');strong.textContent=(i+1)+'. '+zoneNames[item.zone];small.id='trProgress-'+item.id;small.textContent='0/'+item.target_attempts+' tentativas · 0 acertos';left.append(strong,small);btn.type='button';btn.className='btn ghost';btn.textContent='Ativar na câmera';btn.onclick=async()=>{localStorage.setItem('court-active-plan-item',item.id);await sb.from('training_session_blocks').update({started_at:new Date().toISOString()}).eq('session_id',sessionId).eq('plan_item_id',item.id);nav.querySelector('[data-screen="camera"]')?.click();setTimeout(()=>document.querySelector('#fiveZoneCourt [data-zone="'+item.zone+'"]')?.click(),180)};row.append(left,btn);$('trBlocks').append(row)});
-  const finish=document.createElement('button');finish.type='button';finish.className='btn';finish.textContent='Finalizar treino';finish.onclick=async()=>{const ended=new Date().toISOString();const localKey='court-analytics-sessions:'+user.id;try{const localRows=JSON.parse(localStorage.getItem(localKey)||'[]'),localSession=localRows.find(x=>x.id===sessionId);if(localSession){localSession.ended_at=ended;localSession.needs_cloud_update=true;localStorage.setItem(localKey,JSON.stringify(localRows))}}catch(_){}const {error}=await sb.from('training_sessions').update({ended_at:ended}).eq('id',sessionId).eq('user_id',user.id);if(error){$('trStatus').textContent='Erro ao finalizar: '+error.message;return}await sb.from('training_plans').update({status:'completed',updated_at:ended}).eq('id',planId).eq('user_id',user.id);localStorage.removeItem('court-active-training-session');localStorage.removeItem('court-active-training-plan');localStorage.removeItem('court-active-plan-item');$('trStatus').textContent='Treino finalizado e salvo.';loadHistory()};$('trBlocks').append(finish);
-  window.dispatchEvent(new CustomEvent('court-sessions-updated'));loadHistory();
+  savedItems.forEach((item,i)=>{
+   const row=document.createElement('div');row.className='trainer-block';row.dataset.planItem=item.id;
+   const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small'),btn=document.createElement('button');
+   strong.textContent=(i+1)+'. '+zoneNames[item.zone];small.id='trProgress-'+item.id;
+   small.textContent='0/'+item.target_attempts+' tentativas · 0 acertos';left.append(strong,small);
+   btn.type='button';btn.className='btn ghost';btn.textContent='Ativar na câmera';
+   btn.onclick=async()=>{
+    btn.disabled=true;
+    const {error:activateError}=await sb.from('training_session_blocks').update({started_at:new Date().toISOString()}).eq('session_id',sessionId).eq('plan_item_id',item.id).eq('user_id',user.id);
+    if(activateError){$('trStatus').textContent='Não foi possível ativar o bloco: '+activateError.message;btn.disabled=false;return}
+    localStorage.setItem('court-active-plan-item',item.id);
+    localStorage.setItem('court-active-plan-zone',item.zone);
+    localStorage.setItem('court-active-plan-event-type',item.event_type);
+    $('trStatus').textContent='Bloco ativo: '+zoneNames[item.zone]+'. A contagem será atribuída a este bloco.';
+    nav.querySelector('[data-screen="camera"]')?.click();
+    setTimeout(()=>document.querySelector('#fiveZoneCourt [data-zone="'+item.zone+'"]')?.click(),180);
+    btn.disabled=false;
+   };
+   row.append(left,btn);$('trBlocks').append(row);
+  });
+  const finish=document.createElement('button');finish.type='button';finish.className='btn';finish.textContent='Finalizar treino';
+  finish.onclick=async()=>{
+   finish.disabled=true;
+   const queueKey='court-analytics-camera-events:'+user.id;let queued=[];
+   try{queued=JSON.parse(localStorage.getItem(queueKey)||'[]')}catch(_){}
+   if(queued.some(e=>e.session_id===sessionId)){
+    $('trStatus').textContent='Existem eventos aguardando sincronização. Salve/sincronize a contagem da câmera antes de finalizar.';
+    finish.disabled=false;return;
+   }
+   const ended=new Date().toISOString();
+   const {error:sessionError}=await sb.from('training_sessions').update({ended_at:ended}).eq('id',sessionId).eq('user_id',user.id);
+   if(sessionError){$('trStatus').textContent='Erro ao finalizar sessão: '+sessionError.message;finish.disabled=false;return}
+   const {error:planError}=await sb.from('training_plans').update({status:'completed',updated_at:ended}).eq('id',planId).eq('user_id',user.id);
+   if(planError){$('trStatus').textContent='Sessão finalizada, mas não foi possível concluir o plano: '+planError.message;finish.disabled=false;return}
+   try{const rows=JSON.parse(localStorage.getItem(key)||'[]'),s=rows.find(x=>x.id===sessionId);if(s){s.ended_at=ended;s.needs_cloud_update=true;localStorage.setItem(key,JSON.stringify(rows))}}catch(_){}
+   ['court-active-training-session','court-active-training-plan','court-active-plan-item','court-active-plan-zone','court-active-plan-event-type'].forEach(k=>localStorage.removeItem(k));
+   $('trStatus').textContent='Treino finalizado e salvo.';loadHistory();window.dispatchEvent(new CustomEvent('court-sessions-updated'));
+  };
+  $('trBlocks').append(finish);window.dispatchEvent(new CustomEvent('court-sessions-updated'));loadHistory();
  }
- async function refreshProgress(){const sid=localStorage.getItem('court-active-training-session');if(!sid)return;const {data,error}=await sb.from('training_session_blocks').select('plan_item_id,target_attempts,completed_attempts,completed_makes').eq('session_id',sid);if(error){console.warn('Trainer progress refresh:',error.message);return}(data||[]).forEach(x=>{const el=$('trProgress-'+x.plan_item_id);if(el)el.textContent=(x.completed_attempts||0)+'/'+x.target_attempts+' tentativas · '+(x.completed_makes||0)+' acertos'});}
+async function refreshProgress(){const sid=localStorage.getItem('court-active-training-session');if(!sid)return;const {data,error}=await sb.from('training_session_blocks').select('plan_item_id,target_attempts,completed_attempts,completed_makes').eq('session_id',sid);if(error){console.warn('Trainer progress refresh:',error.message);return}(data||[]).forEach(x=>{const el=$('trProgress-'+x.plan_item_id);if(el)el.textContent=(x.completed_attempts||0)+'/'+x.target_attempts+' tentativas · '+(x.completed_makes||0)+' acertos'});}
  window.addEventListener('court-camera-events-synced',refreshProgress);
  async function loadHistory(){user=await getUser();if(!user){$('trHistory').textContent='Entre na conta para consultar seus planos.';return}const {data,error}=await sb.from('training_plans').select('id,title,objective,status,target_attempts,duration_minutes,created_at').order('created_at',{ascending:false}).limit(20);if(error){$('trHistory').textContent='Erro ao carregar planos: '+error.message;return}$('trHistory').replaceChildren();if(!data||!data.length){$('trHistory').textContent='Nenhum plano salvo.';return}data.forEach(p=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),b=document.createElement('strong'),sm=document.createElement('small');b.textContent=p.title;sm.textContent=p.target_attempts+' tentativas · '+p.duration_minutes+' min · '+p.status;left.append(b,sm);row.append(left);$('trHistory').append(row)})}
  $('trGoal').addEventListener('change',()=>{if($('trGoal').value==='45'||$('trGoal').value==='corners')$('trVolume').value='30'});$('trGenerate').onclick=generate;$('trStart').onclick=start;$('trRefresh')?.addEventListener('click',loadHistory);sb.auth.onAuthStateChange(()=>loadHistory());loadHistory();
