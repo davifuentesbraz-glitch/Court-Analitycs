@@ -1370,6 +1370,10 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
    if(error)throw error;
    const legacy={left_corner:'left_corner_deep',left_wing:'left_wing_upper',central:'paint_upper',right_wing:'right_wing_upper',right_corner:'right_corner_deep',paint:'paint_upper',midrange:'midrange_center',free_throw:'free_throw_arc'};
    (data||[]).forEach(e=>{const id=agg[e.zone]?e.zone:legacy[e.zone];if(id&&agg[id])agg[id][e.made?'made':'miss']++});
+   const {data:legacyRows,error:legacyError}=await sb.from('shot_chart_events').select('zone,made').limit(10000);
+   if(legacyError)throw legacyError;
+   const oldZoneMap={'Pintura':'paint_upper','MeiaDistância':'midrange_center','TrêsPontos':'center_three'};
+   (legacyRows||[]).forEach(e=>{const id=oldZoneMap[e.zone];if(id&&agg[id])agg[id][e.made?'made':'miss']++});
   }catch(e){console.warn('Shot chart sync:',e.message)}
   const live=window.courtCurrentZoneStats||{};Object.entries(live).forEach(([id,v])=>{if(agg[id]){agg[id].made+=v.made||0;agg[id].miss+=v.miss||0}});window.courtDashboardZoneStats=agg;updateDashboardHud(localStorage.getItem('court-active-shot-zone')||'paint_upper',agg);
   const total=Object.values(agg).reduce((a,v)=>({made:a.made+v.made,att:a.att+v.made+v.miss}),{made:0,att:0});
