@@ -1519,7 +1519,7 @@ function renderPerformance(){
  let ledger=[];
  const owner='court-analytics-five-zone:'+((window.courtSupabase&&window.courtSupabase.auth)?'account':'local');
  // Resolve account-scoped storage asynchronously without blocking the UI.
- let storageKey=owner, selected='paint_upper', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
+ let storageKey=owner, selected=localStorage.getItem('court-active-shot-zone')||'paint_upper', last={made:0,miss:0,attempts:0}, active={}, pendingSource='camera', pendingCameraEvents=[];window.courtHasPendingCameraEvents=()=>pendingCameraEvents.length>0;
  const zones=[
   {id:'left_corner_deep',name:'Corner esquerdo (linha de fundo)',short:'C-E',color:'#e85b43',d:'M22 22H60V300H22Z',cx:40,cy:160},
   {id:'left_wing_upper',name:'Ala esquerda superior',short:'Ala E sup.',color:'#65b84c',d:'M60 22H220V205L160 260L60 180Z',cx:135,cy:120},
@@ -1548,7 +1548,7 @@ function renderPerformance(){
   <div class="fz-layout">
    <div>
     <svg id="fiveZoneCourt" viewBox="0 0 600 560" role="group" aria-label="Quadra dividida em 15 zonas de arremesso">
-     <rect x="20" y="20" width="560" height="520" fill="#17130f" stroke="#f4eee6" stroke-width="5"/>
+     <rect x="20" y="20" width="560" height="520" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="2"/>
      <g id="fiveZoneAreas"></g>
      <g fill="none" stroke="#f4eee6" stroke-width="7" stroke-linecap="round">
       <path d="M220 20V230H380V20M260 230V190A40 40 0 0 1 340 190V230"/>
@@ -1577,7 +1577,7 @@ function renderPerformance(){
    <p class="fz-note" id="fzHistoryNote">As sessões por zona serão guardadas quando você clicar em “Salvar treino”.</p>
   </div>`;
  const areaRoot=$('fiveZoneAreas'),labelRoot=$('fiveZoneLabels');
- zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill',zone.color);path.setAttribute('fill-opacity','.68');path.setAttribute('stroke','#17130f');path.setAttribute('stroke-width','2');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);path.addEventListener('click',()=>select(zone.id));});
+ zones.forEach(zone=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',zone.d);path.setAttribute('class','fz-area');path.dataset.zone=zone.id;path.setAttribute('fill','#261d35');path.setAttribute('fill-opacity','.28');path.setAttribute('stroke','rgba(255,255,255,.16)');path.setAttribute('stroke-width','1.4');areaRoot.append(path);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',zone.cx);label.setAttribute('y',zone.cy);label.textContent=zone.short;labelRoot.append(label);path.addEventListener('click',()=>select(zone.id));});
  const camCnt=counter;camCnt.insertAdjacentElement('afterend',panel);
  const countNow=()=>{const m=camCnt.textContent.match(/(\d+) acertos\s*[·•]\s*(\d+) erros\s*[·•]\s*(\d+) tentativas/);return m?{made:+m[1],miss:+m[2],attempts:+m[3]}:null};
  const totals=()=>zones.reduce((a,z)=>{const v=active[z.id]||{made:0,miss:0};a.made+=v.made;a.miss+=v.miss;return a},{made:0,miss:0});
@@ -1588,7 +1588,7 @@ function renderPerformance(){
   $('fzMade').textContent=t.made;$('fzAtt').textContent=att;$('fzPct').textContent=pct(t.made,att);
   const z=active[selected]||{made:0,miss:0};$('fzZoneAtt').textContent=z.made+z.miss;
   $('fzSelected').textContent='Zona ativa: '+zones.find(x=>x.id===selected).name;
-  document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>p.classList.toggle('selected',p.dataset.zone===selected));
+  document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>{const id=p.dataset.zone,v=active[id]||{made:0,miss:0},n=v.made+v.miss,pct=n?v.made/n:null;p.classList.toggle('selected',id===selected);p.setAttribute('fill',pct===null?'#261d35':pct>=.6?'#315c4d':pct>=.45?'#685338':pct>=.3?'#62445f':'#743f48');p.setAttribute('fill-opacity',n?'.78':'.28')});
   [...labelRoot.children].forEach((label,i)=>{const zone=zones[i],v=active[zone.id]||{made:0,miss:0},n=v.made+v.miss;while(label.firstChild)label.removeChild(label.firstChild);const a=document.createElementNS('http://www.w3.org/2000/svg','tspan');a.setAttribute('x',zone.cx);a.setAttribute('dy','0');a.textContent=zone.short;const b=document.createElementNS('http://www.w3.org/2000/svg','tspan');b.setAttribute('x',zone.cx);b.setAttribute('dy','14');b.textContent=v.made+'/'+n;const c=document.createElementNS('http://www.w3.org/2000/svg','tspan');c.setAttribute('x',zone.cx);c.setAttribute('dy','12');c.textContent=n?(100*v.made/n).toFixed(1)+'%':'—';label.append(a,b,c)});
   const list=$('fzZoneList');list.replaceChildren();
   zones.forEach(zone=>{
@@ -1604,7 +1604,10 @@ function renderPerformance(){
   aggregate.forEach(v=>{const row=document.createElement('div');row.className='fz-zone-row';row.style.cursor='default';const l=document.createElement('span'),r=document.createElement('b'),sm=document.createElement('small');l.textContent=v.name;sm.textContent=v.made+'/'+(v.made+v.miss)+' · '+v.sessions+' sessões';l.append(sm);r.textContent=v.pct===null?'Sem dados':v.pct.toFixed(1).replace('.',',')+'%';r.style.color=color(v.pct);row.append(l,r);hist.append(row)});
   $('fzHistoryNote').textContent=history.length+' sessões segmentadas salvas. Zonas com menos de 20 tentativas devem ser interpretadas com cautela.';
  }
- function select(id){selected=id;render()}
+ const legacyZoneMap={left_corner:'left_corner_deep',left_wing:'left_wing_upper',central:'paint_upper',right_wing:'right_wing_upper',right_corner:'right_corner_deep',paint:'paint_upper',midrange:'midrange_center',free_throw:'free_throw_arc'};
+ function renderZonePicker(){const root=$('countZoneChips');if(!root)return;root.replaceChildren();zones.forEach(z=>{const b=document.createElement('button');b.type='button';b.className='count-zone-chip';b.textContent=z.short;b.title=z.name;b.setAttribute('aria-pressed',String(z.id===selected));b.onclick=()=>select(z.id);root.append(b)});const activeZone=zones.find(z=>z.id===selected);$('countZoneBadge').textContent=activeZone?.name||'Selecione uma zona';$('fzSelected').textContent='Marcando em: '+(activeZone?.name||'—')}
+ function select(id){if(!zones.some(z=>z.id===id))return;selected=id;localStorage.setItem('court-active-shot-zone',id);const planItems=(()=>{try{return JSON.parse(localStorage.getItem('court-active-plan-items')||'[]')}catch(_){return[]}})();const block=planItems.find(x=>(legacyZoneMap[x.zone]||x.zone)===id);if(block){localStorage.setItem('court-active-plan-item',block.id);localStorage.setItem('court-active-plan-event-type',block.event_type||'shot')}else if(localStorage.getItem('court-active-training-session')){localStorage.removeItem('court-active-plan-item');localStorage.setItem('court-active-plan-event-type','shot')}render();renderZonePicker()}
+ window.addEventListener('court-zone-selected',e=>select(e.detail?.zone));
  document.querySelectorAll('#fiveZoneCourt .fz-area').forEach(p=>p.addEventListener('click',()=>select(p.dataset.zone)));
  $('fzReset').onclick=()=>{if(!confirm('Zerar a divisão por zona desta sessão? A contagem geral da câmera não será alterada.'))return;active={};const n=countNow();if(n)last=n;render()};
  function processCounter(){
@@ -1616,13 +1619,12 @@ function renderPerformance(){
   }
   const da=now.attempts-last.attempts,dm=now.made-last.made;
    if(da>0){
-    const trainerZone=localStorage.getItem('court-active-plan-zone');
-    const legacyZoneMap={left_corner:'left_corner_deep',left_wing:'left_wing_upper',central:'paint_upper',right_wing:'right_wing_upper',right_corner:'right_corner_deep',paint:'paint_upper',midrange:'midrange_center',free_throw:'free_throw_arc'};
-    const eventZone=trainerZone?(legacyZoneMap[trainerZone]||trainerZone):selected;
-    const eventType=localStorage.getItem('court-active-plan-event-type')||($('camFocus')?.value==='layup'?'layup':'shot');
-    const planItemId=localStorage.getItem('court-active-plan-item')||null;
+    const eventZone=selected;
+    const planItems=(()=>{try{return JSON.parse(localStorage.getItem('court-active-plan-items')||'[]')}catch(_){return[]}})();
+    const matchedBlock=planItems.find(x=>(legacyZoneMap[x.zone]||x.zone)===eventZone);
+    const eventType=matchedBlock?.event_type||($('camFocus')?.value==='layup'?'layup':'shot');
+    const planItemId=matchedBlock?.id||null;
     const sessionId=localStorage.getItem('court-active-training-session')||null;
-    if(trainerZone)selected=eventZone;
     const made=Math.max(0,Math.min(da,dm)),miss=da-made,v=active[eventZone]||(active[eventZone]={made:0,miss:0});
     v.made+=made;v.miss+=miss;
     const source=pendingSource,occurredAt=new Date().toISOString();
@@ -1649,7 +1651,7 @@ function renderPerformance(){
   storageKey='court-analytics-five-zone:'+id;history=read();render();
   try{const {data:rows,error}=await window.courtSupabase.from('shot_events').select('session_id,zone,made,training_sessions(title,started_at)').not('zone','is',null).order('occurred_at',{ascending:true}).limit(2000);if(error)throw error;const grouped=new Map();(rows||[]).forEach(e=>{if(!e.session_id||!e.zone)return;let row=grouped.get(e.session_id);if(!row){row={id:e.session_id,title:e.training_sessions?.title||'Treino por câmera',date:(e.training_sessions?.started_at||new Date().toISOString()).slice(0,10),zones:{}};grouped.set(e.session_id,row)}const z=row.zones[e.zone]||(row.zones[e.zone]={made:0,miss:0});z[e.made?'made':'miss']++});history=[...grouped.values()];write(history);render()}catch(e){console.warn('Initial zone history load:',e.message)}
  });
- render();
+ renderZonePicker();render();
 })();
 </script>
 
