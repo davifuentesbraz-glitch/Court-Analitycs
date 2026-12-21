@@ -909,7 +909,7 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 <script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});</script>
 <script>
 (async()=>{const $=id=>document.getElementById(id);const {data:{session:initialSession}}=await window.courtSupabase.auth.getSession();const ownerId=initialSession?.user?.id||'local';const KEY='court-analytics-sessions:'+ownerId;// Legacy unscoped browser data is intentionally not imported into any account.
-let sessions=[];let events=[];let eventTypes=[];let stream=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let layupReturnStreak=0;let zoneMotionLatched={approach:false,success:false};let directionTopAt=0;let directionBottomStreak=0;let lastBall=null;let lastCount=0;let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
+let sessions=[];let events=[];let eventTypes=[];let stream=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let directionTopAt=0;let directionBottomStreak=0;let lastBall=null;let lastCount=0;let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const focusLabel=v=>({mixed:'Treino misto',layup:'Bandejas',midrange:'Média distância',three_point:'Três pontos',free_throw:'Lances livres'}[v]||'Não classificado');const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -964,11 +964,11 @@ async function stop(){aiRunning=false;video.playbackRate=1;if(stream){stream.get
 $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível. Use HTTPS.');await stop();video.srcObject=null;video.removeAttribute('src');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.hidden=false;canvas.hidden=false;await video.play();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;$('calibrateSuccess').disabled=false;$('camErr').textContent='Câmera ativa.';setStatus('Câmera pronta. Clique em “Marcar posição do aro” e arraste um retângulo fino sobre o aro.');drawOverlay()}catch(e){$('camErr').textContent='Não foi possível abrir a câmera: '+e.message+' Verifique a permissão do navegador.'}};
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrationMode='approach';calibrating=true;setStatus('Marque um retângulo na região por onde a bola chega ao aro, incluindo a região de possíveis erros.');drawOverlay()};
 $('calibrateSuccess').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}calibrationMode='success';calibrating=true;setStatus('Marque um retângulo estreito dentro da abertura do aro e da rede, por onde a bola passa quando a cesta é convertida.');drawOverlay()};
-$('clearRim').onclick=()=>{rim=null;approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};layupReturnStreak=0;zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
+$('clearRim').onclick=()=>{rim=null;approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
- events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};layupReturnStreak=0;zoneMotionLatched={approach:false,success:false};directionTopAt=0;directionBottomStreak=0;lastMotionSample=0;
+ events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionTopAt=0;directionBottomStreak=0;lastMotionSample=0;
  motionCanvas=document.createElement('canvas');motionCanvas.width=320;motionCanvas.height=180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
@@ -977,7 +977,7 @@ $('aiOn').onclick=async()=>{
 };
 let rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
 let videoObjectUrl=null,processedFrames=0;
-function registerOpticalEvent(made){const isLayup=pendingRimEvent?.kind==='layup-approach'||$('camFocus').value==='layup';events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;layupReturnStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
+function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
@@ -1009,10 +1009,16 @@ async function detectLoop(){
      const density=(from,to)=>{let changed=0,total=0;for(let y=from;y<to;y+=2)for(let x=x1;x<x2;x+=2){const i=(y*motionCanvas.width+x)*4;const diff=Math.abs(frame.data[i]-previousMotionFrame.data[i])+Math.abs(frame.data[i+1]-previousMotionFrame.data[i+1])+Math.abs(frame.data[i+2]-previousMotionFrame.data[i+2]);if(diff>75)changed++;total++;}return changed/Math.max(1,total)};
      return {top:density(y1,mid),bottom:density(mid,y2)};
     };
-    const halves=measureSuccessHalves(),priorTopAt=directionTopAt;
-    if(halves.top>=.05){directionTopAt=now;directionBottomStreak=0;}
-    if(halves.bottom>=.05&&priorTopAt>0&&now>priorTopAt&&now-priorTopAt<=900)directionBottomStreak++;else if(halves.bottom<.05)directionBottomStreak=0;
-    const directionDownTriggered=directionBottomStreak>=2;
+    // A direção só é avaliada depois de uma aproximação laranja válida.
+    const hasPendingApproach=pendingRimEvent?.kind==='approach';
+    const halves=hasPendingApproach?measureSuccessHalves():{top:0,bottom:0};
+    const priorTopAt=directionTopAt;
+    if(!hasPendingApproach){directionTopAt=0;directionBottomStreak=0;}
+    else{
+     if(halves.top>=.05){directionTopAt=now;directionBottomStreak=0;}
+     if(halves.bottom>=.05&&priorTopAt>0&&now>priorTopAt&&now-priorTopAt<=900)directionBottomStreak++;else if(halves.bottom<.05)directionBottomStreak=0;
+    }
+    const directionDownTriggered=hasPendingApproach&&directionBottomStreak>=2;
     if(directionDownTriggered){directionTopAt=0;directionBottomStreak=0;}
     // Require two consecutive active samples, but re-arm after two quiet samples.
     // The previous decay-based streak could take many frames to re-arm after a
@@ -1024,7 +1030,7 @@ async function detectLoop(){
     if(zoneMotionQuiet.approach>=2)zoneMotionLatched.approach=false;
     if(zoneMotionQuiet.success>=2)zoneMotionLatched.success=false;
     const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
-    const successTriggered=directionDownTriggered&&!zoneMotionLatched.success;
+    const successTriggered=hasPendingApproach&&directionDownTriggered&&!zoneMotionLatched.success;
     if(approachTriggered){zoneMotionLatched.approach=true;zoneMotionQuiet.approach=0;}
     if(successTriggered){zoneMotionLatched.success=true;zoneMotionQuiet.success=0;}
     let expiredNow=false;
@@ -1035,22 +1041,15 @@ async function detectLoop(){
     // Verde isolado não é cesta nem erro: pode ser movimento do jogador.
     // Bandeja: o ciclo inteiro verde -> laranja -> verde deve terminar em até 3 segundos, contados da primeira passagem verde. Arremesso convencional mantém 4 segundos.
     // Após iniciar uma sequência, a ausência da confirmação final vira erro.
-    if(pendingRimEvent&&pendingRimEvent.kind!=='success-first'&&eventNow-pendingRimEvent.started>=(pendingRimEvent.kind==='layup-approach'?3000:4000)){
+    if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started>=4000){
      registerOpticalEvent(false);expiredNow=true;
      setStatus('ERRO registrado: a sequência foi iniciada, mas não recebeu a confirmação final na zona verde.');
-    }
-    if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started>3000){
-     pendingRimEvent=null;
     }
     // Two zones firing in the same sample have no reliable temporal order.
     // Ignore that sample instead of fabricating a make from simultaneous motion.
     if(!(approachTriggered&&successTriggered)){
      if(approachTriggered){
-      if(pendingRimEvent?.kind==='success-first'&&eventNow-pendingRimEvent.started<=3000){
-       pendingRimEvent={kind:'layup-approach',started:pendingRimEvent.started};
-       zoneMotionLatched.success=false;zoneMotionStreak.success=0;zoneMotionQuiet.success=0;layupReturnStreak=0;
-       setStatus('Bandeja em andamento. Aguardando a passagem final pelo aro.');
-      }else if(pendingRimEvent?.kind==='approach'){
+      if(pendingRimEvent?.kind==='approach'){
        registerOpticalEvent(false);
        pendingRimEvent={kind:'approach',started:eventNow};
        setStatus('Nova aproximação laranja detectada. A tentativa anterior terminou sem confirmação e foi registrada como erro.');
@@ -1060,20 +1059,9 @@ async function detectLoop(){
       }
       // Repeated orange pulses during a layup do not restart its timer.
      }
-     const layupReturnTriggered=pendingRimEvent?.kind==='layup-approach'&&directionDownTriggered;
-     if(layupReturnTriggered)layupReturnStreak++;else if(pendingRimEvent?.kind!=='layup-approach')layupReturnStreak=0;
-     const successEventTriggered=successTriggered||(pendingRimEvent?.kind==='layup-approach'&&layupReturnStreak>=1);
-     if(successEventTriggered&&!expiredNow){
-      if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<4000){
-       registerOpticalEvent(true);
-       setStatus('ACERTO registrado: sequência laranja → verde.');
-      }else if(pendingRimEvent?.kind==='layup-approach'&&eventNow-pendingRimEvent.started<3000){
-       registerOpticalEvent(true);
-       setStatus('Bandeja convertida! A passagem final pelo aro foi identificada.');
-      }else if(!pendingRimEvent){
-       pendingRimEvent={kind:'success-first',started:eventNow};
-       setStatus('Movimento inicial na zona verde. Aguardando possível sequência de bandeja; ainda não será contado como acerto ou erro.');
-      }
+     if(successTriggered&&!expiredNow&&pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<4000){
+      registerOpticalEvent(true);
+      setStatus('ACERTO registrado: sequência laranja → verde com direção confirmada.');
      }
     }   }
    previousMotionFrame=frame;
@@ -1085,7 +1073,7 @@ async function detectLoop(){
   if(aiRunning){
    if(video.ended){
     aiRunning=false;$('aiOn').textContent='Analisar novamente';
-    if(pendingRimEvent&&(pendingRimEvent.kind==='approach'||pendingRimEvent.kind==='layup-approach')){events.push(false);eventTypes.push(pendingRimEvent.kind==='layup-approach'?'layup':'shot');pendingRimEvent=null;count()}else pendingRimEvent=null;
+    if(pendingRimEvent?.kind==='approach'){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(false);eventTypes.push(isLayup?'layup':'shot');pendingRimEvent=null;count()}else pendingRimEvent=null;
     setStatus('Vídeo finalizado · '+events.filter(Boolean).length+' acertos · '+(events.length-events.filter(Boolean).length)+' erros · '+events.length+' tentativas. Método óptico por zonas; revise possíveis falsos positivos.');
    }else requestAnimationFrame(detectLoop);
   }
@@ -1822,7 +1810,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
  const screen=document.createElement('section');screen.className='screen';screen.id='screen-trainer';
  screen.innerHTML='<div class="screen-title"><div><h1>Treinador</h1><p class="muted">Monte um treino, execute cada bloco e acompanhe o desempenho por zona.</p></div></div>'+
  '<section class="panel"><h2>Gerar treino de arremesso</h2><p class="muted">Os blocos são salvos no Supabase. A execução do treino e a seleção de zonas acontecem na área de Contagem.</p>'+
- '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">Todas as 15 zonas</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option></select></label>'+
+ '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">Todas as 15 zonas</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option><option value="layup">Treino de bandejas</option></select></label>'+
  '<label>Nível<select id="trLevel"><option value="beginner">Iniciante</option><option value="intermediate" selected>Intermediário</option><option value="advanced">Avançado</option></select></label>'+
  '<label>Duração<select id="trDuration"><option value="30">30 minutos</option><option value="45" selected>45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option></select></label>'+
  '<label>Volume<select id="trVolume"><option value="30">30 tentativas</option><option value="50">50 tentativas</option><option value="75" selected>75 tentativas</option><option value="100">100 tentativas</option><option value="150">150 tentativas</option></select></label></div>'+
@@ -1842,7 +1830,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
  async function generate(){
   user=await getUser();if(!user){$('trStatus').textContent='Entre na sua conta para gerar e salvar um treino.';return}
   const goal=$('trGoal').value,level=$('trLevel').value,duration=Number($('trDuration').value),volume=Number($('trVolume').value);
-  let zones=goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:goal==='balanced'?allZones.slice():allZones.slice(),total=volume;
+  let zones=goal==='layup'?['restricted_area']:goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:goal==='balanced'?allZones.slice():allZones.slice(),total=volume;
   if(goal==='45'||goal==='corners')total=volume;
   let weights=zones.map(()=>1);
   if(goal==='weak'){
@@ -1851,7 +1839,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
    weights=zones.map(z=>{const rows=(data||[]).filter(x=>x.zone===z),pct=rows.length?rows.filter(x=>x.made).length/rows.length:null;return rows.length>=20?1+Math.max(0,.55-pct):1});
   }
   const reps=distribute(total,zones,weights);
-  plan={goal:goal,level:level,duration:duration,total:total,title:goal==='45'?'Treino de 45° bilateral':goal==='corners'?'Treino de corners':goal==='balanced'?'Treino misto de arremesso':goal==='weak'?'Treino adaptativo por zona':'Treino completo de 15 zonas',zones:zones.map((zone,i)=>({zone:zone,target_attempts:reps[i]})).filter(x=>x.target_attempts>0)};
+  plan={goal:goal,level:level,duration:duration,total:total,title:goal==='layup'?'Treino de bandejas':goal==='45'?'Treino de 45° bilateral':goal==='corners'?'Treino de corners':goal==='balanced'?'Treino misto de arremesso':goal==='weak'?'Treino adaptativo por zona':'Treino completo de 15 zonas',event_type:goal==='layup'?'layup':'shot',zones:zones.map((zone,i)=>({zone:zone,target_attempts:reps[i]})).filter(x=>x.target_attempts>0)};
   $('trPlanTitle').textContent=plan.title;$('trPlanAttempts').textContent=total;$('trPlanBlocks').textContent=plan.zones.length;$('trPlanTime').textContent=duration+' min';$('trBlocks').replaceChildren();
   plan.zones.forEach((item,i)=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=(i+1)+'. '+zoneNames[item.zone];small.textContent=item.target_attempts+' tentativas · pausa '+(level==='beginner'?45:level==='advanced'?20:30)+' s';left.append(strong,small);row.append(left);$('trBlocks').append(row)});
   $('trPlanPanel').hidden=false;$('trStart').disabled=false;$('trStatus').textContent='Plano gerado. Ao iniciar, ele será salvo e executado na área de Contagem.';
@@ -1859,7 +1847,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
  async function start(){
   user=await getUser();if(!user||!plan){$('trStatus').textContent='Entre na conta e gere um plano antes de iniciar.';return}
   $('trStart').disabled=true;$('trStatus').textContent='Criando plano, sessão e blocos em uma única transação…';
-  const itemsInput=plan.zones.map(x=>({zone:x.zone,event_type:x.zone==='paint'?'layup':'shot',target_attempts:x.target_attempts}));
+  const itemsInput=plan.zones.map(x=>({zone:x.zone,event_type:plan.event_type||'shot',target_attempts:x.target_attempts}));
   const {data,error}=await sb.rpc('create_trainer_session',{
    p_title:plan.title,p_objective:plan.goal,p_skill_level:plan.level,
    p_duration_minutes:plan.duration,p_target_attempts:plan.total,
@@ -1872,7 +1860,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
   const sessionId=data.session_id,planId=data.plan_id,savedItems=data.items,key='court-analytics-sessions:'+user.id;
   let local=[];try{local=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}
   local=local.filter(x=>x.id!==sessionId);
-  local.push({id:sessionId,supabase_id:sessionId,cloud_synced:true,title:plan.title,date:data.started_at.slice(0,10),started_at:data.started_at,ended_at:null,dur:null,made:0,att:0,focus_area:'three_point',session_source:'trainer',training_plan_id:planId});
+  local.push({id:sessionId,supabase_id:sessionId,cloud_synced:true,title:plan.title,date:data.started_at.slice(0,10),started_at:data.started_at,ended_at:null,dur:null,made:0,att:0,focus_area:plan.event_type==='layup'?'layup':'three_point',session_source:'trainer',training_plan_id:planId});
   localStorage.setItem(key,JSON.stringify(local));
   localStorage.setItem('court-active-training-session',sessionId);
   localStorage.setItem('court-active-training-plan',planId);
