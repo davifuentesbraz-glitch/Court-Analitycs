@@ -952,6 +952,41 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 @media(max-width:480px){#screen-trainer .tr-choice-grid,#screen-trainer .tr-field-grid,#screen-trainer .tr-metric-grid{grid-template-columns:1fr}#screen-trainer .tr-choice{min-height:88px}}
 .physical-choice{color:var(--text)!important}.physical-choice strong{color:var(--text)!important;font-weight:750}.physical-choice small{color:var(--text)!important;opacity:1;font-weight:600;line-height:1.45}html[data-theme=dark] #screen-physical-training .physical-choice small,html[data-theme=dark] #screen-physical-training .physical-choice strong{color:#f4f6fa!important;opacity:1!important}html[data-theme=light] #screen-physical-training .physical-choice small,html[data-theme=light] #screen-physical-training .physical-choice strong{color:#17212b!important;opacity:1!important}.physical-rebound-metric{margin:4px 0 14px;padding:14px;border:1px solid var(--accent);border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,var(--panel))}.physical-rebound-metric label{display:flex;gap:6px;flex-wrap:wrap;color:var(--text);font-weight:650;font-size:13px}.physical-rebound-metric input{display:block;width:min(100%,240px);margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}.physical-rebound-metric small{display:block;margin-top:6px;color:var(--muted)}.physical-focus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.physical-choice{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:108px;padding:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;position:relative;transition:background .15s,border-color .15s}.physical-choice:hover{border-color:var(--accent)}.physical-choice[aria-pressed=true]{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--panel))}.physical-choice[aria-pressed=true]::after{content:'✓ Selecionado';font-size:10px;font-weight:800;color:var(--accent);margin-top:3px}.physical-choice strong{font-size:13px}.physical-choice small{font-size:11px;color:var(--muted)}.physical-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.physical-controls label{display:grid;gap:6px;color:var(--muted);font-size:12px}.physical-controls select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}.physical-plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.physical-plan-head h2{margin:4px 0}.physical-plan-head p{margin:4px 0}@media(max-width:850px){.physical-focus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.physical-focus-grid,.physical-controls{grid-template-columns:1fr}}
 .tr-selection-summary{margin-top:18px;padding:16px;border:1px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--panel))}.tr-selection-summary h3{margin:0 0 10px}.tr-summary-row{padding:9px 0;border-top:1px solid var(--line)}.tr-summary-row strong{display:block;color:var(--accent);font-size:12px}.tr-summary-row p{margin:3px 0 0;color:var(--text)}
+
+/* Dedicated Shot Chart management page */
+.shot-manager-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 19px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.shot-manager-entry>div{display:grid;gap:3px}.shot-manager-entry strong{font-size:14px}.shot-manager-entry small{color:var(--muted)}
+#screen-shot-manager>.screen-title{margin-bottom:12px}
+#screen-shot-manager .shot-record-manager{margin-top:0;padding:clamp(16px,2.4vw,28px)}
+.shot-manager-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.shot-manager-head h2{margin:7px 0 5px;font-size:clamp(22px,3vw,30px)}
+.shot-manager-head p{max-width:650px;margin:0}
+.shot-manager-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;margin:22px 0 14px}
+.shot-manager-tools label{grid-column:1/-1;color:var(--muted);font-size:12px}
+.shot-manager-tools input{width:100%;min-height:44px;padding:10px 13px}
+.shot-manager-tools small{align-self:center}
+.shot-record-list{display:grid;gap:10px}
+.shot-record-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:15px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 90%,var(--accent))}
+.shot-record-row>div:first-child{display:grid;gap:4px;min-width:0}
+.shot-record-row strong{overflow-wrap:anywhere}
+.shot-record-row small{color:var(--muted)}
+.shot-record-actions{display:flex;gap:8px}
+.shot-record-editor{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+.shot-record-editor label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+.shot-record-editor select{width:100%;min-height:42px;padding:8px}
+.shot-record-editor .shot-made-toggle{display:flex;align-items:center;gap:9px}
+.shot-record-editor .shot-made-toggle input{width:18px;height:18px}
+.shot-record-editor button{min-height:42px}
+.shot-record-error{grid-column:1/-1;color:var(--bad)}
+@media(max-width:640px){
+ .shot-manager-entry{align-items:stretch;flex-direction:column}
+ .shot-manager-entry .btn{width:100%}
+ .shot-manager-tools{grid-template-columns:1fr}
+ .shot-record-row{grid-template-columns:1fr}
+ .shot-record-actions{display:grid;grid-template-columns:1fr 1fr}
+ .shot-record-actions button{width:100%}
+ .shot-record-editor{grid-template-columns:1fr}
+}
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -1180,6 +1215,7 @@ window.addEventListener('beforeunload',stop);render();
  const analysis=make('analysis','Lari — Assistente de basquete','Sua assistente para basquete, fundamentos e planejamento de treinos.');
  const profile=make('profile','Conta e sincronização','Gerencie seu acesso e sincronização de dados.');
  const appearance=make('appearance','Personalizar aparência','Escolha o tema e as cores do seu Court Analytics.');
+ const shotManager=make('shot-manager','Gerenciar Shot Chart','Edite, revise e exclua tentativas individuais sem sobrecarregar o painel principal.');
  appearance.insertAdjacentHTML('beforeend',`<section class="panel appearance-panel"><h2>Construa sua identidade visual</h2><p class="muted">Personalize as cores e a superfície do Court Analytics. As escolhas ficam salvas neste dispositivo.</p><div class="appearance-controls"><label for="appearanceMode">Modo de exibição<select id="appearanceMode"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label for="appearancePalette">Paleta base<select id="appearancePalette"><option value="purple">Ametista</option><option value="green">Floresta</option><option value="blue">Atlântico</option><option value="bronze">Bronze</option></select></label><label for="appearanceSurface">Superfície do fundo<select id="appearanceSurface"><option value="solid">Cor sólida</option><option value="grid">Grade técnica</option><option value="court">Linhas de quadra</option></select></label><label for="appearanceCorners">Formato dos componentes<select id="appearanceCorners"><option value="soft">Suave</option><option value="sharp">Geométrico</option><option value="round">Arredondado</option></select></label><label for="appearanceBackground">Cor de fundo<input id="appearanceBackground" type="color" value="#101216"></label><label for="appearanceAccent">Cor de destaque<input id="appearanceAccent" type="color" value="#b68cff"></label></div><div class="palette-preview" aria-label="Prévia das paletas"><span class="swatch purple" title="Ametista"></span><span class="swatch green" title="Floresta"></span><span class="swatch blue" title="Atlântico"></span><span class="swatch bronze" title="Bronze"></span></div><p class="muted" id="appearanceStatus" aria-live="polite">Prévia aplicada em tempo real.</p><div class="appearance-actions"><button class="btn" id="appearanceSave" type="button">Salvar minha aparência</button><span class="muted" id="appearanceSaveStatus" role="status">Preferência local e da conta.</span></div><button class="btn ghost" id="appearanceReset" type="button">Restaurar identidade original</button></section>`);
  home.append(hero,stats,evolution);home.insertAdjacentHTML('beforeend',`<section class="panel" id="lariDashboardCard">
  <div class="section-kicker">COACHING INTELIGENTE</div><div class="lari-card-head"><div><h2>Lari IA</h2><p class="muted">Transforme seus dados em decisões de treino.</p></div><span class="lari-orbit" aria-hidden="true"><i></i></span></div>
@@ -1199,6 +1235,7 @@ window.addEventListener('beforeunload',stop);render();
   window.dispatchEvent(new CustomEvent('court-screen-change',{detail:{screen:id}}));
   if(window.scrollY>0)window.scrollTo(0,0);
  }
+ window.courtNavigate=show;
  $('openLariFromHome').addEventListener('click',()=>show('analysis'));
  items.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.screen=id;b.onclick=()=>show(id);nav.append(b)});header.after(nav);
  const appearanceKey='court-analytics-appearance';
@@ -1350,37 +1387,89 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
   const list=$('shotZones');if(list){list.replaceChildren();chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,row=document.createElement('div');row.className='zone-row';row.textContent=z.name+' · '+v.made+'/'+n+' · '+(n?(100*v.made/n).toFixed(1)+'%':'—');list.append(row)})}
  }
  
-/* Owner-scoped Shot Chart record manager: legacy rows without a session remain editable. */
-async function mountShotRecordManager(){
- const dashboard=document.getElementById('shotDashboard');if(!dashboard||document.getElementById('shotRecordManager'))return;
- const panel=document.createElement('section');panel.id='shotRecordManager';panel.className='panel';panel.innerHTML='<div class="section-kicker">CONTROLE DOS DADOS</div><h3>Gerenciar registros do Shot Chart</h3><p class="muted">Edite ou exclua tentativas individuais, inclusive registros antigos que não estão vinculados a uma sessão. As alterações atualizam as estatísticas agregadas.</p><div class="camctl"><button type="button" class="btn ghost" id="shotRecordsRefresh">Atualizar registros</button></div><div id="shotRecordsList" class="list" aria-live="polite">Carregando registros…</div>';
- dashboard.insertAdjacentElement('afterend',panel);
+/* Dedicated Shot Chart management screen. */
+function mountShotRecordManager(){
+ const dashboard=document.getElementById('shotDashboard');
+ if(!dashboard||document.getElementById('shotRecordManager'))return;
+ const toolbar=document.createElement('div');
+ toolbar.className='shot-manager-entry';
+ toolbar.innerHTML='<div><strong>Gerenciamento de dados</strong><small>Revise e corrija tentativas individuais do Shot Chart.</small></div><button type="button" class="btn">Gerenciar Shot Chart <span aria-hidden="true">→</span></button>';
+ toolbar.querySelector('button').addEventListener('click',()=>window.courtNavigate?.('shot-manager'));
+ dashboard.insertAdjacentElement('beforebegin',toolbar);
+ const panel=document.createElement('section');
+ panel.id='shotRecordManager';
+ panel.className='panel shot-record-manager';
+ panel.innerHTML='<div class="shot-manager-head"><div><div class="section-kicker">CONTROLE DOS DADOS</div><h2>Registros do Shot Chart</h2><p class="muted">Edite ou exclua tentativas individuais, inclusive registros antigos sem sessão. As estatísticas são atualizadas após cada alteração.</p></div><div class="camctl"><button type="button" class="btn ghost" id="shotRecordsBack">Voltar ao painel</button><button type="button" class="btn ghost" id="shotRecordsRefresh">Atualizar registros</button></div></div><div class="shot-manager-tools"><label for="shotRecordsSearch">Buscar por zona ou resultado</label><input id="shotRecordsSearch" type="search" placeholder="Ex.: corner, acerto, erro…"><small id="shotRecordsCount" class="muted" aria-live="polite"></small></div><div id="shotRecordsList" class="shot-record-list" aria-live="polite">Carregando registros…</div>';
+ shotManager.append(panel);
  const root=panel.querySelector('#shotRecordsList');
- const zoneOptions=['Pintura','MeiaDistância','TrêsPontos'];
- async function load(){
-  root.textContent='Carregando registros…';
-  const {data:{user},error:authError}=await sb.auth.getUser();if(authError||!user){root.textContent='Entre na sua conta para gerenciar seus registros.';return}
-  const {data,error}=await sb.from('shot_chart_events').select('id,zone,made,distance,created_at,x,y,session_id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(200);
-  if(error){root.textContent='Falha ao carregar registros: '+error.message;return}
-  root.replaceChildren();if(!data?.length){root.textContent='Nenhum registro individual encontrado.';return}
-  data.forEach(event=>{
-   const row=document.createElement('article');row.className='trainer-block';const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
-   title.textContent=(event.made?'Acerto':'Erro')+' · '+event.zone+' · '+event.distance+' pontos';
-   meta.textContent=new Date(event.created_at).toLocaleString('pt-BR')+(event.session_id?' · vinculado à sessão':' · registro antigo sem sessão');info.append(title,meta);
-   const actions=document.createElement('div');actions.className='tr-history-actions';const edit=document.createElement('button');edit.type='button';edit.className='btn ghost';edit.textContent='Editar';const del=document.createElement('button');del.type='button';del.className='btn ghost';del.textContent='Excluir';actions.append(edit,del);row.append(info,actions);root.append(row);
+ const zoneLabels={left_corner_deep:'Corner esquerdo',left_wing_upper:'Ala esquerda superior',paint_upper:'Pintura superior',right_wing_upper:'Ala direita superior',right_corner_deep:'Corner direito',left_mid_side:'Média distância lateral esquerda',right_mid_side:'Média distância lateral direita',free_throw_arc:'Semicírculo do lance livre',left_elbow:'Cotovelo esquerdo',right_elbow:'Cotovelo direito',midrange_center:'Média distância central',left_three:'Três pontos esquerdo',center_three:'Três pontos central',right_three:'Três pontos direito',restricted_area:'Área restrita / aro',Pintura:'Pintura',MeiaDistância:'Meia distância',TrêsPontos:'Três pontos'};
+ const zoneOptions=Object.entries(zoneLabels);
+ let cachedRows=[];
+ const search=panel.querySelector('#shotRecordsSearch');
+ const count=panel.querySelector('#shotRecordsCount');
+ function render(rows){
+  root.replaceChildren();
+  const query=search.value.trim().toLocaleLowerCase('pt-BR');
+  const filtered=rows.filter(e=>[zoneLabels[e.zone]||e.zone,e.zone,e.made?'acerto':'erro',String(e.distance)+' pontos'].join(' ').toLocaleLowerCase('pt-BR').includes(query));
+  count.textContent=filtered.length+' de '+rows.length+' registros exibidos';
+  if(!filtered.length){root.textContent=rows.length?'Nenhum registro corresponde à busca.':'Nenhum registro individual encontrado.';return}
+  filtered.forEach(event=>{
+   const row=document.createElement('article');row.className='shot-record-row';
+   const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
+   title.textContent=(event.made?'Acerto':'Erro')+' · '+(zoneLabels[event.zone]||event.zone)+' · '+event.distance+' pontos';
+   meta.textContent=new Date(event.created_at).toLocaleString('pt-BR')+(event.session_id?' · vinculado à sessão':' · registro antigo sem sessão');
+   info.append(title,meta);
+   const actions=document.createElement('div');actions.className='shot-record-actions';
+   const edit=document.createElement('button');edit.type='button';edit.className='btn ghost';edit.textContent='Editar';
+   const del=document.createElement('button');del.type='button';del.className='btn ghost';del.textContent='Excluir';
+   actions.append(edit,del);row.append(info,actions);root.append(row);
    edit.addEventListener('click',()=>{
-    if(row.querySelector('form'))return;const form=document.createElement('form');form.className='shot-record-editor';
-    const zone=document.createElement('select');zone.setAttribute('aria-label','Zona');zoneOptions.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;zone.append(o)});zone.value=event.zone;
-    const distance=document.createElement('select');distance.setAttribute('aria-label','Valor do arremesso');[['2','2 pontos'],['3','3 pontos']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;distance.append(o)});distance.value=event.distance;
-    const madeLabel=document.createElement('label');const made=document.createElement('input');made.type='checkbox';made.checked=!!event.made;madeLabel.append(made,document.createTextNode('Acerto'));
-    const save=document.createElement('button');save.type='submit';save.className='btn';save.textContent='Salvar';const cancel=document.createElement('button');cancel.type='button';cancel.className='btn ghost';cancel.textContent='Cancelar';cancel.onclick=()=>form.remove();
-    form.append(zone,distance,madeLabel,save,cancel);row.append(form);
-    form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;const {error}=await sb.from('shot_chart_events').update({zone:zone.value,distance:distance.value,made:made.checked}).eq('id',event.id).eq('user_id',user.id);if(error){save.disabled=false;const msg=document.createElement('small');msg.textContent='Falha ao salvar: '+error.message;form.append(msg);return}await load();await refreshShots()});
+    if(row.querySelector('form'))return;
+    const form=document.createElement('form');form.className='shot-record-editor';
+    const zoneLabel=document.createElement('label');zoneLabel.textContent='Zona';
+    const zone=document.createElement('select');zone.setAttribute('aria-label','Zona');
+    zoneOptions.forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;zone.append(o)});
+    if(!zoneLabels[event.zone]){const o=document.createElement('option');o.value=event.zone;o.textContent=event.zone;zone.append(o)}
+    zone.value=event.zone;zoneLabel.append(zone);
+    const distanceLabel=document.createElement('label');distanceLabel.textContent='Valor do arremesso';
+    const distance=document.createElement('select');distance.setAttribute('aria-label','Valor do arremesso');
+    [['2','2 pontos'],['3','3 pontos']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;distance.append(o)});
+    distance.value=String(event.distance);distanceLabel.append(distance);
+    const madeLabel=document.createElement('label');madeLabel.className='shot-made-toggle';
+    const made=document.createElement('input');made.type='checkbox';made.checked=!!event.made;madeLabel.append(made,document.createTextNode('Arremesso convertido'));
+    const save=document.createElement('button');save.type='submit';save.className='btn';save.textContent='Salvar alterações';
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='btn ghost';cancel.textContent='Cancelar';cancel.addEventListener('click',()=>form.remove());
+    form.append(zoneLabel,distanceLabel,madeLabel,save,cancel);row.append(form);
+    form.addEventListener('submit',async e=>{
+     e.preventDefault();save.disabled=true;save.textContent='Salvando…';
+     const {error}=await sb.from('shot_chart_events').update({zone:zone.value,distance:Number(distance.value),made:made.checked}).eq('id',event.id).eq('user_id',currentShotUserId);
+     if(error){save.disabled=false;save.textContent='Salvar alterações';const msg=document.createElement('small');msg.className='shot-record-error';msg.textContent='Falha ao salvar: '+error.message;form.append(msg);return}
+     await load();await refreshShots();
+    });
    });
-   del.addEventListener('click',async()=>{if(!window.confirm('Excluir esta tentativa do Shot Chart? Ela deixará de contar nas métricas agregadas.'))return;del.disabled=true;const {error}=await sb.from('shot_chart_events').delete().eq('id',event.id).eq('user_id',user.id);if(error){del.disabled=false;const msg=document.createElement('small');msg.textContent='Falha ao excluir: '+error.message;row.append(msg);return}await load();await refreshShots()});
+   del.addEventListener('click',async()=>{
+    if(!window.confirm('Excluir esta tentativa do Shot Chart? Ela deixará de contar nas métricas agregadas.'))return;
+    del.disabled=true;del.textContent='Excluindo…';
+    const {error}=await sb.from('shot_chart_events').delete().eq('id',event.id).eq('user_id',currentShotUserId);
+    if(error){del.disabled=false;del.textContent='Excluir';const msg=document.createElement('small');msg.className='shot-record-error';msg.textContent='Falha ao excluir: '+error.message;row.append(msg);return}
+    await load();await refreshShots();
+   });
   });
  }
- panel.querySelector('#shotRecordsRefresh').addEventListener('click',load);await load();
+ let currentShotUserId=null;
+ async function load(){
+  root.textContent='Carregando registros…';count.textContent='';
+  const {data:{user},error:authError}=await sb.auth.getUser();
+  if(authError||!user){currentShotUserId=null;cachedRows=[];root.textContent='Entre na sua conta para gerenciar seus registros.';return}
+  currentShotUserId=user.id;
+  const {data,error}=await sb.from('shot_chart_events').select('id,zone,made,distance,created_at,x,y,session_id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(200);
+  if(error){root.textContent='Falha ao carregar registros: '+error.message;return}
+  cachedRows=data||[];render(cachedRows);
+ }
+ search.addEventListener('input',()=>render(cachedRows));
+ panel.querySelector('#shotRecordsRefresh').addEventListener('click',load);
+ panel.querySelector('#shotRecordsBack').addEventListener('click',()=>window.courtNavigate?.('home'));
+ window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='shot-manager')load()});
 }
 mountShotRecordManager();
 
