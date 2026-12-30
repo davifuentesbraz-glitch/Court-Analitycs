@@ -904,6 +904,19 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 @media(max-width:760px){#screen-trainer .tr-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#screen-trainer .tr-drills{grid-template-columns:1fr}#screen-trainer .tr-plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){#screen-trainer .tr-profile-grid{grid-template-columns:1fr}#screen-trainer .tr-span-2{grid-column:auto}}
 
+
+/* Adaptive trainer profile v2 */
+#screen-trainer .tr-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#screen-trainer .tr-profile-grid label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+#screen-trainer .tr-profile-grid input,#screen-trainer .tr-profile-grid select,#screen-trainer .tr-profile-grid textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+#screen-trainer .tr-span-2{grid-column:span 2}#screen-trainer .tr-span-3{grid-column:1/-1}
+#screen-trainer .tr-plan-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#screen-trainer .tr-plan-summary>div{padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+#screen-trainer .tr-plan-summary b{display:block;font-size:21px;color:var(--accent)}
+#screen-trainer .tr-plan-summary small{color:var(--muted)}
+@media(max-width:760px){#screen-trainer .tr-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tr-plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#screen-trainer .tr-profile-grid{grid-template-columns:1fr}#screen-trainer .tr-span-2{grid-column:auto}}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -1852,6 +1865,38 @@ html[data-theme] #shotDashboard .shot-zone-hud{
   let zones=goal==='layup'?['restricted_area']:goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:goal==='balanced'?allZones.slice():allZones.slice(),total=volume;
   if(goal==='45'||goal==='corners')total=volume;
   let weights=zones.map(()=>1);
+  // Position-aware zone distribution; the player profile is a context input, not a diagnosis.
+  let storedProfile={};try{storedProfile=JSON.parse(localStorage.getItem('court_analytics_player_profile')||'{}')}catch(_){}
+  const zoneRoleWeights={
+   PG:{left_corner_deep:.85,left_wing_upper:1.15,paint_upper:1.0,right_wing_upper:1.15,right_corner_deep:.85,left_mid_side:1.1,right_mid_side:1.1,free_throw_arc:1.0,left_elbow:1.0,right_elbow:1.0,midrange_center:1.1,left_three:1.05,center_three:1.1,right_three:1.05,restricted_area:1.0},
+   SG:{left_corner_deep:1.2,left_wing_upper:1.2,paint_upper:.9,right_wing_upper:1.2,right_corner_deep:1.2,left_mid_side:1.0,right_mid_side:1.0,free_throw_arc:.9,left_elbow:1.0,right_elbow:1.0,midrange_center:1.0,left_three:1.2,center_three:1.15,right_three:1.2,restricted_area:.95},
+   SF:{left_corner_deep:1.05,left_wing_upper:1.2,paint_upper:1.05,right_wing_upper:1.2,right_corner_deep:1.05,left_mid_side:1.05,right_mid_side:1.05,free_throw_arc:1.0,left_elbow:1.0,right_elbow:1.0,midrange_center:1.0,left_three:1.1,center_three:1.05,right_three:1.1,restricted_area:1.1},
+   PF:{left_corner_deep:.9,left_wing_upper:.95,paint_upper:1.2,right_wing_upper:.95,right_corner_deep:.9,left_mid_side:1.0,right_mid_side:1.0,free_throw_arc:.95,left_elbow:1.2,right_elbow:1.2,midrange_center:1.05,left_three:.85,center_three:.9,right_three:.85,restricted_area:1.3},
+   C:{left_corner_deep:.65,left_wing_upper:.7,paint_upper:1.3,right_wing_upper:.7,right_corner_deep:.65,left_mid_side:.8,right_mid_side:.8,free_throw_arc:.9,left_elbow:1.05,right_elbow:1.05,midrange_center:.9,left_three:.55,center_three:.6,right_three:.55,restricted_area:1.45},
+   G:{left_corner_deep:1,left_wing_upper:1.1,paint_upper:1,right_wing_upper:1.1,right_corner_deep:1,left_mid_side:1.05,right_mid_side:1.05,free_throw_arc:1,left_elbow:1,right_elbow:1,midrange_center:1.05,left_three:1.05,center_three:1.05,right_three:1.05,restricted_area:1},
+   F:{left_corner_deep:1,left_wing_upper:1.1,paint_upper:1.1,right_wing_upper:1.1,right_corner_deep:1,left_mid_side:1,right_mid_side:1,free_throw_arc:1,left_elbow:1.05,right_elbow:1.05,midrange_center:1,left_three:1,right_three:1,center_three:1,restricted_area:1.1},
+   'C/F':{left_corner_deep:.8,left_wing_upper:.9,paint_upper:1.2,right_wing_upper:.9,right_corner_deep:.8,left_mid_side:.95,right_mid_side:.95,free_throw_arc:.95,left_elbow:1.1,right_elbow:1.1,midrange_center:1,left_three:.8,center_three:.85,right_three:.8,restricted_area:1.3}
+  };
+  const primary=storedProfile.primary_position||storedProfile.position||'SG',secondary=storedProfile.secondary_position||'';
+  const pWeights=zoneRoleWeights[primary]||zoneRoleWeights.SG,sWeights=zoneRoleWeights[secondary]||pWeights;
+  weights=zones.map(z=>Math.max(.2,(pWeights[z]||1)*(secondary?.72:1)+(secondary?(sWeights[z]||1)*.28:0)));
+  // Use actual event-level zone data when available; chart-only legacy data supports only broad categories.
+  try{
+   const {data:events,error:eventError}=await sb.from('shot_events').select('zone,made').in('zone',allZones).limit(5000);
+   if(!eventError&&events?.length){
+    const grouped={};events.forEach(e=>{if(!e.zone)return;const g=grouped[e.zone]||(grouped[e.zone]={n:0,m:0});g.n++;if(e.made)g.m++});
+    weights=zones.map((z,i)=>{const g=grouped[z];return g&&g.n>=8?weights[i]*(1+Math.max(0,Math.min(.55,(.5-g.m/g.n)*1.2))):weights[i]});
+   }else{
+    const {data:chart,error:chartError}=await sb.from('shot_chart_events').select('zone,made,distance').order('created_at',{ascending:false}).limit(1500);
+    if(!chartError&&chart?.length){
+     const groups={'Pintura':{n:0,m:0},'MeiaDistância':{n:0,m:0},'TrêsPontos':{n:0,m:0}};
+     chart.forEach(e=>{const g=groups[e.zone];if(g){g.n++;if(e.made)g.m++}});
+     const aliases={Pintura:['paint_upper','restricted_area'],MeiaDistância:['left_mid_side','right_mid_side','free_throw_arc','left_elbow','right_elbow','midrange_center'],TrêsPontos:['left_corner_deep','left_wing_upper','right_wing_upper','right_corner_deep','left_three','center_three','right_three']};
+     Object.entries(aliases).forEach(([label,list])=>{const g=groups[label];if(g.n>=10){const factor=1+Math.max(0,Math.min(.4,(.5-g.m/g.n)*.9));list.forEach(z=>{const ix=zones.indexOf(z);if(ix>=0)weights[ix]*=factor})}});
+    }
+   }
+  }catch(e){console.warn('Adaptive zone diagnosis unavailable:',e.message)}
+
   if(goal==='weak'){
    const {data,error}=await sb.from('shot_events').select('zone,made').in('zone',allZones).limit(5000);
    if(error){$('trStatus').textContent='Falha ao consultar o histórico: '+error.message;return}
@@ -1868,7 +1913,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
   $('trStart').disabled=true;$('trStatus').textContent='Criando plano, sessão e blocos em uma única transação…';
   const itemsInput=plan.zones.map(x=>({zone:x.zone,event_type:plan.event_type||'shot',target_attempts:x.target_attempts}));
   const {data,error}=await sb.rpc('create_trainer_session',{
-   p_title:plan.title,p_objective:plan.goal,p_skill_level:plan.level,
+   p_title:plan.title,p_objective:plan.goal==='layup'?'balanced':plan.goal,p_skill_level:plan.level,
    p_duration_minutes:plan.duration,p_target_attempts:plan.total,
    p_plan_data:{generated_by:'court_analytics_trainer',version:2},p_items:itemsInput
   });
@@ -1924,83 +1969,149 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
 })();
 </script>
 <script>
-
-/* COURT_PLAYER_PROFILE_EXTENSION_V1 */
+/* COURT_ADAPTIVE_TRAINING_ENGINE_V2 — deterministic, no generative AI */
 (()=> {
  'use strict';
- const $=id=>document.getElementById(id);
- const STORE='court_analytics_player_profile';
- const DRILLS=[
-  {id:'form_shooting',name:'Form shooting',detail:'Mecânica, equilíbrio e finalização',share:0.15,rate:0.72},
-  {id:'catch_shoot',name:'Catch-and-shoot',detail:'Recepção, preparação rápida e arremesso',share:0.25,rate:0.38},
-  {id:'movement_shooting',name:'Arremesso em movimento',detail:'Relocação, saídas e mudança de direção',share:0.15,rate:0.34},
-  {id:'midrange_pullup',name:'Mid-range pull-up',detail:'Drible, parada e elevação controlada',share:0.20,rate:0.42},
-  {id:'stepback',name:'Step-back',detail:'Criação de espaço e equilíbrio no recuo',share:0.10,rate:0.28},
-  {id:'finishing',name:'Finalizações e bandejas',detail:'Ambas as mãos, ângulos e contato',share:0.15,rate:0.58}
- ];
- const ARCHETYPES=[
-  ['playmaking_guard','Armador passador'],['scoring_guard','Armador pontuador'],['sharpshooter','Especialista em arremesso (sharpshooter)'],['two_way_guard','Armador two-way'],['slashing_guard','Armador infiltrador'],['three_and_d','Ala 3-and-D'],['complete_wing','Ala completo'],['point_forward','Ala organizador'],['power_wing','Ala de força'],['stretch_four','Ala-pivô arremessador'],['dominant_big','Pivô dominante'],['stretch_five','Pivô espaçador'],['two_way_big','Pivô two-way']
- ];
- const defaults={name:'',age:'',height_cm:'',weight_kg:'',position:'SG',dominant_hand:'right',level:'intermediate',archetype:'complete_wing',objective:'Desenvolver um jogo completo e eficiente',strengths:'',weaknesses:'',notes:''};
- function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORE)||'{}')}}catch(_){return {...defaults}}}
- let profile=read(),lastPlan=null,larIRequest=0;
- function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
- function optionList(items,current){return items.map(([v,t])=>'<option value="'+v+'" '+(v===current?'selected':'')+'>'+t+'</option>').join('')}
+ const $=id=>document.getElementById(id), STORE='court_analytics_player_profile', sb=window.courtSupabase;
+ const POSITIONS=[['PG','Armador (PG)'],['SG','Ala-armador (SG)'],['SF','Ala (SF)'],['PF','Ala-pivô (PF)'],['C','Pivô (C)'],['G','Guard'],['F','Forward'],['C/F','Big / Forward']];
+ const ARCHETYPES=[['playmaking_guard','Armador passador'],['scoring_guard','Armador pontuador'],['sharpshooter','Especialista em arremesso'],['two_way_guard','Armador two-way'],['slashing_guard','Armador infiltrador'],['three_and_d','Ala 3-and-D'],['complete_wing','Ala completo'],['point_forward','Ala organizador'],['power_wing','Ala de força'],['stretch_four','Ala-pivô arremessador'],['dominant_big','Pivô dominante'],['stretch_five','Pivô espaçador'],['two_way_big','Pivô two-way']];
+ const defaults={name:'',age:'',height_cm:'',weight_kg:'',position:'SG',primary_position:'SG',secondary_position:'',dominant_hand:'right',level:'intermediate',archetype:'complete_wing',objective:'Desenvolver um jogo completo e eficiente',strengths:'',weaknesses:'',notes:'',body_build:'balanced',physical_focus:'balanced',movement_limitations:''};
+ const catalog={
+  ball_handle:{name:'Controle de bola e mudança de ritmo',type:'skill',shot:false,impact:'low',reps:36,minutes:6,detail:'Proteção, hesitação, troca de direção e saída sob controle.'},
+  pick_roll:{name:'Leitura de pick-and-roll',type:'decision',shot:false,impact:'low',reps:18,minutes:6,detail:'Leitura de drop, troca, ajuda e passe de saída.'},
+  passing:{name:'Passe sob pressão e criação',type:'skill',shot:false,impact:'low',reps:24,minutes:4,detail:'Passe após drible, passe pocket e inversão.'},
+  pullup:{name:'Pull-up após drible',type:'shoot',shot:true,impact:'medium',reps:0,minutes:7,zone:'midrange',detail:'Parada equilibrada após 1–2 dribles.'},
+  catch:{name:'Catch-and-shoot',type:'shoot',shot:true,impact:'low',reps:0,minutes:7,zone:'perimeter',detail:'Recepção, base pronta e soltura rápida.'},
+  movement_shoot:{name:'Arremesso após deslocamento',type:'shoot',shot:true,impact:'medium',reps:0,minutes:6,zone:'perimeter',detail:'Relocação, saída de bloqueio e equilíbrio.'},
+  closeout:{name:'Ataque ao closeout',type:'decision',shot:false,impact:'medium',reps:20,minutes:5,detail:'Leitura do pé alto, ataque em linha e parada.'},
+  finishing:{name:'Finalização e contato controlado',type:'finish',shot:true,impact:'medium',reps:0,minutes:7,zone:'paint',detail:'Finalizações com as duas mãos, ângulos e proteção da bola.'},
+  weak_hand:{name:'Finalização e drible com a mão não dominante',type:'finish',shot:true,impact:'low',reps:0,minutes:5,zone:'paint',detail:'Volume técnico controlado com a mão não dominante.'},
+  post:{name:'Poste baixo: selagem, giro e finalização',type:'finish',shot:true,impact:'medium',reps:0,minutes:8,zone:'paint',detail:'Estabelecer posição, footwork e finalizar com equilíbrio.'},
+  short_roll:{name:'Short roll: recepção e decisão',type:'decision',shot:false,impact:'low',reps:18,minutes:5,detail:'Receber em movimento, ler ajuda e decidir entre passe e finalização.'},
+  pick_pop:{name:'Pick-and-pop e arremesso',type:'shoot',shot:true,impact:'low',reps:0,minutes:7,zone:'perimeter',detail:'Bloqueio, abertura e arremesso equilibrado.'},
+  screen_roll:{name:'Screen-and-roll: ângulo e chegada ao aro',type:'finish',shot:true,impact:'medium',reps:0,minutes:7,zone:'paint',detail:'Ângulo de bloqueio, roll e finalização.'},
+  rebound:{name:'Rebote: bloqueio de corpo e segunda ação',type:'physical',shot:false,impact:'medium',reps:20,minutes:5,detail:'Box-out, leitura da trajetória e saída segura.'},
+  footwork:{name:'Footwork, equilíbrio e pivôs',type:'skill',shot:false,impact:'low',reps:30,minutes:5,detail:'Base, pivôs, parada em um e dois tempos.'},
+  defense:{name:'Deslocamento defensivo e contenção',type:'defense',shot:false,impact:'medium',reps:12,minutes:5,detail:'Passos curtos, ângulo corporal e contenção sem cruzar os pés.'},
+  power_intervals:{name:'Acelerações curtas com recuperação completa',type:'conditioning',shot:false,impact:'high',reps:8,minutes:5,detail:'Tiros curtos e específicos de quadra; não é corrida contínua de quadra inteira.'},
+  low_impact_intervals:{name:'Deslocamentos curtos de baixo impacto',type:'conditioning',shot:false,impact:'low',reps:10,minutes:5,detail:'Deslocamentos controlados, pausas completas e sem corrida contínua.'},
+  free_throw:{name:'Lances livres sob fadiga controlada',type:'shoot',shot:true,impact:'low',reps:0,minutes:4,zone:'free_throw',detail:'Rotina, respiração e consistência.'}
+ };
+ const templates={
+  PG:[['ball_handle',20],['pick_roll',15],['pullup',18],['passing',10],['catch',12],['finishing',10],['weak_hand',5],['defense',5],['free_throw',5]],
+  SG:[['catch',20],['movement_shoot',16],['pullup',14],['ball_handle',10],['finishing',12],['weak_hand',6],['defense',8],['closeout',8],['free_throw',6]],
+  SF:[['catch',15],['movement_shoot',12],['closeout',14],['finishing',14],['weak_hand',6],['ball_handle',8],['defense',10],['rebound',10],['free_throw',5],['pullup',6]],
+  PF:[['post',16],['short_roll',12],['pick_pop',12],['finishing',15],['rebound',14],['footwork',10],['defense',8],['free_throw',5],['catch',8]],
+  C:[['post',18],['finishing',18],['screen_roll',14],['short_roll',10],['rebound',14],['footwork',10],['defense',8],['free_throw',8]],
+  G:[['ball_handle',16],['catch',15],['pullup',15],['pick_roll',12],['finishing',12],['passing',10],['defense',8],['free_throw',6],['weak_hand',6]],
+  F:[['catch',14],['closeout',12],['finishing',14],['rebound',12],['defense',10],['movement_shoot',12],['footwork',8],['short_roll',8],['free_throw',5],['pullup',5]],
+  'C/F':[['post',15],['finishing',16],['pick_pop',12],['short_roll',12],['rebound',14],['footwork',10],['defense',8],['free_throw',7],['catch',6]]
+ };
+ function readProfile(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORE)||'{}')}}catch(_){return {...defaults}}}
+ let profile=readProfile(),lastPlan=null,lastStats={source:'none',groups:{}};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const opts=(arr,current)=>arr.map(([v,t])=>'<option value="'+v+'" '+(v===current?'selected':'')+'>'+t+'</option>').join('');
  function mount(){
   const screen=$('screen-trainer');if(!screen||$('trPlayerProfile'))return;
   const title=screen.querySelector('.screen-title');if(!title)return;
   const panel=document.createElement('section');panel.className='panel';panel.id='trPlayerProfile';
-  panel.innerHTML='<div class="screen-title" style="margin:0 0 12px"><div><h2>Perfil do jogador</h2><p class="muted">O treinador usa estes dados para contextualizar o plano e a análise da Lari.</p></div><span class="chip" id="trProfileState">Não salvo</span></div>'+
+  panel.innerHTML='<div class="screen-title" style="margin:0 0 12px"><div><h2>Perfil esportivo</h2><p class="muted">Todos os campos alimentam regras explícitas do planejamento. Não há chamada a modelos de IA.</p></div><span class="chip" id="trProfileState">Não salvo</span></div>'+
    '<div class="tr-profile-grid">'+
-   '<label>Nome<input id="trPName" maxlength="70" placeholder="Nome do jogador"></label>'+
-   '<label>Idade<input id="trPAge" type="number" min="10" max="90" placeholder="Anos"></label>'+
-   '<label>Altura (cm)<input id="trPHeight" type="number" min="120" max="240" placeholder="Ex.: 188"></label>'+
-   '<label>Peso (kg)<input id="trPWeight" type="number" min="35" max="200" step="0.1" placeholder="Ex.: 82"></label>'+
-   '<label>Posição<select id="trPPosition">'+optionList([['PG','Armador (PG)'],['SG','Ala-armador (SG)'],['SF','Ala (SF)'],['PF','Ala-pivô (PF)'],['C','Pivô (C)'],['G','Guard'],['F','Forward'],['C/F','Big / Forward']],profile.position)+'</select></label>'+
-   '<label>Mão dominante<select id="trPHand">'+optionList([['right','Direita'],['left','Esquerda'],['both','Ambidestra']],profile.dominant_hand)+'</select></label>'+
-   '<label>Nível<select id="trPLevel">'+optionList([['beginner','Iniciante'],['intermediate','Intermediário'],['advanced','Avançado']],profile.level)+'</select></label>'+
-   '<label class="tr-span-2">Arquétipo que deseja desenvolver<select id="trPArchetype">'+optionList(ARCHETYPES,profile.archetype)+'</select></label>'+
-   '<label class="tr-span-3">Objetivo principal<input id="trPObjective" maxlength="180" placeholder="Ex.: ser um ala mais eficiente criando e convertendo arremessos"></label>'+
-   '<label class="tr-span-2">Pontos fortes<textarea id="trPStrengths" rows="2" placeholder="Ex.: catch-and-shoot, leitura de jogo, defesa no perímetro"></textarea></label>'+
-   '<label class="tr-span-2">Pontos a melhorar<textarea id="trPWeaknesses" rows="2" placeholder="Ex.: pull-up pela esquerda, finalização com a mão fraca"></textarea></label>'+
-   '<label class="tr-span-3">Observações do jogador<textarea id="trPNotes" rows="2" placeholder="Lesões anteriores, contexto, preferências e restrições relevantes ao treino"></textarea></label>'+
-   '</div><div class="camctl"><button class="btn" id="trSaveProfile" type="button">Salvar perfil</button><button class="btn ghost" id="trResetProfile" type="button">Limpar campos</button></div>'+
-   '<p class="trainer-status" id="trProfileStatus" aria-live="polite">O perfil é salvo na conta e mantido localmente neste dispositivo.</p>';
+   '<label>Nome<input id="trPName" maxlength="70"></label><label>Idade<input id="trPAge" type="number" min="10" max="90"></label><label>Altura (cm)<input id="trPHeight" type="number" min="120" max="240"></label><label>Peso (kg)<input id="trPWeight" type="number" min="35" max="200" step=".1"></label>'+
+   '<label>Posição principal<select id="trPPosition">'+opts(POSITIONS,profile.primary_position||profile.position)+'</select></label><label>Segunda posição<select id="trPSecondary">'+opts([['','Não selecionada'],...POSITIONS],profile.secondary_position)+'</select></label>'+
+   '<label>Mão dominante<select id="trPHand">'+opts([['right','Direita'],['left','Esquerda'],['both','Ambidestra']],profile.dominant_hand)+'</select></label><label>Nível<select id="trPLevel">'+opts([['beginner','Iniciante'],['intermediate','Intermediário'],['advanced','Avançado']],profile.level)+'</select></label>'+
+   '<label>Arquétipo<select id="trPArchetype">'+opts(ARCHETYPES,profile.archetype)+'</select></label>'+
+   '<label>Perfil corporal autodeclarado<select id="trPBuild">'+opts([['light','Leve/ágil'],['balanced','Equilibrado'],['powerful','Forte/potente'],['higher_mass','Maior massa corporal']],profile.body_build)+'</select></label>'+
+   '<label>Foco físico<select id="trPPhysical">'+opts([['balanced','Equilibrado'],['strength','Força'],['power','Potência'],['speed','Velocidade'],['conditioning','Condicionamento'],['mobility','Mobilidade']],profile.physical_focus)+'</select></label>'+
+   '<label class="tr-span-3">Objetivo principal<input id="trPObjective" maxlength="180" placeholder="Ex.: criar mais vantagens no pick-and-roll"></label>'+
+   '<label class="tr-span-2">Pontos fortes<textarea id="trPStrengths" rows="2" placeholder="Ex.: arremesso, leitura, defesa"></textarea></label><label class="tr-span-2">Pontos a melhorar<textarea id="trPWeaknesses" rows="2" placeholder="Ex.: mão esquerda, finalização, pull-up"></textarea></label>'+
+   '<label class="tr-span-3">Restrições de movimento, dores ou limitações declaradas<textarea id="trPLimitations" rows="2" placeholder="Ex.: evitar saltos repetidos; desconforto no joelho (não é diagnóstico)"></textarea></label>'+
+   '<label class="tr-span-3">Observações adicionais<textarea id="trPNotes" rows="2" placeholder="Contexto, preferências, experiência e outras informações"></textarea></label></div>'+
+   '<div class="camctl"><button class="btn" id="trSaveProfile" type="button">Salvar perfil</button><button class="btn ghost" id="trResetProfile" type="button">Restaurar padrão</button></div><p class="trainer-status" id="trProfileStatus" aria-live="polite">Perfil local e sincronização com a conta.</p>';
   title.insertAdjacentElement('afterend',panel);
   const builder=document.createElement('section');builder.className='panel';builder.id='trWorkoutBuilder';
-  builder.innerHTML='<h2>Estrutura técnica da sessão</h2><p class="muted">Selecione os exercícios. O volume é distribuído entre eles; metas de acerto são estimativas iniciais, não garantias de desempenho. A duração é uma previsão que inclui pausas e transições.</p>'+
-   '<div class="tr-drills" id="trDrillList">'+DRILLS.map((d,i)=>'<div class="tr-drill-card"><label><input type="checkbox" class="trDrillEnabled" data-drill="'+d.id+'" '+(i<4?'checked':'')+'> '+d.name+'</label><small>'+d.detail+'</small><div class="tr-drill-fields"><label>Participação (%)<input type="number" min="0" max="100" step="5" class="trDrillShare" data-drill="'+d.id+'" value="'+Math.round(d.share*100)+'"></label><label>Aproveitamento-meta (%)<input type="number" min="5" max="95" step="1" class="trDrillRate" data-drill="'+d.id+'" value="'+Math.round(d.rate*100)+'"></label></div></div>').join('')+'</div>'+
-   '<div class="camctl"><button class="btn" id="trAskLari" type="button">Pedir análise e ajustes à Lari</button></div><div id="trLariResult" class="tr-lari-result" hidden></div>'+
-   '<div id="trPlanMetrics" class="tr-plan-summary" hidden></div><div id="trWorkoutBreakdown" class="list"></div><p class="trainer-status" id="trWorkoutStatus" aria-live="polite">Salve o perfil e gere um treino para calcular as metas da sessão.</p>';
+  builder.innerHTML='<h2>Motor de treino adaptativo</h2><p class="muted">O plano combina posição principal e secundária, arquétipo, nível, objetivo, perfil corporal autodeclarado, foco físico, mão dominante, restrições e estatísticas observadas. Exercícios sem arremesso são contabilizados como repetições, não como tentativas de câmera.</p>'+
+   '<div class="camctl"><button class="btn" id="trBuildAdaptive" type="button">Diagnosticar e gerar treino personalizado</button></div>'+
+   '<div id="trAdaptiveDiagnosis" class="tr-plan-summary" hidden></div><div id="trWorkoutBreakdown" class="list"></div><div id="trAdaptiveRationale" class="trainer-status" aria-live="polite"></div>';
   $('trPlanPanel').insertAdjacentElement('afterend',builder);
-  ['trPName','trPAge','trPHeight','trPWeight','trPPosition','trPHand','trPLevel','trPArchetype','trPObjective','trPStrengths','trPWeaknesses','trPNotes'].forEach(id=>{const el=$(id);if(el)el.value=({trPName:profile.name,trPAge:profile.age,trPHeight:profile.height_cm,trPWeight:profile.weight_kg,trPPosition:profile.position,trPHand:profile.dominant_hand,trPLevel:profile.level,trPArchetype:profile.archetype,trPObjective:profile.objective,trPStrengths:profile.strengths,trPWeaknesses:profile.weaknesses,trPNotes:profile.notes})[id]??''});
-  $('trSaveProfile').onclick=saveProfile;
-  $('trResetProfile').onclick=()=>{profile={...defaults};['trPName','trPAge','trPHeight','trPWeight','trPObjective','trPStrengths','trPWeaknesses','trPNotes'].forEach(id=>$(id).value='');$('trPPosition').value=defaults.position;$('trPHand').value=defaults.dominant_hand;$('trPLevel').value=defaults.level;$('trPArchetype').value=defaults.archetype;saveProfile()};
-  $('trAskLari').onclick=askLari;
-  const archetypeShares={sharpshooter:[10,35,20,15,15,5],scoring_guard:[10,25,15,20,20,10],playmaking_guard:[10,15,15,25,15,20],two_way_guard:[10,25,15,20,10,20],slashing_guard:[10,15,10,20,10,35],three_and_d:[10,35,20,15,10,10],complete_wing:[15,25,15,20,10,15],point_forward:[10,20,15,20,15,20],power_wing:[10,20,15,20,10,25],stretch_four:[10,30,15,20,15,10],dominant_big:[20,10,5,15,5,45],stretch_five:[10,30,15,20,15,10],two_way_big:[15,20,10,15,10,30]};
-  const applyArchetypeShares=()=>{const shares=archetypeShares[$('trPArchetype').value]||archetypeShares.complete_wing;DRILLS.forEach((d,i)=>{const field=document.querySelector('.trDrillShare[data-drill="'+d.id+'"]');if(field)field.value=shares[i]})};
-  $('trPArchetype').addEventListener('change',applyArchetypeShares);
-  applyArchetypeShares();
-  $('trGenerate').addEventListener('click',()=>setTimeout(buildWorkoutPlan,0));
-  $('trDuration').addEventListener('change',()=>{if(lastPlan)buildWorkoutPlan()});
+  const map={trPName:'name',trPAge:'age',trPHeight:'height_cm',trPWeight:'weight_kg',trPPosition:'primary_position',trPSecondary:'secondary_position',trPHand:'dominant_hand',trPLevel:'level',trPArchetype:'archetype',trPBuild:'body_build',trPPhysical:'physical_focus',trPObjective:'objective',trPStrengths:'strengths',trPWeaknesses:'weaknesses',trPLimitations:'movement_limitations',trPNotes:'notes'};
+  Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??(k==='primary_position'?profile.position??'SG':'')});
+  $('trSaveProfile').onclick=saveProfile;$('trResetProfile').onclick=()=>{profile={...defaults};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});saveProfile()};
+  $('trBuildAdaptive').onclick=async()=>{try{profile=formProfile();await saveProfile(false);await generateAdaptivePlan()}catch(e){$('trAdaptiveRationale').textContent='Não foi possível gerar o plano: '+e.message}};
+  $('trGenerate').addEventListener('click',()=>setTimeout(()=>{if(lastPlan)renderPlan()},0));
+  $('trDuration').addEventListener('change',()=>{if(lastPlan)generateAdaptivePlan().catch(e=>console.warn(e))});
   hydrateCloudProfile();
  }
- function formProfile(){return {name:$('trPName').value.trim(),age:$('trPAge').value?Number($('trPAge').value):null,height_cm:$('trPHeight').value?Number($('trPHeight').value):null,weight_kg:$('trPWeight').value?Number($('trPWeight').value):null,position:$('trPPosition').value,dominant_hand:$('trPHand').value,level:$('trPLevel').value,archetype:$('trPArchetype').value,objective:$('trPObjective').value.trim(),strengths:$('trPStrengths').value.trim(),weaknesses:$('trPWeaknesses').value.trim(),notes:$('trPNotes').value.trim()}}
- async function saveProfile(){profile=formProfile();if(profile.age!==null&&(profile.age<10||profile.age>90)||profile.height_cm!==null&&(profile.height_cm<120||profile.height_cm>240)||profile.weight_kg!==null&&(profile.weight_kg<35||profile.weight_kg>200)){$('trProfileStatus').textContent='Confira idade, altura e peso: os valores informados estão fora dos limites aceitos.';return}
-  localStorage.setItem(STORE,JSON.stringify(profile));$('trProfileState').textContent='Salvo localmente';$('trProfileStatus').textContent='Perfil salvo neste dispositivo.';
-  const sb=window.courtSupabase;if(sb){try{const {data:{session}}=await sb.auth.getSession();if(session?.user){const {error}=await sb.auth.updateUser({data:{court_analytics_player_profile:profile}});if(error)throw error;$('trProfileState').textContent='Sincronizado';$('trProfileStatus').textContent='Perfil salvo na conta e neste dispositivo.'}}catch(e){$('trProfileStatus').textContent='Perfil salvo localmente; sincronização com a conta falhou: '+e.message}}
+ function formProfile(){return {name:$('trPName').value.trim(),age:$('trPAge').value?Number($('trPAge').value):null,height_cm:$('trPHeight').value?Number($('trPHeight').value):null,weight_kg:$('trPWeight').value?Number($('trPWeight').value):null,position:$('trPPosition').value,primary_position:$('trPPosition').value,secondary_position:$('trPSecondary').value||'',dominant_hand:$('trPHand').value,level:$('trPLevel').value,archetype:$('trPArchetype').value,body_build:$('trPBuild').value,physical_focus:$('trPPhysical').value,objective:$('trPObjective').value.trim(),strengths:$('trPStrengths').value.trim(),weaknesses:$('trPWeaknesses').value.trim(),movement_limitations:$('trPLimitations').value.trim(),notes:$('trPNotes').value.trim()}}
+ async function saveProfile(show=true){profile=formProfile();if((profile.age!==null&&(profile.age<10||profile.age>90))||(profile.height_cm!==null&&(profile.height_cm<120||profile.height_cm>240))||(profile.weight_kg!==null&&(profile.weight_kg<35||profile.weight_kg>200))){throw new Error('Confira idade, altura e peso informados.')}
+  localStorage.setItem(STORE,JSON.stringify(profile));if(show)$('trProfileStatus').textContent='Perfil salvo neste dispositivo.';$('trProfileState').textContent='Salvo localmente';
+  if(sb){try{const {data:{session}}=await sb.auth.getSession();if(session?.user){const {error}=await sb.auth.updateUser({data:{court_analytics_player_profile:profile}});if(error)throw error;$('trProfileState').textContent='Sincronizado';if(show)$('trProfileStatus').textContent='Perfil salvo na conta e neste dispositivo.'}}catch(e){if(show)$('trProfileStatus').textContent='Salvo localmente; sincronização falhou: '+e.message}}
  }
- async function hydrateCloudProfile(){const sb=window.courtSupabase;if(!sb)return;try{const {data:{session}}=await sb.auth.getSession();const cloud=session?.user?.user_metadata?.court_analytics_player_profile;if(cloud&&typeof cloud==='object'){profile={...defaults,...cloud};localStorage.setItem(STORE,JSON.stringify(profile));const map={trPName:'name',trPAge:'age',trPHeight:'height_cm',trPWeight:'weight_kg',trPPosition:'position',trPHand:'dominant_hand',trPLevel:'level',trPArchetype:'archetype',trPObjective:'objective',trPStrengths:'strengths',trPWeaknesses:'weaknesses',trPNotes:'notes'};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});$('trProfileState').textContent='Sincronizado'}}catch(e){console.warn('Player profile hydration:',e.message)}}
- function selectedDrills(){const enabled=[...document.querySelectorAll('#trDrillList .trDrillEnabled:checked')];const entries=enabled.map(el=>{const id=el.dataset.drill,d=DRILLS.find(x=>x.id===id),share=Number(document.querySelector('.trDrillShare[data-drill="'+id+'"]').value),rate=Number(document.querySelector('.trDrillRate[data-drill="'+id+'"]').value);return {...d,share,rate}});const sum=entries.reduce((a,x)=>a+x.share,0);if(!entries.length||sum<=0)throw new Error('Selecione ao menos um exercício e atribua participação maior que zero.');return entries.map(x=>({...x,share:x.share/sum}))}
- function buildWorkoutPlan(){try{profile=formProfile();const drills=selectedDrills(),duration=Number($('trDuration').value),volume=Number($('trVolume').value),level=$('trLevel').value;const total=volume;let used=0;const blocks=drills.map((d,i)=>{const attempts=i===drills.length-1?total-used:Math.round(total*d.share);used+=attempts;const pct=Math.max(0,Math.min(100,d.rate));return {id:d.id,name:d.name,detail:d.detail,attempts,makes_target:Math.round(attempts*pct/100),target_pct:pct,estimated_minutes:Math.round(duration*d.share*10)/10}});const estRate=blocks.reduce((a,b)=>a+b.makes_target,0)/Math.max(1,total);lastPlan={profile:{...profile},archetype_label:ARCHETYPES.find(x=>x[0]===profile.archetype)?.[1]||profile.archetype,duration_minutes:duration,total_attempts:total,estimated_makes:blocks.reduce((a,b)=>a+b.makes_target,0),estimated_pct:Math.round(estRate*100),drill_blocks:blocks,generated_at:new Date().toISOString()};const m=$('trPlanMetrics');m.hidden=false;m.innerHTML='<div><small>VOLUME</small><b>'+total+'</b><small>tentativas</small></div><div><small>META DE ACERTOS</small><b>'+lastPlan.estimated_makes+'</b><small>'+lastPlan.estimated_pct+'% projetado</small></div><div><small>TEMPO ESTIMADO</small><b>'+duration+' min</b><small>inclui pausas</small></div><div><small>EXERCÍCIOS</small><b>'+blocks.length+'</b><small>blocos técnicos</small></div>';$('trWorkoutBreakdown').innerHTML=blocks.map((b,i)=>'<div class="trainer-block"><div><strong>'+(i+1)+'. '+esc(b.name)+'</strong><small>'+b.attempts+' tentativas · meta de '+b.makes_target+' acertos ('+b.target_pct+'%) · '+b.estimated_minutes+' min estimados</small></div><span class="chip">'+b.detail+'</span></div>').join('');localStorage.setItem('court_active_drill_plan',JSON.stringify(lastPlan));$('trWorkoutStatus').textContent='Roteiro calculado. As metas são referências ajustáveis; a execução por câmera continua registrando tentativas e acertos nos blocos de zona.'}catch(e){$('trWorkoutStatus').textContent=e.message}}
- function renderExecution(){const cam=$('cameraPanel'),sid=localStorage.getItem('court-active-training-session');if(!cam||!sid)return;let saved;try{saved=JSON.parse(localStorage.getItem('court_active_drill_plan')||'null')}catch(_){saved=null}if(!saved?.drill_blocks?.length)return;let progress={};try{progress=JSON.parse(localStorage.getItem('court_drill_progress:'+sid)||'{}')}catch(_){}let panel=$('trLiveDrillPanel');if(!panel){panel=document.createElement('section');panel.id='trLiveDrillPanel';panel.className='panel';cam.insertAdjacentElement('afterend',panel)}panel.innerHTML='<h2>Roteiro técnico da sessão</h2><p class="muted">Siga os exercícios na ordem planejada. A câmera continua registrando as tentativas por zona; marque manualmente cada exercício quando terminar.</p>'+saved.drill_blocks.map((b,i)=>'<div class="trainer-block"><div><strong>'+(i+1)+'. '+esc(b.name)+'</strong><small>'+b.attempts+' tentativas · meta '+b.makes_target+' acertos · '+b.estimated_minutes+' min estimados</small></div><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-drill-done="'+esc(b.id)+'" '+(progress[b.id]?'checked':'')+'> Concluído</label></div>').join('');panel.querySelectorAll('[data-drill-done]').forEach(el=>el.addEventListener('change',()=>{progress[el.dataset.drillDone]=el.checked;localStorage.setItem('court_drill_progress:'+sid,JSON.stringify(progress))}));}
- async function askLari(){const sb=window.courtSupabase;if(!sb){$('trLariResult').hidden=false;$('trLariResult').textContent='Serviço da Lari indisponível nesta sessão.';return}try{profile=formProfile();const drills=selectedDrills();const payload={player_profile:profile,drills:drills.map(d=>({name:d.name,share:d.share,rate:d.rate})),duration_minutes:Number($('trDuration').value),volume:Number($('trVolume').value)};const result=$('trLariResult');result.hidden=false;result.textContent='A Lari está analisando o perfil e a estrutura da sessão…';const {data,error}=await sb.functions.invoke('lari-chat',{body:{messages:[{role:'user',content:'Atue como treinadora de basquete e analise o perfil e o plano abaixo. Identifique prioridades técnicas, riscos de distribuição de volume e proponha ajustes objetivos e mensuráveis. Não invente estatísticas individuais; diferencie metas propostas de dados observados. Responda em português.\n\n'+JSON.stringify(payload)}]}});if(error)throw error;if(data?.error)throw new Error(data.message||data.error);result.textContent=data?.answer||data?.message||'A Lari não retornou uma análise em texto.'}catch(e){$('trLariResult').hidden=false;$('trLariResult').textContent='Falha ao consultar a Lari: '+e.message}}
- // Enrich only the existing atomic trainer-session RPC; retain its original arguments and transaction.
- const sb=window.courtSupabase;if(sb&&typeof sb.rpc==='function'&&!sb.rpc.__playerProfileWrapped){const original=sb.rpc.bind(sb);const wrapped=function(name,args,...rest){if(name==='create_trainer_session'&&lastPlan){const enriched={...args,p_plan_data:{...(args?.p_plan_data||{}),player_profile:lastPlan.profile,archetype:lastPlan.archetype_label,drill_blocks:lastPlan.drill_blocks,estimated_makes:lastPlan.estimated_makes,estimated_pct:lastPlan.estimated_pct,estimated_duration_minutes:lastPlan.duration_minutes,profile_schema_version:1}};return original(name,enriched,...rest)}return original(name,args,...rest)};wrapped.__playerProfileWrapped=true;sb.rpc=wrapped}
+ async function hydrateCloudProfile(){if(!sb)return;try{const {data:{session}}=await sb.auth.getSession(),cloud=session?.user?.user_metadata?.court_analytics_player_profile;if(cloud&&typeof cloud==='object'){profile={...defaults,...cloud,primary_position:cloud.primary_position||cloud.position||'SG'};localStorage.setItem(STORE,JSON.stringify(profile));const map={trPName:'name',trPAge:'age',trPHeight:'height_cm',trPWeight:'weight_kg',trPPosition:'primary_position',trPSecondary:'secondary_position',trPHand:'dominant_hand',trPLevel:'level',trPArchetype:'archetype',trPBuild:'body_build',trPPhysical:'physical_focus',trPObjective:'objective',trPStrengths:'strengths',trPWeaknesses:'weaknesses',trPLimitations:'movement_limitations',trPNotes:'notes'};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});$('trProfileState').textContent='Sincronizado'}}catch(e){console.warn('Profile hydration:',e.message)}}
+ function normalizePos(pos){return templates[pos]?pos:pos==='C/F'?'C':pos==='G'?'PG':pos==='F'?'SF':'SG'}
+ async function loadPerformance(){const groups={Pintura:{n:0,m:0},MeiaDistância:{n:0,m:0},TrêsPontos:{n:0,m:0}},zones={};let source='sem histórico de arremessos';if(!sb)return {groups,zones,source};
+  const {data:shotRows,error:shotError}=await sb.from('shot_events').select('zone,made,event_type,occurred_at').order('occurred_at',{ascending:false}).limit(5000);
+  if(!shotError&&shotRows?.length){source='eventos de arremesso por zona';shotRows.forEach(r=>{const z=zones[r.zone]||(zones[r.zone]={n:0,m:0});z.n++;if(r.made)z.m++;const group=['restricted_area','paint','paint_upper'].includes(r.zone)?'Pintura':['left_three','center_three','right_three','left_corner_deep','left_wing_upper','right_wing_upper','right_corner_deep'].includes(r.zone)?'TrêsPontos':'MeiaDistância';groups[group].n++;if(r.made)groups[group].m++});return {groups,zones,source}}
+  const {data:chart,error:chartError}=await sb.from('shot_chart_events').select('zone,distance,made,created_at').order('created_at',{ascending:false}).limit(1500);
+  if(!chartError&&chart?.length){source='mapa de arremessos (categorias amplas)';chart.forEach(r=>{const g=groups[r.zone];if(g){g.n++;if(r.made)g.m++}})}
+  return {groups,zones,source}
+ }
+ function positionMix(){const p=normalizePos(profile.primary_position||profile.position),s=profile.secondary_position?normalizePos(profile.secondary_position):'';return s&&s!==p?[[p,.7],[s,.3]]:[[p,1]]}
+ function makeDrillWeights(stats){const weights={};positionMix().forEach(([pos,mix])=>(templates[pos]||templates.SG).forEach(([id,w])=>weights[id]=(weights[id]||0)+w*mix));
+  const text=(profile.objective+' '+profile.weaknesses).toLowerCase(),strengths=profile.strengths.toLowerCase();
+  const keywords=[['arremesso|shoot|3 pontos|catch|bola de três',['catch','movement_shoot','pullup']],['drible|controle de bola|armador|pick.?and.?roll|criação',['ball_handle','pick_roll','passing','pullup']],['finalização|bandeja|aro|pintura',['finishing','weak_hand','screen_roll']],['post|pivô|jogo interno|garrafão',['post','footwork','finishing']],['defesa|marcação|defensive',['defense','rebound']],['força|potência|explosão',['power_intervals','rebound']],['mobilidade|condicionamento|resistência',['low_impact_intervals','defense']]];
+  keywords.forEach(([pattern,ids])=>{if(new RegExp(pattern,'i').test(text))ids.forEach(id=>weights[id]=(weights[id]||0)*1.22)});
+  if(/arremesso|chute|shoot|finaliza|bandeja|drible|defesa|passe/i.test(strengths)){const strongIds=[];if(/arremesso|shoot/i.test(strengths))strongIds.push('catch','movement_shoot');if(/drible/i.test(strengths))strongIds.push('ball_handle');if(/finaliza|bandeja/i.test(strengths))strongIds.push('finishing');strongIds.forEach(id=>weights[id]=(weights[id]||0)*.88)}
+  const g=stats.groups;
+  if(g['TrêsPontos'].n>=10&&g['TrêsPontos'].m/g['TrêsPontos'].n<.34){['catch','movement_shoot'].forEach(id=>weights[id]=(weights[id]||0)*1.3)}
+  if(g['MeiaDistância'].n>=10&&g['MeiaDistância'].m/g['MeiaDistância'].n<.32)weights.pullup=(weights.pullup||0)*1.35;
+  if(g['Pintura'].n>=10&&g['Pintura'].m/g['Pintura'].n<.5){['finishing','weak_hand','post','screen_roll'].forEach(id=>weights[id]=(weights[id]||0)*1.25)}
+  if(profile.dominant_hand!=='both')weights.weak_hand=(weights.weak_hand||0)*1.25;
+  if(profile.archetype==='sharpshooter'||profile.archetype==='stretch_five'||profile.archetype==='stretch_four')['catch','movement_shoot','pick_pop'].forEach(id=>weights[id]=(weights[id]||0)*1.25);
+  if(profile.archetype==='dominant_big'||profile.archetype==='two_way_big')['post','finishing','rebound','screen_roll'].forEach(id=>weights[id]=(weights[id]||0)*1.25);
+  if(profile.archetype==='playmaking_guard'||profile.archetype==='point_forward')['ball_handle','pick_roll','passing'].forEach(id=>weights[id]=(weights[id]||0)*1.25);
+  if(profile.physical_focus==='strength')weights.rebound=(weights.rebound||0)*1.3;
+  if(profile.physical_focus==='power')weights.power_intervals=(weights.power_intervals||0)*1.25;
+  if(profile.physical_focus==='speed')weights.defense=(weights.defense||0)*1.15;
+  if(profile.physical_focus==='conditioning')weights.low_impact_intervals=(weights.low_impact_intervals||0)*1.25;
+  if(profile.physical_focus==='mobility')weights.footwork=(weights.footwork||0)*1.3;
+  // Higher-mass build is self-reported. It shifts conditioning to short, low-impact court work; it does not label the athlete slow.
+  if(profile.body_build==='higher_mass'){weights.low_impact_intervals=(weights.low_impact_intervals||0)+18;weights.power_intervals=0}
+  const limitations=(profile.movement_limitations+' '+profile.notes).toLowerCase();
+  if(/joelho|tornozelo|impacto|dor|les[aã]o|cirurgia|costas|lombar|sem salto|evitar salto/.test(limitations)){weights.power_intervals=0;weights.low_impact_intervals=(weights.low_impact_intervals||0)+12;weights.rebound=(weights.rebound||0)*.65}
+  if(profile.level==='beginner'){['power_intervals','movement_shoot'].forEach(id=>weights[id]=(weights[id]||0)*.65);weights.footwork=(weights.footwork||0)*1.2}
+  if(profile.level==='advanced'){['pick_roll','closeout','movement_shoot','short_roll'].forEach(id=>weights[id]=(weights[id]||0)*1.15)}
+  return Object.entries(weights).filter(([id,w])=>catalog[id]&&w>0).sort((a,b)=>b[1]-a[1]).slice(0,8)
+ }
+ function allocate(total,entries){const sum=entries.reduce((a,x)=>a+x[1],0)||1,raw=entries.map(x=>total*x[1]/sum),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);raw.map((v,i)=>({i,f:v-out[i]})).sort((a,b)=>b.f-a.f).slice(0,left).forEach(x=>out[x.i]++);return out}
+ async function generateAdaptivePlan(){profile=formProfile();const stats=await loadPerformance();lastStats=stats;const ranked=makeDrillWeights(stats);if(!ranked.length)throw new Error('Não foi possível selecionar exercícios para este perfil.');const duration=Number($('trDuration').value),volume=Number($('trVolume').value),drillEntries=ranked.map(([id,w])=>({id,...catalog[id],weight:w}));const shotDrills=drillEntries.filter(d=>d.shot),shotAlloc=allocate(volume,shotDrills.map(d=>[d.id,d.weight]));const shotMap=Object.fromEntries(shotDrills.map((d,i)=>[d.id,shotAlloc[i]]));
+  const ageRest=profile.age!==null&&profile.age<18?15:profile.age!==null&&profile.age>=35?10:0;
+  const blocks=drillEntries.map(d=>({...d,target_attempts:d.shot?(shotMap[d.id]||0):0,target_reps:d.shot?0:Math.round(d.reps*(profile.level==='beginner'?.8:profile.level==='advanced'?1.15:1)),estimated_minutes:Math.max(2,Math.round(duration*(d.weight/drillEntries.reduce((a,x)=>a+x.weight,0)))) ,rest_seconds:(profile.level==='beginner'?45:profile.level==='advanced'?25:35)+ageRest})).filter(d=>d.shot?d.target_attempts>0:true);
+  const totalMinutes=blocks.reduce((a,b)=>a+b.estimated_minutes,0);if(totalMinutes>duration+blocks.length*2){const factor=duration/totalMinutes;blocks.forEach(b=>b.estimated_minutes=Math.max(2,Math.floor(b.estimated_minutes*factor)))}
+  lastPlan={schema_version:2,engine:'court-adaptive-rules-v2',profile:{...profile},position_mix:positionMix(),history_source:stats.source,history:stats.groups,drill_blocks:blocks,total_attempts:volume,duration_minutes:duration,generated_at:new Date().toISOString(),rationale:buildRationale(stats,blocks)};
+  localStorage.setItem('court_active_drill_plan',JSON.stringify(lastPlan));renderPlan();return lastPlan
+ }
+ function buildRationale(stats,blocks){const pos=positionMix().map(([p,w])=>p+' '+Math.round(w*100)+'%').join(' + '),reasons=['Posição considerada: '+pos+'.','Arquétipo: '+profile.archetype+'.','Foco físico: '+profile.physical_focus+'; perfil corporal autodeclarado: '+profile.body_build+'.','Histórico consultado: '+stats.source+'.'];
+  Object.entries(stats.groups).forEach(([k,g])=>{if(g.n)reasons.push(k+': '+g.m+'/'+g.n+' ('+Math.round(g.m/g.n*100)+'%).')});
+  if(profile.body_build==='higher_mass')reasons.push('Condicionamento foi direcionado a deslocamentos curtos de baixo impacto; não foi prescrito volume de corrida contínua.');
+  if(profile.movement_limitations)reasons.push('Restrições declaradas foram usadas para reduzir exercícios de alto impacto. Isso não substitui avaliação profissional.');
+  if(profile.dominant_hand!=='both')reasons.push('Incluído trabalho adicional de mão não dominante.');
+  reasons.push('Exercícios: '+blocks.map(b=>b.name).join('; ')+'.');return reasons.join(' ')
+ }
+ function renderPlan(){if(!lastPlan)return;const m=$('trAdaptiveDiagnosis');m.hidden=false;const totalShot=lastPlan.drill_blocks.reduce((a,b)=>a+b.target_attempts,0),totalReps=lastPlan.drill_blocks.reduce((a,b)=>a+b.target_reps,0);m.innerHTML='<div><small>TENTATIVAS DE ARREMESSO</small><b>'+totalShot+'</b><small>registráveis pela câmera</small></div><div><small>REPETIÇÕES TÉCNICAS</small><b>'+totalReps+'</b><small>não são arremessos</small></div><div><small>DURAÇÃO</small><b>'+lastPlan.duration_minutes+' min</b><small>estimativa</small></div><div><small>BLOCOS</small><b>'+lastPlan.drill_blocks.length+'</b><small>exercícios selecionados</small></div>';
+  $('trWorkoutBreakdown').innerHTML=lastPlan.drill_blocks.map((b,i)=>'<div class="trainer-block"><div><strong>'+(i+1)+'. '+esc(b.name)+'</strong><small>'+(b.shot?b.target_attempts+' tentativas de arremesso':b.target_reps+' repetições técnicas')+' · '+b.estimated_minutes+' min · pausa '+b.rest_seconds+' s</small><small>'+esc(b.detail)+'</small></div><span class="chip">'+(b.impact==='low'?'Baixo impacto':b.impact==='high'?'Alto impacto':'Impacto moderado')+'</span></div>').join('');
+  $('trAdaptiveRationale').textContent=lastPlan.rationale;$('trWorkoutStatus').textContent='Motor adaptativo calculou o plano sem IA. As metas de aproveitamento não são inventadas; só são exibidos resultados históricos observados.'
+ }
+ function renderExecution(){const cam=$('cameraPanel'),sid=localStorage.getItem('court-active-training-session');if(!cam||!sid)return;let saved;try{saved=JSON.parse(localStorage.getItem('court_active_drill_plan')||'null')}catch(_){saved=null}if(!saved?.drill_blocks?.length)return;let progress={};try{progress=JSON.parse(localStorage.getItem('court_drill_progress:'+sid)||'{}')}catch(_){}
+  let panel=$('trLiveDrillPanel');if(!panel){panel=document.createElement('section');panel.id='trLiveDrillPanel';panel.className='panel';cam.insertAdjacentElement('afterend',panel)}
+  panel.innerHTML='<h2>Roteiro adaptativo da sessão</h2><p class="muted">Os arremessos continuam sendo registrados pela câmera por zona. Repetições técnicas e conclusão dos exercícios são marcadas separadamente.</p>'+saved.drill_blocks.map((b,i)=>'<div class="trainer-block"><div><strong>'+(i+1)+'. '+esc(b.name)+'</strong><small>'+(b.shot?b.target_attempts+' tentativas de arremesso':b.target_reps+' repetições técnicas')+' · '+b.estimated_minutes+' min</small></div><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-drill-done="'+esc(b.id)+'" '+(progress[b.id]?'checked':'')+'> Concluído</label></div>').join('');
+  panel.querySelectorAll('[data-drill-done]').forEach(el=>el.addEventListener('change',async()=>{progress[el.dataset.drillDone]=el.checked;localStorage.setItem('court_drill_progress:'+sid,JSON.stringify(progress));const planId=localStorage.getItem('court-active-training-plan');if(sb&&planId){try{const {data:{session}}=await sb.auth.getSession();if(session?.user){const {data,error}=await sb.from('training_plans').select('plan_data').eq('id',planId).eq('user_id',session.user.id).maybeSingle();if(!error&&data){const pd={...(data.plan_data||{}),adaptive_engine:{...(data.plan_data?.adaptive_engine||{}),drill_progress:progress}};await sb.from('training_plans').update({plan_data:pd}).eq('id',planId).eq('user_id',session.user.id)}}}catch(e){console.warn('Drill progress cloud save:',e.message)}}}));
+ }
+ // Persist deterministic plan metadata through the existing atomic RPC; keep its transaction and arguments.
+ if(sb&&typeof sb.rpc==='function'&&!sb.rpc.__adaptiveEngineWrapped){const original=sb.rpc.bind(sb),wrapped=function(name,args,...rest){if(name==='create_trainer_session'&&lastPlan){const enriched={...args,p_plan_data:{...(args?.p_plan_data||{}),adaptive_engine:lastPlan,player_profile:lastPlan.profile,profile_schema_version:2}};return original(name,enriched,...rest)}return original(name,args,...rest)};wrapped.__adaptiveEngineWrapped=true;sb.rpc=wrapped}
  const observer=new MutationObserver(()=>mount());observer.observe(document.documentElement,{childList:true,subtree:true});mount();
- window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='trainer')mount()});
- window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='camera')setTimeout(renderExecution,0)});
+ window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='trainer')mount();if(e.detail?.screen==='camera')setTimeout(renderExecution,0)});
+ window.addEventListener('court-camera-events-synced',()=>{});
 })();
-
 </script>
 </body></html>
