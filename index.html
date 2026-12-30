@@ -1846,7 +1846,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
  '<label>Nível<select id="trLevel"><option value="beginner">Iniciante</option><option value="intermediate" selected>Intermediário</option><option value="advanced">Avançado</option></select></label>'+
  '<label>Duração<select id="trDuration"><option value="30">30 minutos</option><option value="45" selected>45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option></select></label>'+
  '<label>Volume<select id="trVolume"><option value="30">30 tentativas</option><option value="50">50 tentativas</option><option value="75" selected>75 tentativas</option><option value="100">100 tentativas</option><option value="150">150 tentativas</option></select></label></div>'+
- '<div class="camctl" style="margin-top:12px"><button class="btn" id="trGenerate">Gerar treino</button></div><p id="trStatus" class="trainer-status" aria-live="polite">Entre na sua conta para salvar planos e sessões.</p></section>'+
+ '<div class="camctl" style="margin-top:12px"><button class="btn" id="trGenerate">Gerar treino personalizado</button></div><p id="trStatus" class="trainer-status" aria-live="polite">Entre na sua conta para salvar planos e sessões.</p></section>'+
  '<section class="panel" id="trPlanPanel" hidden><h2 id="trPlanTitle">Plano gerado</h2><div class="grid"><div class="card"><small>TENTATIVAS</small><b id="trPlanAttempts">0</b></div><div class="card"><small>BLOCOS</small><b id="trPlanBlocks">0</b></div><div class="card"><small>DURAÇÃO</small><b id="trPlanTime">0 min</b></div></div><div id="trBlocks"></div><div class="camctl"><button class="btn" id="trStart" disabled>Salvar e iniciar treino</button></div></section>'+
  '<section class="panel"><h2>Histórico de planos</h2><div id="trHistory" class="list">Carregando…</div></section>';
  main.append(screen);
@@ -1900,7 +1900,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
   if(goal==='weak'){
    const {data,error}=await sb.from('shot_events').select('zone,made').in('zone',allZones).limit(5000);
    if(error){$('trStatus').textContent='Falha ao consultar o histórico: '+error.message;return}
-   weights=zones.map(z=>{const rows=(data||[]).filter(x=>x.zone===z),pct=rows.length?rows.filter(x=>x.made).length/rows.length:null;return rows.length>=20?1+Math.max(0,.55-pct):1});
+   weights=zones.map(z=>{const rows=(data||[]).filter(x=>x.zone===z),pct=rows.length?rows.filter(x=>x.made).length/rows.length:null,base=weights[zones.indexOf(z)]||1;return rows.length>=20?base*(1+Math.max(0,.55-pct)):base});
   }
   const reps=distribute(total,zones,weights);
   plan={goal:goal,level:level,duration:duration,total:total,title:goal==='layup'?'Treino de bandejas':goal==='45'?'Treino de 45° bilateral':goal==='corners'?'Treino de corners':goal==='balanced'?'Treino misto de arremesso':goal==='weak'?'Treino adaptativo por zona':'Treino completo de 15 zonas',event_type:goal==='layup'?'layup':'shot',zones:zones.map((zone,i)=>({zone:zone,target_attempts:reps[i]})).filter(x=>x.target_attempts>0)};
@@ -2031,20 +2031,20 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   title.insertAdjacentElement('afterend',panel);
   const builder=document.createElement('section');builder.className='panel';builder.id='trWorkoutBuilder';
   builder.innerHTML='<h2>Motor de treino adaptativo</h2><p class="muted">O plano combina posição principal e secundária, arquétipo, nível, objetivo, perfil corporal autodeclarado, foco físico, mão dominante, restrições e estatísticas observadas. Exercícios sem arremesso são contabilizados como repetições, não como tentativas de câmera.</p>'+
-   '<div class="camctl"><button class="btn" id="trBuildAdaptive" type="button">Diagnosticar e gerar treino personalizado</button></div>'+
+   ''+
    '<div id="trAdaptiveDiagnosis" class="tr-plan-summary" hidden></div><div id="trWorkoutBreakdown" class="list"></div><div id="trAdaptiveRationale" class="trainer-status" aria-live="polite"></div>';
   $('trPlanPanel').insertAdjacentElement('afterend',builder);
   const map={trPName:'name',trPAge:'age',trPHeight:'height_cm',trPWeight:'weight_kg',trPPosition:'primary_position',trPSecondary:'secondary_position',trPHand:'dominant_hand',trPLevel:'level',trPArchetype:'archetype',trPBuild:'body_build',trPPhysical:'physical_focus',trPObjective:'objective',trPStrengths:'strengths',trPWeaknesses:'weaknesses',trPLimitations:'movement_limitations',trPNotes:'notes'};
   Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??(k==='primary_position'?profile.position??'SG':'')});
   $('trSaveProfile').onclick=saveProfile;$('trResetProfile').onclick=()=>{profile={...defaults};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});saveProfile()};
-  $('trBuildAdaptive').onclick=async()=>{try{profile=formProfile();await saveProfile(false);await generateAdaptivePlan()}catch(e){$('trAdaptiveRationale').textContent='Não foi possível gerar o plano: '+e.message}};
+  
   $('trGenerate').addEventListener('click',()=>setTimeout(()=>generateAdaptivePlan().catch(e=>{$('trAdaptiveRationale').textContent='Diagnóstico indisponível: '+e.message}),0));
   $('trDuration').addEventListener('change',()=>{if(lastPlan)generateAdaptivePlan().catch(e=>console.warn(e))});
   hydrateCloudProfile();
  }
  function formProfile(){return {name:$('trPName').value.trim(),age:$('trPAge').value?Number($('trPAge').value):null,height_cm:$('trPHeight').value?Number($('trPHeight').value):null,weight_kg:$('trPWeight').value?Number($('trPWeight').value):null,position:$('trPPosition').value,primary_position:$('trPPosition').value,secondary_position:$('trPSecondary').value||'',dominant_hand:$('trPHand').value,level:$('trPLevel').value,archetype:$('trPArchetype').value,body_build:$('trPBuild').value,physical_focus:$('trPPhysical').value,objective:$('trPObjective').value.trim(),strengths:$('trPStrengths').value.trim(),weaknesses:$('trPWeaknesses').value.trim(),movement_limitations:$('trPLimitations').value.trim(),notes:$('trPNotes').value.trim()}}
  async function saveProfile(show=true){profile=formProfile();if((profile.age!==null&&(profile.age<10||profile.age>90))||(profile.height_cm!==null&&(profile.height_cm<120||profile.height_cm>240))||(profile.weight_kg!==null&&(profile.weight_kg<35||profile.weight_kg>200))){throw new Error('Confira idade, altura e peso informados.')}
-  localStorage.setItem(STORE,JSON.stringify(profile));if(show)$('trProfileStatus').textContent='Perfil salvo neste dispositivo.';$('trProfileState').textContent='Salvo localmente';
+  localStorage.setItem(STORE,JSON.stringify(profile));if($('trLevel'))$('trLevel').value=profile.level;if(show)$('trProfileStatus').textContent='Perfil salvo neste dispositivo.';$('trProfileState').textContent='Salvo localmente';
   if(sb){try{const {data:{session}}=await sb.auth.getSession();if(session?.user){const {error}=await sb.auth.updateUser({data:{court_analytics_player_profile:profile}});if(error)throw error;$('trProfileState').textContent='Sincronizado';if(show)$('trProfileStatus').textContent='Perfil salvo na conta e neste dispositivo.'}}catch(e){if(show)$('trProfileStatus').textContent='Salvo localmente; sincronização falhou: '+e.message}}
  }
  async function hydrateCloudProfile(){if(!sb)return;try{const {data:{session}}=await sb.auth.getSession(),cloud=session?.user?.user_metadata?.court_analytics_player_profile;if(cloud&&typeof cloud==='object'){profile={...defaults,...cloud,primary_position:cloud.primary_position||cloud.position||'SG'};localStorage.setItem(STORE,JSON.stringify(profile));const map={trPName:'name',trPAge:'age',trPHeight:'height_cm',trPWeight:'weight_kg',trPPosition:'primary_position',trPSecondary:'secondary_position',trPHand:'dominant_hand',trPLevel:'level',trPArchetype:'archetype',trPBuild:'body_build',trPPhysical:'physical_focus',trPObjective:'objective',trPStrengths:'strengths',trPWeaknesses:'weaknesses',trPLimitations:'movement_limitations',trPNotes:'notes'};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});$('trProfileState').textContent='Sincronizado'}}catch(e){console.warn('Profile hydration:',e.message)}}
