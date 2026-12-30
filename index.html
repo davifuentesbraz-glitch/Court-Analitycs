@@ -1431,7 +1431,7 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
   const th=['left_three','center_three','right_three'],three=th.reduce((a,id)=>({made:a.made+agg[id].made,att:a.att+agg[id].made+agg[id].miss}),{made:0,att:0});
   $('shotAtt').textContent=total.att||'—';$('shotMade').textContent=total.att?total.made:'—';$('shotPct').textContent=total.att?(100*total.made/total.att).toFixed(1)+'%':'—';$('shot3Pct').textContent=three.att?(100*three.made/three.att).toFixed(1)+'%':'—';$('shotDashboard')?.classList.toggle('is-empty-preview',total.att===0);
   chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,p=n?v.made/n:null,el=areaRoot?.querySelector('[data-zone="'+z.id+'"]');if(el){el.setAttribute('fill',heatColor(p));el.setAttribute('fill-opacity',n?'.78':'.28');el.setAttribute('aria-label',z.name+': '+v.made+' de '+n)}});
-  const list=$('shotZones');if(list){list.replaceChildren();chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,row=document.createElement('div');row.className='zone-row';row.textContent=z.name+' · '+v.made+'/'+n+' · '+(n?(100*v.made/n).toFixed(1)+'%':'—');list.append(row)})}
+  const list=$('shotZones');if(list){list.replaceChildren();chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,row=document.createElement('div');row.className='zone-row';row.textContent=n?z.name+' · '+v.made+'/'+n+' · '+(100*v.made/n).toFixed(1)+'%':z.name+' · Aguardando registro';list.append(row)})}
  }
  
 /* Reusable structural empty-state previews: never insert fabricated metric values. */
@@ -1539,7 +1539,7 @@ mountShotRecordManager();
 refreshShots();window.addEventListener('court-counting-updated',refreshShots);window.addEventListener('court-camera-events-synced',refreshShots);window.addEventListener('court-training-saved',refreshShots);window.addEventListener('court-sessions-updated',refreshShots);
  // Gráfico de aproveitamento por treino, com visual estável e atualização após sincronização.
  let perfChart=null;
- function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&String(x.focus_area||'').toLowerCase()!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
+ function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}const valid=rows.filter(x=>x&&String(x.focus_area||'').toLowerCase()!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30);document.getElementById('performanceCharts')?.classList.toggle('is-empty-preview',valid.length===0);return valid}
  function weekStartForDate(value){const d=new Date(value+'T12:00:00');d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
  function weekStartDate(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  const activeWeek=weekStartDate();
