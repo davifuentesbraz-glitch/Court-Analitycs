@@ -885,6 +885,25 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
   #statsGrid > .layup-stat:nth-child(n) { grid-column: auto !important; grid-row: auto !important; }
 }
 
+
+/* COURT_PLAYER_PROFILE_EXTENSION_V1 */
+#screen-trainer .tr-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#screen-trainer .tr-profile-grid label,#screen-trainer .tr-drill-card label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+#screen-trainer .tr-profile-grid input,#screen-trainer .tr-profile-grid select,#screen-trainer .tr-profile-grid textarea,#screen-trainer .tr-drill-card input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+#screen-trainer .tr-span-2{grid-column:span 2}#screen-trainer .tr-span-3{grid-column:1/-1}
+#screen-trainer .tr-drills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#screen-trainer .tr-drill-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:color-mix(in srgb,var(--panel) 88%,var(--accent));}
+#screen-trainer .tr-drill-card>label:first-child{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:700}
+#screen-trainer .tr-drill-card input[type=checkbox]{width:auto;accent-color:var(--accent)}
+#screen-trainer .tr-drill-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#screen-trainer .tr-plan-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#screen-trainer .tr-plan-summary>div{padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+#screen-trainer .tr-plan-summary b{display:block;font-size:21px;color:var(--accent)}
+#screen-trainer .tr-plan-summary small{color:var(--muted)}
+#screen-trainer .tr-lari-result{white-space:pre-wrap;padding:14px;border:1px solid var(--line);border-radius:10px;margin-top:10px;background:var(--panel)}
+@media(max-width:760px){#screen-trainer .tr-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#screen-trainer .tr-drills{grid-template-columns:1fr}#screen-trainer .tr-plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#screen-trainer .tr-profile-grid{grid-template-columns:1fr}#screen-trainer .tr-span-2{grid-column:auto}}
+
 </style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body><main class="wrap" hidden>
@@ -1903,5 +1922,79 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
  async function loadHistory(){user=await getUser();if(!user){$('trHistory').textContent='Entre na conta para consultar seus planos.';return}const {data,error}=await sb.from('training_plans').select('id,title,objective,status,target_attempts,duration_minutes,created_at').order('created_at',{ascending:false}).limit(20);if(error){$('trHistory').textContent='Erro ao carregar planos: '+error.message;return}$('trHistory').replaceChildren();if(!data||!data.length){$('trHistory').textContent='Nenhum plano salvo.';return}data.forEach(p=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),b=document.createElement('strong'),sm=document.createElement('small');b.textContent=p.title;sm.textContent=p.target_attempts+' tentativas · '+p.duration_minutes+' min · '+p.status;left.append(b,sm);row.append(left);$('trHistory').append(row)})}
  $('trGoal').addEventListener('change',()=>{if($('trGoal').value==='45'||$('trGoal').value==='corners')$('trVolume').value='30'});$('trGenerate').onclick=generate;$('trStart').onclick=start;$('trRefresh')?.addEventListener('click',loadHistory);sb.auth.onAuthStateChange(()=>loadHistory());loadHistory();
 })();
+</script>
+<script>
+
+/* COURT_PLAYER_PROFILE_EXTENSION_V1 */
+(()=> {
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const STORE='court_analytics_player_profile';
+ const DRILLS=[
+  {id:'form_shooting',name:'Form shooting',detail:'Mecânica, equilíbrio e finalização',share:0.15,rate:0.72},
+  {id:'catch_shoot',name:'Catch-and-shoot',detail:'Recepção, preparação rápida e arremesso',share:0.25,rate:0.38},
+  {id:'movement_shooting',name:'Arremesso em movimento',detail:'Relocação, saídas e mudança de direção',share:0.15,rate:0.34},
+  {id:'midrange_pullup',name:'Mid-range pull-up',detail:'Drible, parada e elevação controlada',share:0.20,rate:0.42},
+  {id:'stepback',name:'Step-back',detail:'Criação de espaço e equilíbrio no recuo',share:0.10,rate:0.28},
+  {id:'finishing',name:'Finalizações e bandejas',detail:'Ambas as mãos, ângulos e contato',share:0.15,rate:0.58}
+ ];
+ const ARCHETYPES=[
+  ['playmaking_guard','Armador passador'],['scoring_guard','Armador pontuador'],['sharpshooter','Especialista em arremesso (sharpshooter)'],['two_way_guard','Armador two-way'],['slashing_guard','Armador infiltrador'],['three_and_d','Ala 3-and-D'],['complete_wing','Ala completo'],['point_forward','Ala organizador'],['power_wing','Ala de força'],['stretch_four','Ala-pivô arremessador'],['dominant_big','Pivô dominante'],['stretch_five','Pivô espaçador'],['two_way_big','Pivô two-way']
+ ];
+ const defaults={name:'',age:'',height_cm:'',weight_kg:'',position:'SG',dominant_hand:'right',level:'intermediate',archetype:'complete_wing',objective:'Desenvolver um jogo completo e eficiente',strengths:'',weaknesses:'',notes:''};
+ function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORE)||'{}')}}catch(_){return {...defaults}}}
+ let profile=read(),lastPlan=null,larIRequest=0;
+ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function optionList(items,current){return items.map(([v,t])=>'<option value="'+v+'" '+(v===current?'selected':'')+'>'+t+'</option>').join('')}
+ function mount(){
+  const screen=$('screen-trainer');if(!screen||$('trPlayerProfile'))return;
+  const title=screen.querySelector('.screen-title');if(!title)return;
+  const panel=document.createElement('section');panel.className='panel';panel.id='trPlayerProfile';
+  panel.innerHTML='<div class="screen-title" style="margin:0 0 12px"><div><h2>Perfil do jogador</h2><p class="muted">O treinador usa estes dados para contextualizar o plano e a análise da Lari.</p></div><span class="chip" id="trProfileState">Não salvo</span></div>'+
+   '<div class="tr-profile-grid">'+
+   '<label>Nome<input id="trPName" maxlength="70" placeholder="Nome do jogador"></label>'+
+   '<label>Idade<input id="trPAge" type="number" min="10" max="90" placeholder="Anos"></label>'+
+   '<label>Altura (cm)<input id="trPHeight" type="number" min="120" max="240" placeholder="Ex.: 188"></label>'+
+   '<label>Peso (kg)<input id="trPWeight" type="number" min="35" max="200" step="0.1" placeholder="Ex.: 82"></label>'+
+   '<label>Posição<select id="trPPosition">'+optionList([['PG','Armador (PG)'],['SG','Ala-armador (SG)'],['SF','Ala (SF)'],['PF','Ala-pivô (PF)'],['C','Pivô (C)'],['G','Guard'],['F','Forward'],['C/F','Big / Forward']],profile.position)+'</select></label>'+
+   '<label>Mão dominante<select id="trPHand">'+optionList([['right','Direita'],['left','Esquerda'],['both','Ambidestra']],profile.dominant_hand)+'</select></label>'+
+   '<label>Nível<select id="trPLevel">'+optionList([['beginner','Iniciante'],['intermediate','Intermediário'],['advanced','Avançado']],profile.level)+'</select></label>'+
+   '<label class="tr-span-2">Arquétipo que deseja desenvolver<select id="trPArchetype">'+optionList(ARCHETYPES,profile.archetype)+'</select></label>'+
+   '<label class="tr-span-3">Objetivo principal<input id="trPObjective" maxlength="180" placeholder="Ex.: ser um ala mais eficiente criando e convertendo arremessos"></label>'+
+   '<label class="tr-span-2">Pontos fortes<textarea id="trPStrengths" rows="2" placeholder="Ex.: catch-and-shoot, leitura de jogo, defesa no perímetro"></textarea></label>'+
+   '<label class="tr-span-2">Pontos a melhorar<textarea id="trPWeaknesses" rows="2" placeholder="Ex.: pull-up pela esquerda, finalização com a mão fraca"></textarea></label>'+
+   '<label class="tr-span-3">Observações do jogador<textarea id="trPNotes" rows="2" placeholder="Lesões anteriores, contexto, preferências e restrições relevantes ao treino"></textarea></label>'+
+   '</div><div class="camctl"><button class="btn" id="trSaveProfile" type="button">Salvar perfil</button><button class="btn ghost" id="trResetProfile" type="button">Limpar campos</button></div>'+
+   '<p class="trainer-status" id="trProfileStatus" aria-live="polite">O perfil é salvo na conta e mantido localmente neste dispositivo.</p>';
+  title.insertAdjacentElement('afterend',panel);
+  const builder=document.createElement('section');builder.className='panel';builder.id='trWorkoutBuilder';
+  builder.innerHTML='<h2>Estrutura técnica da sessão</h2><p class="muted">Selecione os exercícios. O volume é distribuído entre eles; metas de acerto são estimativas iniciais, não garantias de desempenho. A duração é uma previsão que inclui pausas e transições.</p>'+
+   '<div class="tr-drills" id="trDrillList">'+DRILLS.map((d,i)=>'<div class="tr-drill-card"><label><input type="checkbox" class="trDrillEnabled" data-drill="'+d.id+'" '+(i<4?'checked':'')+'> '+d.name+'</label><small>'+d.detail+'</small><div class="tr-drill-fields"><label>Participação (%)<input type="number" min="0" max="100" step="5" class="trDrillShare" data-drill="'+d.id+'" value="'+Math.round(d.share*100)+'"></label><label>Aproveitamento-meta (%)<input type="number" min="5" max="95" step="1" class="trDrillRate" data-drill="'+d.id+'" value="'+Math.round(d.rate*100)+'"></label></div></div>').join('')+'</div>'+
+   '<div class="camctl"><button class="btn" id="trAskLari" type="button">Pedir análise e ajustes à Lari</button></div><div id="trLariResult" class="tr-lari-result" hidden></div>'+
+   '<div id="trPlanMetrics" class="tr-plan-summary" hidden></div><p class="trainer-status" id="trWorkoutStatus" aria-live="polite">Salve o perfil e gere um treino para calcular as metas da sessão.</p>';
+  $('trPlanPanel').insertAdjacentElement('afterend',builder);
+  ['trPName','trPAge','trPHeight','trPWeight','trPPosition','trPHand','trPLevel','trPArchetype','trPObjective','trPStrengths','trPWeaknesses','trPNotes'].forEach(id=>{const el=$(id);if(el)el.value=({trPName:profile.name,trPAge:profile.age,trPHeight:profile.height_cm,trPWeight:profile.weight_kg,trPPosition:profile.position,trPHand:profile.dominant_hand,trPLevel:profile.level,trPArchetype:profile.archetype,trPObjective:profile.objective,trPStrengths:profile.strengths,trPWeaknesses:profile.weaknesses,trPNotes:profile.notes})[id]??''});
+  $('trSaveProfile').onclick=saveProfile;
+  $('trResetProfile').onclick=()=>{profile={...defaults};['trPName','trPAge','trPHeight','trPWeight','trPObjective','trPStrengths','trPWeaknesses','trPNotes'].forEach(id=>$(id).value='');$('trPPosition').value=defaults.position;$('trPHand').value=defaults.dominant_hand;$('trPLevel').value=defaults.level;$('trPArchetype').value=defaults.archetype;saveProfile()};
+  $('trAskLari').onclick=askLari;
+  $('trGenerate').addEventListener('click',()=>setTimeout(buildWorkoutPlan,0));
+  $('trDuration').addEventListener('change',()=>{if(lastPlan)buildWorkoutPlan()});
+  hydrateCloudProfile();
+ }
+ function formProfile(){return {name:$('trPName').value.trim(),age:$('trPAge').value?Number($('trPAge').value):null,height_cm:$('trPHeight').value?Number($('trPHeight').value):null,weight_kg:$('trPWeight').value?Number($('trPWeight').value):null,position:$('trPPosition').value,dominant_hand:$('trPHand').value,level:$('trPLevel').value,archetype:$('trPArchetype').value,objective:$('trPObjective').value.trim(),strengths:$('trPStrengths').value.trim(),weaknesses:$('trPWeaknesses').value.trim(),notes:$('trPNotes').value.trim()}}
+ async function saveProfile(){profile=formProfile();if(profile.age!==null&&(profile.age<10||profile.age>90)||profile.height_cm!==null&&(profile.height_cm<120||profile.height_cm>240)||profile.weight_kg!==null&&(profile.weight_kg<35||profile.weight_kg>200)){$('trProfileStatus').textContent='Confira idade, altura e peso: os valores informados estão fora dos limites aceitos.';return}
+  localStorage.setItem(STORE,JSON.stringify(profile));$('trProfileState').textContent='Salvo localmente';$('trProfileStatus').textContent='Perfil salvo neste dispositivo.';
+  const sb=window.courtSupabase;if(sb){try{const {data:{session}}=await sb.auth.getSession();if(session?.user){const {error}=await sb.auth.updateUser({data:{court_analytics_player_profile:profile}});if(error)throw error;$('trProfileState').textContent='Sincronizado';$('trProfileStatus').textContent='Perfil salvo na conta e neste dispositivo.'}}catch(e){$('trProfileStatus').textContent='Perfil salvo localmente; sincronização com a conta falhou: '+e.message}}
+ }
+ async function hydrateCloudProfile(){const sb=window.courtSupabase;if(!sb)return;try{const {data:{session}}=await sb.auth.getSession();const cloud=session?.user?.user_metadata?.court_analytics_player_profile;if(cloud&&typeof cloud==='object'){profile={...defaults,...cloud};localStorage.setItem(STORE,JSON.stringify(profile));const map={trPName:'name',trPAge:'age',trPHeight:'height_cm',trPWeight:'weight_kg',trPPosition:'position',trPHand:'dominant_hand',trPLevel:'level',trPArchetype:'archetype',trPObjective:'objective',trPStrengths:'strengths',trPWeaknesses:'weaknesses',trPNotes:'notes'};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});$('trProfileState').textContent='Sincronizado'}}catch(e){console.warn('Player profile hydration:',e.message)}}
+ function selectedDrills(){const enabled=[...document.querySelectorAll('#trDrillList .trDrillEnabled:checked')];const entries=enabled.map(el=>{const id=el.dataset.drill,d=DRILLS.find(x=>x.id===id),share=Number(document.querySelector('.trDrillShare[data-drill="'+id+'"]').value),rate=Number(document.querySelector('.trDrillRate[data-drill="'+id+'"]').value);return {...d,share,rate}});const sum=entries.reduce((a,x)=>a+x.share,0);if(!entries.length||sum<=0)throw new Error('Selecione ao menos um exercício e atribua participação maior que zero.');return entries.map(x=>({...x,share:x.share/sum}))}
+ function buildWorkoutPlan(){try{profile=formProfile();const drills=selectedDrills(),duration=Number($('trDuration').value),volume=Number($('trVolume').value),level=$('trLevel').value;const total=volume;let used=0;const blocks=drills.map((d,i)=>{const attempts=i===drills.length-1?total-used:Math.round(total*d.share);used+=attempts;const pct=Math.max(0,Math.min(100,d.rate));return {id:d.id,name:d.name,detail:d.detail,attempts,makes_target:Math.round(attempts*pct/100),target_pct:pct,estimated_minutes:Math.round(duration*d.share*10)/10}});const estRate=blocks.reduce((a,b)=>a+b.makes_target,0)/Math.max(1,total);lastPlan={profile:{...profile},archetype_label:ARCHETYPES.find(x=>x[0]===profile.archetype)?.[1]||profile.archetype,duration_minutes:duration,total_attempts:total,estimated_makes:blocks.reduce((a,b)=>a+b.makes_target,0),estimated_pct:Math.round(estRate*100),drill_blocks:blocks,generated_at:new Date().toISOString()};const m=$('trPlanMetrics');m.hidden=false;m.innerHTML='<div><small>VOLUME</small><b>'+total+'</b><small>tentativas</small></div><div><small>META DE ACERTOS</small><b>'+lastPlan.estimated_makes+'</b><small>'+lastPlan.estimated_pct+'% projetado</small></div><div><small>TEMPO ESTIMADO</small><b>'+duration+' min</b><small>inclui pausas</small></div><div><small>EXERCÍCIOS</small><b>'+blocks.length+'</b><small>blocos técnicos</small></div>';$('trWorkoutStatus').textContent='Roteiro calculado. As metas são referências ajustáveis; a contagem oficial da sessão continua vinculada aos blocos de zona do treinador.'}catch(e){$('trWorkoutStatus').textContent=e.message}}
+ async function askLari(){const sb=window.courtSupabase;if(!sb){$('trLariResult').hidden=false;$('trLariResult').textContent='Serviço da Lari indisponível nesta sessão.';return}try{profile=formProfile();const drills=selectedDrills();const payload={player_profile:profile,drills:drills.map(d=>({name:d.name,share:d.share,rate:d.rate})),duration_minutes:Number($('trDuration').value),volume:Number($('trVolume').value)};const result=$('trLariResult');result.hidden=false;result.textContent='A Lari está analisando o perfil e a estrutura da sessão…';const {data,error}=await sb.functions.invoke('lari-chat',{body:{messages:[{role:'user',content:'Atue como treinadora de basquete e analise o perfil e o plano abaixo. Identifique prioridades técnicas, riscos de distribuição de volume e proponha ajustes objetivos e mensuráveis. Não invente estatísticas individuais; diferencie metas propostas de dados observados. Responda em português.\n\n'+JSON.stringify(payload)}]}});if(error)throw error;if(data?.error)throw new Error(data.message||data.error);result.textContent=data?.answer||data?.message||'A Lari não retornou uma análise em texto.'}catch(e){$('trLariResult').hidden=false;$('trLariResult').textContent='Falha ao consultar a Lari: '+e.message}}
+ // Enrich only the existing atomic trainer-session RPC; retain its original arguments and transaction.
+ const sb=window.courtSupabase;if(sb&&typeof sb.rpc==='function'&&!sb.rpc.__playerProfileWrapped){const original=sb.rpc.bind(sb);const wrapped=function(name,args,...rest){if(name==='create_trainer_session'&&lastPlan){const enriched={...args,p_plan_data:{...(args?.p_plan_data||{}),player_profile:lastPlan.profile,archetype:lastPlan.archetype_label,drill_blocks:lastPlan.drill_blocks,estimated_makes:lastPlan.estimated_makes,estimated_pct:lastPlan.estimated_pct,estimated_duration_minutes:lastPlan.duration_minutes,profile_schema_version:1}};return original(name,enriched,...rest)}return original(name,args,...rest)};wrapped.__playerProfileWrapped=true;sb.rpc=wrapped}
+ const observer=new MutationObserver(()=>mount());observer.observe(document.documentElement,{childList:true,subtree:true});mount();
+ window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='trainer')mount()});
+})();
+
 </script>
 </body></html>
