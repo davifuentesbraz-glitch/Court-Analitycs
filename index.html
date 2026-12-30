@@ -1349,7 +1349,42 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
   chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,p=n?v.made/n:null,el=areaRoot?.querySelector('[data-zone="'+z.id+'"]');if(el){el.setAttribute('fill',heatColor(p));el.setAttribute('fill-opacity',n?'.78':'.28');el.setAttribute('aria-label',z.name+': '+v.made+' de '+n)}});
   const list=$('shotZones');if(list){list.replaceChildren();chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,row=document.createElement('div');row.className='zone-row';row.textContent=z.name+' · '+v.made+'/'+n+' · '+(n?(100*v.made/n).toFixed(1)+'%':'—');list.append(row)})}
  }
- refreshShots();window.addEventListener('court-counting-updated',refreshShots);window.addEventListener('court-camera-events-synced',refreshShots);window.addEventListener('court-training-saved',refreshShots);window.addEventListener('court-sessions-updated',refreshShots);
+ 
+/* Owner-scoped Shot Chart record manager: legacy rows without a session remain editable. */
+async function mountShotRecordManager(){
+ const dashboard=document.getElementById('shotDashboard');if(!dashboard||document.getElementById('shotRecordManager'))return;
+ const panel=document.createElement('section');panel.id='shotRecordManager';panel.className='panel';panel.innerHTML='<div class="section-kicker">CONTROLE DOS DADOS</div><h3>Gerenciar registros do Shot Chart</h3><p class="muted">Edite ou exclua tentativas individuais, inclusive registros antigos que não estão vinculados a uma sessão. As alterações atualizam as estatísticas agregadas.</p><div class="camctl"><button type="button" class="btn ghost" id="shotRecordsRefresh">Atualizar registros</button></div><div id="shotRecordsList" class="list" aria-live="polite">Carregando registros…</div>';
+ dashboard.insertAdjacentElement('afterend',panel);
+ const root=panel.querySelector('#shotRecordsList');
+ const zoneOptions=['Pintura','MeiaDistância','TrêsPontos'];
+ async function load(){
+  root.textContent='Carregando registros…';
+  const {data:{user},error:authError}=await sb.auth.getUser();if(authError||!user){root.textContent='Entre na sua conta para gerenciar seus registros.';return}
+  const {data,error}=await sb.from('shot_chart_events').select('id,zone,made,distance,created_at,x,y,session_id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(200);
+  if(error){root.textContent='Falha ao carregar registros: '+error.message;return}
+  root.replaceChildren();if(!data?.length){root.textContent='Nenhum registro individual encontrado.';return}
+  data.forEach(event=>{
+   const row=document.createElement('article');row.className='trainer-block';const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
+   title.textContent=(event.made?'Acerto':'Erro')+' · '+event.zone+' · '+event.distance+' pontos';
+   meta.textContent=new Date(event.created_at).toLocaleString('pt-BR')+(event.session_id?' · vinculado à sessão':' · registro antigo sem sessão');info.append(title,meta);
+   const actions=document.createElement('div');actions.className='tr-history-actions';const edit=document.createElement('button');edit.type='button';edit.className='btn ghost';edit.textContent='Editar';const del=document.createElement('button');del.type='button';del.className='btn ghost';del.textContent='Excluir';actions.append(edit,del);row.append(info,actions);root.append(row);
+   edit.addEventListener('click',()=>{
+    if(row.querySelector('form'))return;const form=document.createElement('form');form.className='shot-record-editor';
+    const zone=document.createElement('select');zone.setAttribute('aria-label','Zona');zoneOptions.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;zone.append(o)});zone.value=event.zone;
+    const distance=document.createElement('select');distance.setAttribute('aria-label','Valor do arremesso');[['2','2 pontos'],['3','3 pontos']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;distance.append(o)});distance.value=event.distance;
+    const madeLabel=document.createElement('label');const made=document.createElement('input');made.type='checkbox';made.checked=!!event.made;madeLabel.append(made,document.createTextNode('Acerto'));
+    const save=document.createElement('button');save.type='submit';save.className='btn';save.textContent='Salvar';const cancel=document.createElement('button');cancel.type='button';cancel.className='btn ghost';cancel.textContent='Cancelar';cancel.onclick=()=>form.remove();
+    form.append(zone,distance,madeLabel,save,cancel);row.append(form);
+    form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;const {error}=await sb.from('shot_chart_events').update({zone:zone.value,distance:distance.value,made:made.checked}).eq('id',event.id).eq('user_id',user.id);if(error){save.disabled=false;const msg=document.createElement('small');msg.textContent='Falha ao salvar: '+error.message;form.append(msg);return}await load();await refreshShots()});
+   });
+   del.addEventListener('click',async()=>{if(!window.confirm('Excluir esta tentativa do Shot Chart? Ela deixará de contar nas métricas agregadas.'))return;del.disabled=true;const {error}=await sb.from('shot_chart_events').delete().eq('id',event.id).eq('user_id',user.id);if(error){del.disabled=false;const msg=document.createElement('small');msg.textContent='Falha ao excluir: '+error.message;row.append(msg);return}await load();await refreshShots()});
+  });
+ }
+ panel.querySelector('#shotRecordsRefresh').addEventListener('click',load);await load();
+}
+mountShotRecordManager();
+
+refreshShots();window.addEventListener('court-counting-updated',refreshShots);window.addEventListener('court-camera-events-synced',refreshShots);window.addEventListener('court-training-saved',refreshShots);window.addEventListener('court-sessions-updated',refreshShots);
  // Gráfico de aproveitamento por treino, com visual estável e atualização após sincronização.
  let perfChart=null;
  function getTrainingRows(){let rows=[];try{const parsed=JSON.parse(localStorage.getItem('court-analytics-sessions:'+ownerId)||'[]');if(Array.isArray(parsed))rows=parsed}catch(_){}return rows.filter(x=>x&&String(x.focus_area||'').toLowerCase()!=='layup'&&x.date&&Number.isFinite(Number(x.made))&&Number.isFinite(Number(x.att))&&Number(x.att)>0).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id||'').localeCompare(String(b.id||''))).slice(-30)}
@@ -1978,6 +2013,15 @@ button,.btn{min-width:0;white-space:normal;overflow-wrap:anywhere}
  #screen-trainer .tr-history-editor input:first-child{grid-column:1/-1}
  #screen-trainer .tr-history-editor button{grid-column:span 1}
 }
+
+
+#shotRecordManager{margin-top:16px}
+#shotRecordManager .shot-record-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:10px}
+#shotRecordManager .shot-record-editor select{min-width:0;width:100%;padding:10px}
+#shotRecordManager .shot-record-editor label{display:flex;align-items:center;gap:8px;color:var(--text)}
+#shotRecordManager .shot-record-editor input[type=checkbox]{width:auto}
+#shotRecordManager .tr-history-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){#shotRecordManager .trainer-block{display:grid;grid-template-columns:minmax(0,1fr)}#shotRecordManager .tr-history-actions button{flex:1}}
 
 </style>
 <script>
