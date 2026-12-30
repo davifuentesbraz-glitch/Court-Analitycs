@@ -1408,12 +1408,12 @@ function renderPerformance(){
   if(!rows.length){ctx.textAlign='center';ctx.fillStyle=muted;ctx.font='13px system-ui';ctx.fillText('Os treinos salvos aparecerão aqui automaticamente.',w/2,h/2);ctx.textAlign='start';return}
   const xAt=i=>rows.length===1?left+cw/2:left+i*cw/(rows.length-1),yAt=v=>top+ch-(v/100)*ch;ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();values.forEach((v,i)=>{if(i===0)ctx.moveTo(xAt(i),yAt(v));else ctx.lineTo(xAt(i),yAt(v))});ctx.stroke();values.forEach((v,i)=>{ctx.beginPath();ctx.arc(xAt(i),yAt(v),4,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();ctx.fill()});ctx.textAlign='center';ctx.fillStyle=muted;const stride=Math.max(1,Math.ceil(labels.length/6));labels.forEach((label,i)=>{if(i%stride===0||i===labels.length-1)ctx.fillText(label.slice(-10),xAt(i),h-12)});ctx.textAlign='start';
  }
- window.courtRefreshVisuals=()=>requestAnimationFrame(()=>{drawCourt();renderPerformance()});
+ window.courtRefreshVisuals=()=>requestAnimationFrame(()=>{renderPerformance()});
  window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='home')window.courtRefreshVisuals()});
  window.addEventListener('court-appearance-change',window.courtRefreshVisuals);
  window.addEventListener('court-sessions-updated',window.courtRefreshVisuals);
  window.addEventListener('storage',e=>{if(e.key==='court-analytics-sessions:'+ownerId||e.key==='court-analytics-shot-events:'+ownerId)window.courtRefreshVisuals()});
- window.addEventListener('resize',()=>{if(perfChart)perfChart.resize();else renderPerformance();drawCourt()});
+ window.addEventListener('resize',()=>{if(perfChart)perfChart.resize();else renderPerformance()});
  window.addEventListener('pageshow',window.courtRefreshVisuals);
  const mainEl=document.querySelector('main.wrap');if(mainEl&&window.MutationObserver)new MutationObserver(()=>window.courtRefreshVisuals()).observe(mainEl,{attributes:true,attributeFilter:['hidden','class','style'],subtree:true});
  if(window.ResizeObserver){const ro=new ResizeObserver(()=>window.courtRefreshVisuals());ro.observe(mainEl);if(court?.parentElement)ro.observe(court.parentElement)}
