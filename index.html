@@ -2098,7 +2098,8 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
  function positionMix(){const p=normalizePos(profile.primary_position||profile.position),s=profile.secondary_position?normalizePos(profile.secondary_position):'';return s&&s!==p?[[p,.7],[s,.3]]:[[p,1]]}
 
  function makeDrillWeights(stats){
-  const goal=$('trGoal')?.value||'five_zone';
+  const requestedGoal=$('trGoal')?.value||'five_zone';
+  const goal=requestedGoal==='five_zone'&&profile.primary_goal==='finishing'?'layup':requestedGoal==='five_zone'&&profile.primary_goal==='shooting_3pt'?'three_point':requestedGoal==='five_zone'&&(profile.technical_goals||[]).includes('mid_range')?'mid_range':requestedGoal;
   const shooting=['pullup','catch','movement_shoot','pick_pop','free_throw'];
   const finishing=['layup_right','layup_left','reverse_layup','floater','contact_finish','finishing','weak_hand'];
   const weights={};
