@@ -1911,6 +1911,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
  async function start(){
   user=await getUser();if(!user||!plan){$('trStatus').textContent='Entre na conta e gere um plano antes de iniciar.';return}
   $('trStart').disabled=true;$('trStatus').textContent='Criando plano, sessão e blocos em uma única transação…';
+  if(window.courtAdaptiveReady){try{await window.courtAdaptiveReady}catch(e){$('trStatus').textContent='O diagnóstico adaptativo falhou: '+e.message;$('trStart').disabled=false;return}}
   const itemsInput=plan.zones.map(x=>({zone:x.zone,event_type:plan.event_type||'shot',target_attempts:x.target_attempts}));
   const {data,error}=await sb.rpc('create_trainer_session',{
    p_title:plan.title,p_objective:plan.goal==='layup'?'balanced':plan.goal,p_skill_level:plan.level,
@@ -2038,7 +2039,7 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??(k==='primary_position'?profile.position??'SG':'')});
   $('trSaveProfile').onclick=saveProfile;$('trResetProfile').onclick=()=>{profile={...defaults};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});saveProfile()};
   
-  $('trGenerate').addEventListener('click',()=>setTimeout(()=>generateAdaptivePlan().catch(e=>{$('trAdaptiveRationale').textContent='Diagnóstico indisponível: '+e.message}),0));
+  $('trGenerate').addEventListener('click',()=>setTimeout(()=>{window.courtAdaptiveReady=generateAdaptivePlan().catch(e=>{$('trAdaptiveRationale').textContent='Diagnóstico indisponível: '+e.message;throw e})},0));
   $('trDuration').addEventListener('change',()=>{if(lastPlan)generateAdaptivePlan().catch(e=>console.warn(e))});
   hydrateCloudProfile();
  }
@@ -2063,6 +2064,11 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   keywords.forEach(([pattern,ids])=>{if(new RegExp(pattern,'i').test(text))ids.forEach(id=>weights[id]=(weights[id]||0)*1.22)});
   if(/arremesso|chute|shoot|finaliza|bandeja|drible|defesa|passe/i.test(strengths)){const strongIds=[];if(/arremesso|shoot/i.test(strengths))strongIds.push('catch','movement_shoot');if(/drible/i.test(strengths))strongIds.push('ball_handle');if(/finaliza|bandeja/i.test(strengths))strongIds.push('finishing');strongIds.forEach(id=>weights[id]=(weights[id]||0)*.88)}
   const g=stats.groups;
+  const primary=normalizePos(profile.primary_position||profile.position);
+  if(profile.height_cm&&profile.height_cm>=200&&['PF','C'].includes(primary)){weights.post=(weights.post||0)*1.08;weights.footwork=(weights.footwork||0)*1.08}
+  if(profile.height_cm&&profile.height_cm<=185&&['PG','SG','G'].includes(primary)){weights.ball_handle=(weights.ball_handle||0)*1.06;weights.closeout=(weights.closeout||0)*1.06}
+  if(profile.weight_kg&&profile.body_build==='higher_mass')weights.low_impact_intervals=(weights.low_impact_intervals||0)+Math.min(8,Math.max(0,Math.round((profile.weight_kg-70)/10)));
+
   if(g['TrêsPontos'].n>=10&&g['TrêsPontos'].m/g['TrêsPontos'].n<.34){['catch','movement_shoot'].forEach(id=>weights[id]=(weights[id]||0)*1.3)}
   if(g['MeiaDistância'].n>=10&&g['MeiaDistância'].m/g['MeiaDistância'].n<.32)weights.pullup=(weights.pullup||0)*1.35;
   if(g['Pintura'].n>=10&&g['Pintura'].m/g['Pintura'].n<.5){['finishing','weak_hand','post','screen_roll'].forEach(id=>weights[id]=(weights[id]||0)*1.25)}
@@ -2091,7 +2097,7 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   lastPlan={schema_version:2,engine:'court-adaptive-rules-v2',profile:{...profile},position_mix:positionMix(),history_source:stats.source,history:stats.groups,drill_blocks:blocks,total_attempts:volume,duration_minutes:duration,generated_at:new Date().toISOString(),rationale:buildRationale(stats,blocks)};
   localStorage.setItem('court_active_drill_plan',JSON.stringify(lastPlan));renderPlan();return lastPlan
  }
- function buildRationale(stats,blocks){const pos=positionMix().map(([p,w])=>p+' '+Math.round(w*100)+'%').join(' + '),reasons=['Posição considerada: '+pos+'.','Arquétipo: '+profile.archetype+'.','Foco físico: '+profile.physical_focus+'; perfil corporal autodeclarado: '+profile.body_build+'.','Histórico consultado: '+stats.source+'.'];
+ function buildRationale(stats,blocks){const pos=positionMix().map(([p,w])=>p+' '+Math.round(w*100)+'%').join(' + '),reasons=['Posição considerada: '+pos+'.','Arquétipo: '+profile.archetype+'.','Foco físico: '+profile.physical_focus+'; perfil corporal autodeclarado: '+profile.body_build+'.','Antropometria informada: '+(profile.height_cm?profile.height_cm+' cm':'altura não informada')+' / '+(profile.weight_kg?profile.weight_kg+' kg':'peso não informado')+'; usada como contexto de alavancas e carga, sem inferir composição corporal.','Histórico consultado: '+stats.source+'.'];
   Object.entries(stats.groups).forEach(([k,g])=>{if(g.n)reasons.push(k+': '+g.m+'/'+g.n+' ('+Math.round(g.m/g.n*100)+'%).')});
   if(profile.body_build==='higher_mass')reasons.push('Condicionamento foi direcionado a deslocamentos curtos de baixo impacto; não foi prescrito volume de corrida contínua.');
   if(profile.movement_limitations)reasons.push('Restrições declaradas foram usadas para reduzir exercícios de alto impacto. Isso não substitui avaliação profissional.');
