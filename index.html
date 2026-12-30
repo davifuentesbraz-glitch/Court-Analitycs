@@ -2038,7 +2038,7 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??(k==='primary_position'?profile.position??'SG':'')});
   $('trSaveProfile').onclick=saveProfile;$('trResetProfile').onclick=()=>{profile={...defaults};Object.entries(map).forEach(([id,k])=>{if($(id))$(id).value=profile[k]??''});saveProfile()};
   $('trBuildAdaptive').onclick=async()=>{try{profile=formProfile();await saveProfile(false);await generateAdaptivePlan()}catch(e){$('trAdaptiveRationale').textContent='Não foi possível gerar o plano: '+e.message}};
-  $('trGenerate').addEventListener('click',()=>setTimeout(()=>{if(lastPlan)renderPlan()},0));
+  $('trGenerate').addEventListener('click',()=>setTimeout(()=>generateAdaptivePlan().catch(e=>{$('trAdaptiveRationale').textContent='Diagnóstico indisponível: '+e.message}),0));
   $('trDuration').addEventListener('change',()=>{if(lastPlan)generateAdaptivePlan().catch(e=>console.warn(e))});
   hydrateCloudProfile();
  }
