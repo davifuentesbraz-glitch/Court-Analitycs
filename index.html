@@ -1954,6 +1954,31 @@ button,.btn{min-width:0;white-space:normal;overflow-wrap:anywhere}
  [data-floating="true"]{bottom:max(16px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
 }
 
+
+/* Trainer: four square KPIs on phones + editable plan history */
+#screen-trainer .tr-plan-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+#screen-trainer .tr-plan-summary>div{aspect-ratio:1/1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:clamp(10px,2vw,16px);overflow:hidden}
+#screen-trainer .tr-plan-summary>div small{overflow-wrap:anywhere;line-height:1.25}
+#screen-trainer .tr-plan-summary>div b{font-size:clamp(20px,3vw,30px);line-height:1.1;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+#screen-trainer .tr-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+#screen-trainer .tr-history-item>div:first-child{min-width:0}
+#screen-trainer .tr-history-item strong,#screen-trainer .tr-history-item small{display:block;overflow-wrap:anywhere}
+#screen-trainer .tr-history-actions{display:flex;gap:8px;flex-wrap:wrap}
+#screen-trainer .tr-history-actions button{min-height:38px}
+#screen-trainer .tr-history-editor{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,1fr) minmax(120px,1fr);gap:8px;align-items:end;margin-top:10px}
+#screen-trainer .tr-history-editor input,#screen-trainer .tr-history-editor select{width:100%;min-width:0;padding:10px}
+#screen-trainer .tr-history-editor button{grid-column:auto}
+@media(max-width:600px){
+ #screen-trainer .tr-plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+ #screen-trainer .tr-plan-summary>div{aspect-ratio:1/1}
+ #screen-trainer .tr-history-item{grid-template-columns:minmax(0,1fr)}
+ #screen-trainer .tr-history-actions{width:100%}
+ #screen-trainer .tr-history-actions button{flex:1}
+ #screen-trainer .tr-history-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #screen-trainer .tr-history-editor input:first-child{grid-column:1/-1}
+ #screen-trainer .tr-history-editor button{grid-column:span 1}
+}
+
 </style>
 <script>
 (()=> {
@@ -2085,7 +2110,45 @@ button,.btn{min-width:0;white-space:normal;overflow-wrap:anywhere}
  }
 async function refreshProgress(){const sid=localStorage.getItem('court-active-training-session');if(!sid)return;const {data,error}=await sb.from('training_session_blocks').select('plan_item_id,target_attempts,completed_attempts,completed_makes').eq('session_id',sid);if(error){console.warn('Trainer progress refresh:',error.message);return}(data||[]).forEach(x=>{const el=$('trProgress-'+x.plan_item_id);if(el)el.textContent=(x.completed_attempts||0)+'/'+x.target_attempts+' tentativas · '+(x.completed_makes||0)+' acertos'});}
  window.addEventListener('court-camera-events-synced',refreshProgress);
- async function loadHistory(){user=await getUser();if(!user){$('trHistory').textContent='Entre na conta para consultar seus planos.';return}const {data,error}=await sb.from('training_plans').select('id,title,objective,status,target_attempts,duration_minutes,created_at,plan_data').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);if(error){$('trHistory').textContent='Erro ao carregar planos: '+error.message;return}const shootingPlans=(data||[]).filter(p=>p.plan_data?.kind!=='physical');$('trHistory').replaceChildren();if(!shootingPlans.length){$('trHistory').textContent='Nenhum plano de arremesso salvo.';return}shootingPlans.forEach(p=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),b=document.createElement('strong'),sm=document.createElement('small');b.textContent=p.title;sm.textContent=p.target_attempts+' tentativas · '+p.duration_minutes+' min · '+p.status;left.append(b,sm);row.append(left);$('trHistory').append(row)})}
+ async function loadHistory(){user=await getUser();if(!user){$('trHistory').textContent='Entre na conta para consultar seus planos.';return}const {data,error}=await sb.from('training_plans').select('id,title,objective,status,target_attempts,duration_minutes,created_at,plan_data').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);if(error){$('trHistory').textContent='Erro ao carregar planos: '+error.message;return}const shootingPlans=(data||[]).filter(p=>p.plan_data?.kind!=='physical');$('trHistory').replaceChildren();if(!shootingPlans.length){$('trHistory').textContent='Nenhum plano de arremesso salvo.';return}shootingPlans.forEach(p=>{
+ const row=document.createElement('article');row.className='trainer-block tr-history-item';row.dataset.planId=p.id;
+ const left=document.createElement('div'),b=document.createElement('strong'),sm=document.createElement('small');
+ b.textContent=p.title||'Plano sem título';sm.textContent=p.target_attempts+' tentativas · '+p.duration_minutes+' min · '+p.status+' · '+new Date(p.created_at).toLocaleString('pt-BR');
+ left.append(b,sm);const actions=document.createElement('div');actions.className='tr-history-actions';
+ const edit=document.createElement('button');edit.type='button';edit.className='btn ghost';edit.textContent='Editar';
+ const del=document.createElement('button');del.type='button';del.className='btn ghost';del.textContent='Excluir';
+ actions.append(edit,del);row.append(left,actions);$('trHistory').append(row);
+ edit.addEventListener('click',()=>{
+  if(row.querySelector('.tr-history-editor'))return;
+  const editor=document.createElement('form');editor.className='tr-history-editor';
+  const title=document.createElement('input');title.value=p.title||'';title.maxLength=100;title.required=true;title.setAttribute('aria-label','Nome do plano');
+  const duration=document.createElement('input');duration.type='number';duration.min='10';duration.max='180';duration.value=p.duration_minutes;duration.required=true;duration.setAttribute('aria-label','Duração em minutos');
+  const status=document.createElement('select');['planned','active','completed','cancelled','archived'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=({planned:'Planejado',active:'Ativo',completed:'Concluído',cancelled:'Cancelado',archived:'Arquivado'})[v];status.append(o)});status.value=p.status;
+  const save=document.createElement('button');save.type='submit';save.className='btn';save.textContent='Salvar alterações';
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='btn ghost';cancel.textContent='Cancelar';cancel.onclick=()=>editor.remove();
+  editor.append(title,duration,status,save,cancel);row.append(editor);
+  editor.addEventListener('submit',async ev=>{ev.preventDefault();save.disabled=true;try{
+   const nextTitle=title.value.trim(),nextDuration=Number(duration.value);if(!nextTitle||!Number.isInteger(nextDuration)||nextDuration<10||nextDuration>180)throw new Error('Confira o nome e a duração (10–180 minutos).');
+   const nextData={...(p.plan_data||{}),title:nextTitle,duration_minutes:nextDuration};
+   if(nextData.adaptive_engine)nextData.adaptive_engine={...nextData.adaptive_engine,title:nextTitle,duration_minutes:nextDuration,duration:nextDuration};
+   const {error}=await sb.from('training_plans').update({title:nextTitle,duration_minutes:nextDuration,status:status.value,plan_data:nextData}).eq('id',p.id).eq('user_id',user.id);if(error)throw error;
+   await loadHistory();
+  }catch(err){const msg=document.createElement('p');msg.className='trainer-status';msg.textContent='Não foi possível salvar: '+err.message;editor.append(msg);save.disabled=false}
+  });
+ });
+ del.addEventListener('click',async()=>{
+  if(!window.confirm('Excluir este plano? Se já houver sessão vinculada, o plano será arquivado para preservar o histórico e as estatísticas.'))return;
+  del.disabled=true;try{
+   const {data:linked,error:lookupError}=await sb.from('training_sessions').select('id').eq('training_plan_id',p.id).eq('user_id',user.id).limit(1);if(lookupError)throw lookupError;
+   if(linked?.length){const {error}=await sb.from('training_plans').update({status:'archived'}).eq('id',p.id).eq('user_id',user.id);if(error)throw error}
+   else{
+    const {error:itemError}=await sb.from('training_plan_items').delete().eq('plan_id',p.id).eq('user_id',user.id);if(itemError)throw itemError;
+    const {error}=await sb.from('training_plans').delete().eq('id',p.id).eq('user_id',user.id);if(error)throw error;
+   }
+   await loadHistory();
+  }catch(err){del.disabled=false;const msg=document.createElement('p');msg.className='trainer-status';msg.textContent='Não foi possível excluir/arquivar: '+err.message;row.append(msg)}
+ });
+})}
  $('trGoal').addEventListener('change',()=>{if($('trGoal').value==='45'||$('trGoal').value==='corners')$('trVolume').value='30'});$('trGenerate').onclick=generate;$('trStart').onclick=start;$('trRefresh')?.addEventListener('click',loadHistory);sb.auth.onAuthStateChange(()=>loadHistory());loadHistory();
 })();
 </script>
