@@ -1073,8 +1073,8 @@ function render(){
  $('sPct').textContent=att?fmt(made/att*100):'—';$('sPctD').textContent=att?'Somente arremessos · '+att+' tentativas':'Sem arremessos registrados';$('statsGrid').style.setProperty('--ca-progress',(att?Math.max(0,Math.min(100,made/att*100)):0)+'%');$('statsGrid').classList.toggle('has-training-data',att>0);
  $('sMade').textContent=att?made:'—';$('sMadeD').textContent=att?att+' tentativas':'Aguardando tentativas';$('sCount').textContent=all.length||'—';$('sBest').textContent=best?'Melhor sessão de arremessos: '+fmt(shotRate(best)*100):'—';$('sBestPct').textContent=best?fmt(shotRate(best)*100):'—';$('sLayupPct').textContent=layupAtt?fmt(layupMade/layupAtt*100):'—';$('sLayupD').textContent=layupMade+' acertos · '+layupAtt+' tentativas';$('sLayupMade').textContent=layupMade;$('sLayupMadeD').textContent=layupAtt+' tentativas registradas';$('sLayupTime').textContent=layupMins>=60?Math.floor(layupMins/60)+'h '+layupMins%60+'min':layupMins+'min';$('sLayupTimeD').textContent=layupSessions.length+' sessões exclusivas de bandeja';$('sLayupBest').textContent=bestLayup?fmt(bestLayup.rate*100):'—';$('sLayupBestD').textContent=bestLayup?bestLayup.made+'/'+bestLayup.att+' na melhor sessão':'Sem sessões registradas';$('sTime').textContent=all.length?Math.floor(mins/60)+'h '+mins%60+'min':'—';
  $('bars').replaceChildren();shots.slice(0,8).reverse().forEach(x=>{let b=document.createElement('div');b.className='bar';let v=document.createElement('span');v.textContent=Math.round(pct(x))+'%';let i=document.createElement('i');i.style.height=Math.max(2,pct(x))+'%';let d=document.createElement('span');d.textContent=new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR').slice(0,5);b.append(v,i,d);$('bars').append(b)});
- if(!shots.length)$('bars').append(EmptyMetricPreview({label:'Prévia · 0 sessões',detail:'As barras mostrarão o aproveitamento por treino após os primeiros registros.',rows:3}));
- applyMetricEmptyPreview();
+ if(!shots.length)$('bars').append(window.EmptyMetricPreview({label:'Prévia · 0 sessões',detail:'As barras mostrarão o aproveitamento por treino após os primeiros registros.',rows:3}));
+ window.applyMetricEmptyPreview();
  $('list').replaceChildren();if(!all.length){$('list').append(EmptyMetricPreview({label:'Prévia · 0 sessões',detail:'Registre um treino para preencher este histórico.',rows:3}));applyMetricEmptyPreview();return}
  all.forEach(x=>{let r=document.createElement('div');r.className='row';let a=document.createElement('div'),t=document.createElement('strong'),m=document.createElement('small');t.textContent=x.title;const lm=Number(x.layup_shots_made||x.layup_made||(x.focus_area==='layup'?x.made:0))||0,la=Number(x.layup_shots_attempted||x.layup_att||(x.focus_area==='layup'?x.att:0))||0,isLayup=x.focus_area==='layup'&&Number(x.att||0)===0;m.textContent=new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')+' · '+(x.dur??'—')+' min · '+focusLabel(x.focus_area)+(la?' · Bandejas '+lm+'/'+la:'');a.append(t,m);let c=document.createElement('div');c.className='pct';c.textContent=isLayup?(la?fmt(lm/la*100):'—'):fmt(pct(x));let sm=document.createElement('small');sm.textContent=isLayup?lm+'/'+la:x.made+'/'+x.att;c.append(sm);let del=document.createElement('button');del.className='del';del.textContent='×';del.title='Excluir treino';del.onclick=async()=>{if(!confirm('Excluir este treino definitivamente?'))return;del.disabled=true;try{if(typeof window.courtDeleteTraining==='function')await window.courtDeleteTraining(x);else if(x.supabase_id)throw new Error('Não foi possível confirmar a exclusão no Supabase.');sessions=sessions.filter(y=>y.id!==x.id);save();render()}catch(err){del.disabled=false;alert('Não foi possível excluir o treino: '+(err.message||'erro desconhecido'))}};r.append(a,c,del);$('list').append(r)})
 }
@@ -1420,14 +1420,14 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
  }
  
 /* Reusable structural empty-state previews: never insert fabricated metric values. */
-function EmptyMetricPreview({label='Aguardando registro',detail='A estrutura será preenchida quando houver dados reais.',rows=0}={}){
+window.EmptyMetricPreview=function({label='Aguardando registro',detail='A estrutura será preenchida quando houver dados reais.',rows=0}={}){
  const node=document.createElement('div');node.className='ca-empty-preview';node.setAttribute('role','status');
  const tag=document.createElement('span');tag.className='ca-empty-label';tag.textContent=label;node.append(tag);
  if(detail){const p=document.createElement('p');p.textContent=detail;node.append(p)}
  if(rows){const skeleton=document.createElement('div');skeleton.className='ca-skeleton-rows';for(let i=0;i<rows;i++){const line=document.createElement('i');line.style.setProperty('--row-width',[92,68,81][i%3]+'%');skeleton.append(line)}node.append(skeleton)}
  return node;
 }
-function applyMetricEmptyPreview(){
+window.applyMetricEmptyPreview=function(){
  const stats=document.getElementById('statsGrid');
  if(stats){const empty=!stats.classList.contains('has-training-data');stats.classList.toggle('is-empty-preview',empty);stats.querySelectorAll('.card').forEach(card=>{card.classList.toggle('ca-empty-metric',empty);if(empty&&!card.querySelector('.ca-empty-label')){const hint=document.createElement('small');hint.className='ca-empty-label';hint.textContent='Aguardando registro';card.append(hint)}})}
  const list=document.getElementById('list');
