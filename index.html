@@ -1877,7 +1877,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
  const screen=document.createElement('section');screen.className='screen';screen.id='screen-trainer';
  screen.innerHTML='<div class="screen-title"><div><h1>Treinador</h1><p class="muted">Monte um treino, execute cada bloco e acompanhe o desempenho por zona.</p></div></div>'+
  '<section class="panel"><h2>Configurar treino adaptativo</h2><p class="muted">Escolha o objetivo, nível, duração e volume. Um único motor adaptativo gera os exercícios técnicos e a distribuição de zonas que serão executados na Contagem.</p>'+
- '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">Todas as 15 zonas</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option><option value="layup">Treino de bandejas</option></select></label>'+
+ '<div class="trainer-grid"><label>Objetivo<select id="trGoal"><option value="five_zone">Todas as 15 zonas</option><option value="three_point">Arremesso de 3 pontos</option><option value="mid_range">Arremesso de média distância</option><option value="45">Duas posições de 45°</option><option value="corners">Dois corners</option><option value="weak">Priorizar zonas com menor aproveitamento</option><option value="balanced">Treino misto de arremesso</option><option value="layup">Treino de bandejas</option></select></label>'+
  '<label>Nível<select id="trLevel"><option value="beginner">Iniciante</option><option value="intermediate" selected>Intermediário</option><option value="advanced">Avançado</option></select></label>'+
  '<label>Duração<select id="trDuration"><option value="30">30 minutos</option><option value="45" selected>45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option></select></label>'+
  '<label>Volume<select id="trVolume"><option value="30">30 tentativas</option><option value="50">50 tentativas</option><option value="75" selected>75 tentativas</option><option value="100">100 tentativas</option><option value="150">150 tentativas</option></select></label></div>'+
@@ -1949,7 +1949,7 @@ html[data-theme] #shotDashboard .shot-zone-hud{
   if(window.courtAdaptiveReady){try{await window.courtAdaptiveReady}catch(e){$('trStatus').textContent='O diagnóstico adaptativo falhou: '+e.message;$('trStart').disabled=false;return}}if(!window.courtAdaptiveSessionPlan){$('trStatus').textContent='Gere o treino adaptativo antes de iniciar.';$('trStart').disabled=false;return}plan=window.courtAdaptiveSessionPlan;
   const itemsInput=plan.zones.map(x=>({zone:x.zone,event_type:plan.event_type||'shot',target_attempts:x.target_attempts}));
   const {data,error}=await sb.rpc('create_trainer_session',{
-   p_title:plan.title,p_objective:plan.goal==='layup'?'balanced':plan.goal,p_skill_level:plan.level,
+   p_title:plan.title,p_objective:['layup','three_point','mid_range'].includes(plan.goal)?'balanced':plan.goal,p_skill_level:plan.level,
    p_duration_minutes:plan.duration,p_target_attempts:plan.total,
    p_plan_data:{generated_by:'court_analytics_trainer',version:2},p_items:itemsInput
   });
@@ -2107,6 +2107,8 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   // O gerador técnico nunca importa exercícios físicos, condicionamento ou estabilidade.
   const modes={
    layup:finishing,
+   three_point:['catch','movement_shoot'],
+   mid_range:['pullup'],
    '45':['catch','pullup'],
    corners:['catch','movement_shoot'],
    balanced:shooting,
@@ -2153,7 +2155,8 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   profile=formProfile();
   await saveProfile(false);
   const stats=await loadPerformance();lastStats=stats;
-  const goal=$('trGoal')?.value||'five_zone';
+  const requestedGoal=$('trGoal')?.value||'five_zone';
+  const goal=requestedGoal==='five_zone'&&profile.primary_goal==='finishing'?'layup':requestedGoal==='five_zone'&&profile.primary_goal==='shooting_3pt'?'three_point':requestedGoal==='five_zone'&&(profile.technical_goals||[]).includes('mid_range')?'mid_range':requestedGoal;
   const ranked=makeDrillWeights(stats);
   const duration=Number($('trDuration')?.value)||45,volume=Number($('trVolume')?.value)||75;
   const drillEntries=ranked.map(([id,w])=>({id,...catalog[id],weight:w}));
@@ -2165,12 +2168,12 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   const totalMinutes=blocks.reduce((sum,d)=>sum+d.estimated_minutes,0);
   if(totalMinutes>duration+blocks.length*2){const factor=duration/totalMinutes;blocks.forEach(d=>d.estimated_minutes=Math.max(2,Math.floor(d.estimated_minutes*factor)))}
   const authResult=sb?await sb.auth.getUser():{data:{user:null}};
-  const eligibleZones=goal==='layup'?['restricted_area']:goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:allZones.slice();
+  const eligibleZones=goal==='layup'?['restricted_area']:goal==='mid_range'?['left_mid_side','right_mid_side','left_elbow','right_elbow','midrange_center','free_throw_arc']:goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:allZones.slice();
   const zoneWeights=eligibleZones.map(z=>{const g=stats.zones?.[z];return goal==='weak'&&g&&g.n>=8?1+Math.max(0,Math.min(.55,(.5-g.m/g.n)*1.2)):1});
   const zoneCounts=allocate(volume,eligibleZones.map((z,i)=>[z,zoneWeights[i]]));
   const sessionZones=eligibleZones.map((zone,i)=>({zone,target_attempts:zoneCounts[i]})).filter(x=>x.target_attempts>0);
   const isLayup=goal==='layup'||profile.primary_goal==='finishing';
-  const title=isLayup?'Treino técnico de finalizações':goal==='45'?'Treino técnico de arremesso a 45°':goal==='corners'?'Treino técnico de arremesso dos corners':goal==='weak'?'Treino técnico de arremesso por zonas prioritárias':goal==='balanced'?'Treino técnico de arremesso misto':'Treino técnico de arremesso nas 15 zonas';
+  const title=isLayup?'Treino técnico de finalizações':goal==='three_point'?'Treino técnico de arremesso de 3 pontos':goal==='mid_range'?'Treino técnico de média distância':goal==='45'?'Treino técnico de arremesso a 45°':goal==='corners'?'Treino técnico de arremesso dos corners':goal==='weak'?'Treino técnico de arremesso por zonas prioritárias':goal==='balanced'?'Treino técnico de arremesso misto':'Treino técnico de arremesso nas 15 zonas';
   lastPlan={schema_version:4,engine:'court-technical-rules-v4',profile:{...profile,user_id:authResult.data?.user?.id||null},position_mix:positionMix(),history_source:stats.source,history:stats.groups,drill_blocks:blocks,total_attempts:volume,duration_minutes:duration,generated_at:new Date().toISOString(),rationale:buildRationale(stats,blocks),goal,level:profile.level,duration,total:volume,title,event_type:isLayup?'layup':'shot',zones:sessionZones};
   window.courtAdaptiveSessionPlan=lastPlan;
   localStorage.setItem('court_active_drill_plan',JSON.stringify(lastPlan));
