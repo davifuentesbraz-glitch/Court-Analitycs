@@ -2173,7 +2173,7 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   const zoneWeights=eligibleZones.map(z=>{const g=stats.zones?.[z];return goal==='weak'&&g&&g.n>=8?1+Math.max(0,Math.min(.55,(.5-g.m/g.n)*1.2)):1});
   const zoneCounts=allocate(volume,eligibleZones.map((z,i)=>[z,zoneWeights[i]]));
   const sessionZones=eligibleZones.map((zone,i)=>({zone,target_attempts:zoneCounts[i]})).filter(x=>x.target_attempts>0);
-  const isLayup=goal==='layup'||profile.primary_goal==='finishing';
+  const isLayup=goal==='layup';
   const title=isLayup?'Treino técnico de finalizações':goal==='three_point'?'Treino técnico de arremesso de 3 pontos':goal==='mid_range'?'Treino técnico de média distância':goal==='45'?'Treino técnico de arremesso a 45°':goal==='corners'?'Treino técnico de arremesso dos corners':goal==='weak'?'Treino técnico de arremesso por zonas prioritárias':goal==='balanced'?'Treino técnico de arremesso misto':'Treino técnico de arremesso nas 15 zonas';
   lastPlan={schema_version:4,engine:'court-technical-rules-v4',profile:{...profile,user_id:authResult.data?.user?.id||null},position_mix:positionMix(),history_source:stats.source,history:stats.groups,drill_blocks:blocks,total_attempts:volume,duration_minutes:duration,generated_at:new Date().toISOString(),rationale:buildRationale(stats,blocks),goal,level:profile.level,duration,total:volume,title,event_type:isLayup?'layup':'shot',zones:sessionZones};
   window.courtAdaptiveSessionPlan=lastPlan;
@@ -2183,7 +2183,7 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
  }
  function buildRationale(stats,blocks){
   const pos=positionMix().map(([p,w])=>p+' '+Math.round(w*100)+'%').join(' + ');
-  const reasons=['Treino exclusivamente técnico.','Posição considerada: '+pos+'.','Objetivo: '+(lastPlan?.title||$('trGoal')?.selectedOptions?.[0]?.textContent||'arremesso')+'.','Histórico consultado: '+stats.source+'.'];
+  const reasons=['Treino exclusivamente técnico.','Posição considerada: '+pos+'.','Objetivo selecionado: '+($('trGoal')?.selectedOptions?.[0]?.textContent||'arremesso')+'.','Histórico consultado: '+stats.source+'.'];
   Object.entries(stats.groups||{}).forEach(([k,g])=>{if(g?.n)reasons.push(k+': '+g.m+'/'+g.n+' ('+Math.round(g.m/g.n*100)+'%).')});
   reasons.push('Exercícios técnicos: '+blocks.map(b=>b.name).join('; ')+'.');
   return reasons.join(' ');
