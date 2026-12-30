@@ -953,6 +953,30 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 .physical-choice{color:var(--text)!important}.physical-choice strong{color:var(--text)!important;font-weight:750}.physical-choice small{color:var(--text)!important;opacity:1;font-weight:600;line-height:1.45}html[data-theme=dark] #screen-physical-training .physical-choice small,html[data-theme=dark] #screen-physical-training .physical-choice strong{color:#f4f6fa!important;opacity:1!important}html[data-theme=light] #screen-physical-training .physical-choice small,html[data-theme=light] #screen-physical-training .physical-choice strong{color:#17212b!important;opacity:1!important}.physical-rebound-metric{margin:4px 0 14px;padding:14px;border:1px solid var(--accent);border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,var(--panel))}.physical-rebound-metric label{display:flex;gap:6px;flex-wrap:wrap;color:var(--text);font-weight:650;font-size:13px}.physical-rebound-metric input{display:block;width:min(100%,240px);margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}.physical-rebound-metric small{display:block;margin-top:6px;color:var(--muted)}.physical-focus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.physical-choice{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:108px;padding:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;position:relative;transition:background .15s,border-color .15s}.physical-choice:hover{border-color:var(--accent)}.physical-choice[aria-pressed=true]{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--panel))}.physical-choice[aria-pressed=true]::after{content:'✓ Selecionado';font-size:10px;font-weight:800;color:var(--accent);margin-top:3px}.physical-choice strong{font-size:13px}.physical-choice small{font-size:11px;color:var(--muted)}.physical-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.physical-controls label{display:grid;gap:6px;color:var(--muted);font-size:12px}.physical-controls select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}.physical-plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.physical-plan-head h2{margin:4px 0}.physical-plan-head p{margin:4px 0}@media(max-width:850px){.physical-focus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.physical-focus-grid,.physical-controls{grid-template-columns:1fr}}
 .tr-selection-summary{margin-top:18px;padding:16px;border:1px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--panel))}.tr-selection-summary h3{margin:0 0 10px}.tr-summary-row{padding:9px 0;border-top:1px solid var(--line)}.tr-summary-row strong{display:block;color:var(--accent);font-size:12px}.tr-summary-row p{margin:3px 0 0;color:var(--text)}
 
+/* Unified Shot Chart card and reusable empty-state wireframes */
+#shotDashboard{display:flex;flex-direction:column;min-width:0;max-width:100%;overflow:hidden}
+#shotDashboard .shot-wrap,#shotDashboard .shot-wrap>*,#shotDashboard svg{min-width:0;max-width:100%}
+#shotDashboard #shotCourt{width:100%;height:auto;display:block}
+#shotDashboard .shot-manager-entry{width:100%;margin:18px 0 0;padding:16px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+#shotDashboard .shot-manager-entry .btn{white-space:normal;max-width:100%}
+.ca-empty-preview{display:grid;gap:10px;padding:14px 0;color:var(--muted)}
+.ca-empty-preview p{margin:0;font-size:12px;opacity:.8}
+.ca-empty-label{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:4px 8px;border:1px dashed var(--line);border-radius:6px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ca-skeleton-rows{display:grid;gap:9px;padding:5px 0}
+.ca-skeleton-rows i{display:block;width:var(--row-width);height:10px;border-radius:8px;background:var(--muted);opacity:.13}
+.ca-empty-metric{position:relative}
+.ca-empty-metric>*{opacity:.42}
+.ca-empty-metric .ca-empty-label{opacity:1;position:relative}
+#statsGrid.is-empty-preview .card b{color:var(--muted)}
+#shotDashboard.is-empty-preview .shot-wrap:after{content:'PRÉVIA · AGUARDANDO REGISTROS';display:block;width:max-content;max-width:100%;margin:8px auto;padding:5px 9px;border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:10px;letter-spacing:.06em}
+#shotDashboard.is-empty-preview #dashboardZoneAreas{opacity:.2}
+#shotDashboard.is-empty-preview .shot-zone-hud{opacity:.7}
+@media(max-width:600px){
+ #shotDashboard .shot-manager-entry{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ #shotDashboard .shot-manager-entry .btn{width:100%}
+ #shotDashboard .shot-wrap{grid-template-columns:minmax(0,1fr)}
+ #shotDashboard #shotCourt{height:auto}
+}
 /* Dedicated Shot Chart management page */
 .shot-manager-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 19px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .shot-manager-entry>div{display:grid;gap:3px}.shot-manager-entry strong{font-size:14px}.shot-manager-entry small{color:var(--muted)}
@@ -1041,9 +1065,10 @@ function render(){
  const bestLayup=layupStats.reduce((bestLayupSession,x)=>!bestLayupSession||x.made/x.att>bestLayupSession.rate?{rate:x.made/x.att,made:x.made,att:x.att}:bestLayupSession,null);
  const shots=shotSessions,made=shotMade,att=shotAtt;
  $('sPct').textContent=att?fmt(made/att*100):'0%';$('sPctD').textContent=att?'Somente arremessos · '+att+' tentativas':'Sem arremessos registrados';$('statsGrid').style.setProperty('--ca-progress',(att?Math.max(0,Math.min(100,made/att*100)):0)+'%');$('statsGrid').classList.toggle('has-training-data',att>0);
+ applyMetricEmptyPreview();
  $('sMade').textContent=made;$('sMadeD').textContent=att+' tentativas';$('sCount').textContent=all.length;$('sBest').textContent=best?'Melhor sessão de arremessos: '+fmt(shotRate(best)*100):'—';$('sBestPct').textContent=best?fmt(shotRate(best)*100):'—';$('sLayupPct').textContent=layupAtt?fmt(layupMade/layupAtt*100):'—';$('sLayupD').textContent=layupMade+' acertos · '+layupAtt+' tentativas';$('sLayupMade').textContent=layupMade;$('sLayupMadeD').textContent=layupAtt+' tentativas registradas';$('sLayupTime').textContent=layupMins>=60?Math.floor(layupMins/60)+'h '+layupMins%60+'min':layupMins+'min';$('sLayupTimeD').textContent=layupSessions.length+' sessões exclusivas de bandeja';$('sLayupBest').textContent=bestLayup?fmt(bestLayup.rate*100):'—';$('sLayupBestD').textContent=bestLayup?bestLayup.made+'/'+bestLayup.att+' na melhor sessão':'Sem sessões registradas';$('sTime').textContent=Math.floor(mins/60)+'h '+mins%60+'min';
  $('bars').replaceChildren();shots.slice(0,8).reverse().forEach(x=>{let b=document.createElement('div');b.className='bar';let v=document.createElement('span');v.textContent=Math.round(pct(x))+'%';let i=document.createElement('i');i.style.height=Math.max(2,pct(x))+'%';let d=document.createElement('span');d.textContent=new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR').slice(0,5);b.append(v,i,d);$('bars').append(b)});
- $('list').replaceChildren();if(!all.length){$('list').textContent='Nenhum treino cadastrado ainda.';return}
+ $('list').replaceChildren();if(!all.length){$('list').append(EmptyMetricPreview({label:'Prévia · 0 sessões',detail:'Registre um treino para preencher este histórico.',rows:3}));applyMetricEmptyPreview();return}
  all.forEach(x=>{let r=document.createElement('div');r.className='row';let a=document.createElement('div'),t=document.createElement('strong'),m=document.createElement('small');t.textContent=x.title;const lm=Number(x.layup_shots_made||x.layup_made||(x.focus_area==='layup'?x.made:0))||0,la=Number(x.layup_shots_attempted||x.layup_att||(x.focus_area==='layup'?x.att:0))||0,isLayup=x.focus_area==='layup'&&Number(x.att||0)===0;m.textContent=new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')+' · '+(x.dur??'—')+' min · '+focusLabel(x.focus_area)+(la?' · Bandejas '+lm+'/'+la:'');a.append(t,m);let c=document.createElement('div');c.className='pct';c.textContent=isLayup?(la?fmt(lm/la*100):'—'):fmt(pct(x));let sm=document.createElement('small');sm.textContent=isLayup?lm+'/'+la:x.made+'/'+x.att;c.append(sm);let del=document.createElement('button');del.className='del';del.textContent='×';del.title='Excluir treino';del.onclick=async()=>{if(!confirm('Excluir este treino definitivamente?'))return;del.disabled=true;try{if(typeof window.courtDeleteTraining==='function')await window.courtDeleteTraining(x);else if(x.supabase_id)throw new Error('Não foi possível confirmar a exclusão no Supabase.');sessions=sessions.filter(y=>y.id!==x.id);save();render()}catch(err){del.disabled=false;alert('Não foi possível excluir o treino: '+(err.message||'erro desconhecido'))}};r.append(a,c,del);$('list').append(r)})
 }
 window.addEventListener('court-sessions-updated',()=>{try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(_){sessions=[]}render()});
@@ -1382,11 +1407,27 @@ sb.auth.onAuthStateChange((event,session)=>{if(session?.user?.id&&session.user.i
   const live=window.courtCurrentZoneStats||{};Object.entries(live).forEach(([id,v])=>{if(agg[id]){agg[id].made+=v.made||0;agg[id].miss+=v.miss||0}});window.courtDashboardZoneStats=agg;updateDashboardHud(localStorage.getItem('court-active-shot-zone')||'paint_upper',agg);
   const total=Object.values(agg).reduce((a,v)=>({made:a.made+v.made,att:a.att+v.made+v.miss}),{made:0,att:0});
   const th=['left_three','center_three','right_three'],three=th.reduce((a,id)=>({made:a.made+agg[id].made,att:a.att+agg[id].made+agg[id].miss}),{made:0,att:0});
-  $('shotAtt').textContent=total.att;$('shotMade').textContent=total.made;$('shotPct').textContent=total.att?(100*total.made/total.att).toFixed(1)+'%':'0%';$('shot3Pct').textContent=three.att?(100*three.made/three.att).toFixed(1)+'%':'—';
+  $('shotAtt').textContent=total.att||'—';$('shotMade').textContent=total.att?total.made:'—';$('shotPct').textContent=total.att?(100*total.made/total.att).toFixed(1)+'%':'—';$('shot3Pct').textContent=three.att?(100*three.made/three.att).toFixed(1)+'%':'—';$('shotDashboard')?.classList.toggle('is-empty-preview',total.att===0);
   chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,p=n?v.made/n:null,el=areaRoot?.querySelector('[data-zone="'+z.id+'"]');if(el){el.setAttribute('fill',heatColor(p));el.setAttribute('fill-opacity',n?'.78':'.28');el.setAttribute('aria-label',z.name+': '+v.made+' de '+n)}});
   const list=$('shotZones');if(list){list.replaceChildren();chartZones.forEach(z=>{const v=agg[z.id],n=v.made+v.miss,row=document.createElement('div');row.className='zone-row';row.textContent=z.name+' · '+v.made+'/'+n+' · '+(n?(100*v.made/n).toFixed(1)+'%':'—');list.append(row)})}
  }
  
+/* Reusable structural empty-state previews: never insert fabricated metric values. */
+function EmptyMetricPreview({label='Aguardando registro',detail='A estrutura será preenchida quando houver dados reais.',rows=0}={}){
+ const node=document.createElement('div');node.className='ca-empty-preview';node.setAttribute('role','status');
+ const tag=document.createElement('span');tag.className='ca-empty-label';tag.textContent=label;node.append(tag);
+ if(detail){const p=document.createElement('p');p.textContent=detail;node.append(p)}
+ if(rows){const skeleton=document.createElement('div');skeleton.className='ca-skeleton-rows';for(let i=0;i<rows;i++){const line=document.createElement('i');line.style.setProperty('--row-width',[92,68,81][i%3]+'%');skeleton.append(line)}node.append(skeleton)}
+ return node;
+}
+function applyMetricEmptyPreview(){
+ const stats=document.getElementById('statsGrid');
+ if(stats){const empty=!stats.classList.contains('has-training-data');stats.classList.toggle('is-empty-preview',empty);stats.querySelectorAll('.card').forEach(card=>{card.classList.toggle('ca-empty-metric',empty);if(empty&&!card.querySelector('.ca-empty-label')){const hint=document.createElement('small');hint.className='ca-empty-label';hint.textContent='Aguardando registro';card.append(hint)}})}
+ const list=document.getElementById('list');
+ if(list&&!list.children.length&&!list.querySelector('.ca-empty-preview'))list.append(EmptyMetricPreview({label:'Prévia · 0 sessões',detail:'Registre um treino para preencher este histórico.',rows:3}));
+ const bars=document.getElementById('bars');
+ if(bars&&!bars.children.length&&!bars.querySelector('.ca-empty-preview'))bars.append(EmptyMetricPreview({label:'Prévia · sem sessões',detail:'As barras representarão o aproveitamento por treino.',rows:3}));
+}
 /* Dedicated Shot Chart management screen. */
 function mountShotRecordManager(){
  const dashboard=document.getElementById('shotDashboard');
@@ -1395,7 +1436,7 @@ function mountShotRecordManager(){
  toolbar.className='shot-manager-entry';
  toolbar.innerHTML='<div><strong>Gerenciamento de dados</strong><small>Revise e corrija tentativas individuais do Shot Chart.</small></div><button type="button" class="btn">Gerenciar Shot Chart <span aria-hidden="true">→</span></button>';
  toolbar.querySelector('button').addEventListener('click',()=>window.courtNavigate?.('shot-manager'));
- dashboard.insertAdjacentElement('beforebegin',toolbar);
+ dashboard.append(toolbar);
  const panel=document.createElement('section');
  panel.id='shotRecordManager';
  panel.className='panel shot-record-manager';
