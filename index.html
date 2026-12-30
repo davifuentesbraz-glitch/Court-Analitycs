@@ -2270,7 +2270,7 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
  <section class="panel" id="physicalExecutionPanel" hidden><div class="physical-plan-head"><div><div class="section-kicker">SESSÃO EM ANDAMENTO</div><h2>Execução do treino</h2><p class="muted" id="physicalProgressText"></p></div><button class="btn ghost" id="physicalFinish" type="button">Finalizar sessão</button></div><div id="physicalExecutionBlocks"></div></section>
  <section class="panel"><h2>Histórico físico</h2><p class="muted">Sessões físicas são armazenadas separadamente das estatísticas de arremesso.</p><div id="physicalHistory" class="list"></div></section>`;
  main.append(screen);
- const navButton=document.createElement('button');navButton.type='button';navButton.textContent='Treino físico';navButton.dataset.screen='physical-training';const profileTab=nav.querySelector('button[data-screen="profile"]');nav.insertBefore(navButton,profileTab||null);
+ const navButton=document.createElement('button');navButton.type='button';navButton.textContent='Treino físico';navButton.dataset.screen='physical-training';const trainerTab=nav.querySelector('button[data-screen="trainer"]');nav.insertBefore(navButton,trainerTab?.nextSibling||null);
  const focusDefs=[
   ['strength','Força','Força geral e unilateral','▰'],
   ['power','Potência e impulsão','Saltos, potência e aterrissagem','↟'],
