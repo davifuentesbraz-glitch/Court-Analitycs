@@ -2022,6 +2022,11 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   movement_shoot:{name:'Arremesso após deslocamento',type:'shoot',shot:true,impact:'medium',reps:0,minutes:6,zone:'perimeter',detail:'Relocação, saída de bloqueio e equilíbrio.'},
   closeout:{name:'Ataque ao closeout',type:'decision',shot:false,impact:'medium',reps:20,minutes:5,detail:'Leitura do pé alto, ataque em linha e parada.'},
   finishing:{name:'Finalização e contato controlado',type:'finish',shot:true,impact:'medium',reps:0,minutes:7,zone:'paint',detail:'Finalizações com as duas mãos, ângulos e proteção da bola.'},
+  layup_right:{name:'Bandeja de mão direita',type:'finish',shot:true,impact:'low',reps:0,minutes:5,zone:'paint',detail:'Aproxime pelo lado direito, coordene passada e impulsão na perna oposta e finalize com a mão direita.'},
+  layup_left:{name:'Bandeja de mão esquerda',type:'finish',shot:true,impact:'low',reps:0,minutes:5,zone:'paint',detail:'Aproxime pelo lado esquerdo, coordene passada e impulsão na perna oposta e finalize com a mão esquerda.'},
+  reverse_layup:{name:'Bandeja reversa',type:'finish',shot:true,impact:'medium',reps:0,minutes:5,zone:'paint',detail:'Ataque a linha de fundo e use o aro como proteção para finalizar do lado oposto.'},
+  floater:{name:'Floater na zona intermediária da pintura',type:'finish',shot:true,impact:'low',reps:0,minutes:5,zone:'paint',detail:'Finalize em um ou dois tempos antes da ajuda chegar, com toque alto e arco controlado.'},
+  contact_finish:{name:'Bandeja com contato controlado',type:'finish',shot:true,impact:'medium',reps:0,minutes:5,zone:'paint',detail:'Absorva contato leve mantendo eixo corporal, proteção da bola e finalização equilibrada.'},
   weak_hand:{name:'Finalização e drible com a mão não dominante',type:'finish',shot:true,impact:'low',reps:0,minutes:5,zone:'paint',detail:'Volume técnico controlado com a mão não dominante.'},
   post:{name:'Poste baixo: selagem, giro e finalização',type:'finish',shot:true,impact:'medium',reps:0,minutes:8,zone:'paint',detail:'Estabelecer posição, footwork e finalizar com equilíbrio.'},
   short_roll:{name:'Short roll: recepção e decisão',type:'decision',shot:false,impact:'low',reps:18,minutes:5,detail:'Receber em movimento, ler ajuda e decidir entre passe e finalização.'},
@@ -2093,121 +2098,101 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
  function positionMix(){const p=normalizePos(profile.primary_position||profile.position),s=profile.secondary_position?normalizePos(profile.secondary_position):'';return s&&s!==p?[[p,.7],[s,.3]]:[[p,1]]}
 
  function makeDrillWeights(stats){
-  const weights={};positionMix().forEach(([pos,mix])=>(templates[pos]||templates.SG).forEach(([id,w])=>weights[id]=(weights[id]||0)+w*mix));
-  const map={shooting_3pt:['catch','movement_shoot'],mid_range:['pullup'],finishing:['finishing','weak_hand','screen_roll'],ball_handling:['ball_handle','pick_roll'],passing:['passing','pick_roll'],off_ball_movement:['off_ball','movement_shoot'],rebounding:['rebound'],post_scoring:['post','footwork'],defense:['defense','rebound'],pick_roll:['pick_roll','short_roll'],speed:['acceleration','agility'],vertical_jump:['vertical_jump'],strength:['lower_strength','core_stability'],power:['vertical_jump','acceleration'],agility:['agility','defense'],conditioning:['power_intervals','low_impact_intervals'],mobility:['mobility','footwork'],stability:['core_stability','lower_strength']};
-  const boost=(ids,factor)=>ids.forEach(id=>{weights[id]=(weights[id]||0)+Math.max(2,(weights[id]||4)*(factor-1))});
-  profile.technical_weaknesses.forEach(k=>boost(map[k]||[],1.55));profile.physical_weaknesses.forEach(k=>boost(map[k]||[],1.5));profile.technical_goals.forEach(k=>boost(map[k]||[],1.4));profile.physical_goals.forEach(k=>boost(map[k]||[],1.4));
-  profile.technical_strengths.forEach(k=>(map[k]||[]).forEach(id=>weights[id]=(weights[id]||0)*.92));profile.physical_strengths.forEach(k=>(map[k]||[]).forEach(id=>weights[id]=(weights[id]||0)*.92));
-  const gm={complete_game:[],shooting_3pt:['catch','movement_shoot'],finishing:['finishing','weak_hand'],rebounding:['rebound'],vertical_jump:['vertical_jump'],speed:['acceleration','agility'],ball_handling:['ball_handle','pick_roll'],off_ball_movement:['off_ball','movement_shoot'],strength:['lower_strength','core_stability'],conditioning:['power_intervals','low_impact_intervals']};boost(gm[profile.primary_goal]||[],1.7);
-  if(profile.dominant_hand!=='both')boost(['weak_hand'],1.2);const g=stats.groups;
-  if(g['TrêsPontos'].n>=10&&g['TrêsPontos'].m/g['TrêsPontos'].n<.34)boost(['catch','movement_shoot'],1.3);if(g['MeiaDistância'].n>=10&&g['MeiaDistância'].m/g['MeiaDistância'].n<.32)boost(['pullup'],1.3);if(g['Pintura'].n>=10&&g['Pintura'].m/g['Pintura'].n<.5)boost(['finishing','weak_hand','post','screen_roll'],1.25);
-  if(profile.archetype==='sharpshooter'||profile.archetype==='stretch_five'||profile.archetype==='stretch_four')boost(['catch','movement_shoot','pick_pop'],1.2);if(profile.archetype==='dominant_big'||profile.archetype==='two_way_big')boost(['post','finishing','rebound','screen_roll','vertical_jump'],1.2);if(profile.archetype==='playmaking_guard'||profile.archetype==='point_forward')boost(['ball_handle','pick_roll','passing'],1.2);
-  if(profile.body_build==='higher_mass'){weights.low_impact_intervals=(weights.low_impact_intervals||0)+10;weights.power_intervals=0}
-  if(profile.injury_flags.length){weights.vertical_jump=0;weights.power_intervals=0;weights.acceleration=0;weights.low_impact_intervals=(weights.low_impact_intervals||0)+10;weights.rebound=(weights.rebound||0)*.55}
-  if(profile.level==='beginner'){['vertical_jump','power_intervals','acceleration'].forEach(id=>weights[id]=(weights[id]||0)*.65);weights.mobility=(weights.mobility||0)*1.15}if(profile.level==='advanced'){['pick_roll','closeout','movement_shoot','short_roll','off_ball'].forEach(id=>weights[id]=(weights[id]||0)*1.12)}
-  return Object.entries(weights).filter(([id,w])=>catalog[id]&&w>0).sort((a,b)=>b[1]-a[1]).slice(0,10)
+  const goal=$('trGoal')?.value||'five_zone';
+  const shooting=['pullup','catch','movement_shoot','pick_pop','free_throw'];
+  const finishing=['layup_right','layup_left','reverse_layup','floater','contact_finish','finishing','weak_hand'];
+  const weights={};
+  const add=(id,w)=>{if(catalog[id]&&w>0)weights[id]=(weights[id]||0)+w};
+  const addMany=(ids,w=1)=>ids.forEach(id=>add(id,w));
+  // O gerador técnico nunca importa exercícios físicos, condicionamento ou estabilidade.
+  const modes={
+   layup:finishing,
+   '45':['catch','pullup'],
+   corners:['catch','movement_shoot'],
+   balanced:shooting,
+   weak:shooting,
+   five_zone:shooting
+  };
+  const allowed=modes[goal]||shooting;
+  const selectedGoal=profile.primary_goal;
+  if(goal==='layup'||selectedGoal==='finishing'){
+   addMany(finishing,1);
+  }else if(goal==='45'){
+   addMany(['catch','pullup'],1);
+  }else if(goal==='corners'){
+   addMany(['catch','movement_shoot'],1);
+  }else{
+   addMany(allowed,1);
+  }
+  // Objetivos e pontos fracos técnicos apenas refinam o conjunto permitido.
+  const technicalMap={
+   shooting_3pt:['catch','movement_shoot'],
+   mid_range:['pullup'],
+   finishing,
+   ball_handling:[],
+   passing:[],
+   off_ball_movement:['movement_shoot'],
+   post_scoring:['post'],
+   pick_roll:['pullup','finishing']
+  };
+  const boost=(ids,factor)=>ids.forEach(id=>{if(allowed.includes(id)||goal==='layup'&&finishing.includes(id))weights[id]=(weights[id]||1)*factor});
+  if(goal!=='layup'&&selectedGoal==='shooting_3pt')boost(['catch','movement_shoot'],1.6);
+  if(goal!=='layup'&&selectedGoal==='finishing')boost(finishing,1.6);
+  (profile.technical_weaknesses||[]).forEach(k=>boost(technicalMap[k]||[],1.35));
+  (profile.technical_goals||[]).forEach(k=>boost(technicalMap[k]||[],1.25));
+  // Histórico só ajusta o foco técnico correspondente; não injeta exercícios de outra categoria.
+  if(goal!=='layup'&&stats.groups?.['TrêsPontos']?.n>=10&&stats.groups['TrêsPontos'].m/stats.groups['TrêsPontos'].n<.34)boost(['catch','movement_shoot'],1.2);
+  if(goal!=='layup'&&stats.groups?.['MeiaDistância']?.n>=10&&stats.groups['MeiaDistância'].m/stats.groups['MeiaDistância'].n<.32)boost(['pullup'],1.2);
+  if(goal==='layup'&&profile.dominant_hand!=='both')boost(['layup_left','layup_right'],1.12);
+  const ranked=Object.entries(weights).filter(([id,w])=>allowed.includes(id)&&catalog[id]?.shot&&w>0);
+  if(!ranked.length)throw new Error('Não há exercícios técnicos compatíveis com o objetivo selecionado.');
+  return ranked.sort((x,y)=>y[1]-x[1]).slice(0,goal==='layup'?5:4);
  }
  function allocate(total,entries){const sum=entries.reduce((a,x)=>a+x[1],0)||1,raw=entries.map(x=>total*x[1]/sum),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);raw.map((v,i)=>({i,f:v-out[i]})).sort((a,b)=>b.f-a.f).slice(0,left).forEach(x=>out[x.i]++);return out}
- async function generateAdaptivePlan(){profile=formProfile();await saveProfile(false);const stats=await loadPerformance();lastStats=stats;const ranked=makeDrillWeights(stats);if(!ranked.length)throw new Error('Não foi possível selecionar exercícios para este perfil.');const duration=Number($('trDuration').value),volume=Number($('trVolume').value),drillEntries=ranked.map(([id,w])=>({id,...catalog[id],weight:w}));const shotDrills=drillEntries.filter(d=>d.shot&&($('trGoal')?.value!=='layup'||d.type==='finish')),shotAlloc=allocate(volume,shotDrills.map(d=>[d.id,d.weight]));const shotMap=Object.fromEntries(shotDrills.map((d,i)=>[d.id,shotAlloc[i]]));
+ async function generateAdaptivePlan(){
+  profile=formProfile();
+  await saveProfile(false);
+  const stats=await loadPerformance();lastStats=stats;
+  const goal=$('trGoal')?.value||'five_zone';
+  const ranked=makeDrillWeights(stats);
+  const duration=Number($('trDuration')?.value)||45,volume=Number($('trVolume')?.value)||75;
+  const drillEntries=ranked.map(([id,w])=>({id,...catalog[id],weight:w}));
+  const shotAlloc=allocate(volume,drillEntries.map(d=>[d.id,d.weight]));
+  const shotMap=Object.fromEntries(drillEntries.map((d,i)=>[d.id,shotAlloc[i]]));
   const ageRest=profile.age!==null&&profile.age<18?15:profile.age!==null&&profile.age>=35?10:0;
-  const blocks=drillEntries.map(d=>({...d,target_attempts:d.shot?(shotMap[d.id]||0):0,target_reps:d.shot?0:Math.round(d.reps*(profile.level==='beginner'?.8:profile.level==='advanced'?1.15:1)),estimated_minutes:Math.max(2,Math.round(duration*(d.weight/drillEntries.reduce((a,x)=>a+x.weight,0)))) ,rest_seconds:(profile.level==='beginner'?45:profile.level==='advanced'?25:35)+ageRest})).filter(d=>d.shot?d.target_attempts>0:true);
-  const totalMinutes=blocks.reduce((a,b)=>a+b.estimated_minutes,0);if(totalMinutes>duration+blocks.length*2){const factor=duration/totalMinutes;blocks.forEach(b=>b.estimated_minutes=Math.max(2,Math.floor(b.estimated_minutes*factor)))}
-  const authResult=sb?await sb.auth.getUser():{data:{user:null}};const goal=$('trGoal')?.value||'five_zone',eligibleZones=goal==='layup'?['restricted_area']:goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:allZones.slice(),zoneWeights=eligibleZones.map(z=>{const g=stats.zones?.[z];return g&&g.n>=8?1+Math.max(0,Math.min(.55,(.5-g.m/g.n)*1.2)):1}),zoneCounts=allocate(volume,eligibleZones.map((z,i)=>[z,zoneWeights[i]])),sessionZones=eligibleZones.map((zone,i)=>({zone,target_attempts:zoneCounts[i]})).filter(x=>x.target_attempts>0);lastPlan={schema_version:3,engine:'court-adaptive-rules-v3',profile:{...profile,user_id:authResult.data?.user?.id||null},position_mix:positionMix(),history_source:stats.source,history:stats.groups,drill_blocks:blocks,total_attempts:volume,duration_minutes:duration,generated_at:new Date().toISOString(),rationale:buildRationale(stats,blocks),goal,level:profile.level,duration,total:volume,title:goal==='layup'?'Treino adaptativo de bandejas':goal==='45'?'Treino adaptativo de 45°':goal==='corners'?'Treino adaptativo de corners':goal==='weak'?'Treino adaptativo por zona':'Treino adaptativo de 15 zonas',event_type:goal==='layup'?'layup':'shot',zones:sessionZones};window.courtAdaptiveSessionPlan=lastPlan;
-  localStorage.setItem('court_active_drill_plan',JSON.stringify(lastPlan));renderPlan();return lastPlan
+  const blocks=drillEntries.map(d=>({...d,target_attempts:shotMap[d.id]||0,target_reps:0,estimated_minutes:Math.max(3,Math.round(duration*(d.weight/drillEntries.reduce((sum,x)=>sum+x.weight,0)))),rest_seconds:(profile.level==='beginner'?45:profile.level==='advanced'?25:35)+ageRest})).filter(d=>d.target_attempts>0);
+  if(!blocks.length)throw new Error('O objetivo não produziu blocos de finalização/arremesso. Revise a seleção e tente novamente.');
+  const totalMinutes=blocks.reduce((sum,d)=>sum+d.estimated_minutes,0);
+  if(totalMinutes>duration+blocks.length*2){const factor=duration/totalMinutes;blocks.forEach(d=>d.estimated_minutes=Math.max(2,Math.floor(d.estimated_minutes*factor)))}
+  const authResult=sb?await sb.auth.getUser():{data:{user:null}};
+  const eligibleZones=goal==='layup'?['restricted_area']:goal==='45'?['left_wing_upper','right_wing_upper']:goal==='corners'?['left_corner_deep','right_corner_deep']:allZones.slice();
+  const zoneWeights=eligibleZones.map(z=>{const g=stats.zones?.[z];return goal==='weak'&&g&&g.n>=8?1+Math.max(0,Math.min(.55,(.5-g.m/g.n)*1.2)):1});
+  const zoneCounts=allocate(volume,eligibleZones.map((z,i)=>[z,zoneWeights[i]]));
+  const sessionZones=eligibleZones.map((zone,i)=>({zone,target_attempts:zoneCounts[i]})).filter(x=>x.target_attempts>0);
+  const isLayup=goal==='layup'||profile.primary_goal==='finishing';
+  const title=isLayup?'Treino técnico de finalizações':goal==='45'?'Treino técnico de arremesso a 45°':goal==='corners'?'Treino técnico de arremesso dos corners':goal==='weak'?'Treino técnico de arremesso por zonas prioritárias':goal==='balanced'?'Treino técnico de arremesso misto':'Treino técnico de arremesso nas 15 zonas';
+  lastPlan={schema_version:4,engine:'court-technical-rules-v4',profile:{...profile,user_id:authResult.data?.user?.id||null},position_mix:positionMix(),history_source:stats.source,history:stats.groups,drill_blocks:blocks,total_attempts:volume,duration_minutes:duration,generated_at:new Date().toISOString(),rationale:buildRationale(stats,blocks),goal,level:profile.level,duration,total:volume,title,event_type:isLayup?'layup':'shot',zones:sessionZones};
+  window.courtAdaptiveSessionPlan=lastPlan;
+  localStorage.setItem('court_active_drill_plan',JSON.stringify(lastPlan));
+  renderPlan();
+  return lastPlan;
  }
- function buildRationale(stats,blocks){const pos=positionMix().map(([p,w])=>p+' '+Math.round(w*100)+'%').join(' + '),reasons=['Posição considerada: '+pos+'.','Arquétipo: '+profile.archetype+'.','Foco físico: '+profile.physical_focus+'; perfil corporal autodeclarado: '+profile.body_build+'.','Antropometria informada: '+(profile.height_cm?profile.height_cm+' cm':'altura não informada')+' / '+(profile.weight_kg?profile.weight_kg+' kg':'peso não informado')+'; usada como contexto de alavancas e carga, sem inferir composição corporal.','Histórico consultado: '+stats.source+'.'];
-  Object.entries(stats.groups).forEach(([k,g])=>{if(g.n)reasons.push(k+': '+g.m+'/'+g.n+' ('+Math.round(g.m/g.n*100)+'%).')});
-  if(profile.body_build==='higher_mass')reasons.push('Condicionamento foi direcionado a deslocamentos curtos de baixo impacto; não foi prescrito volume de corrida contínua.');
-  if(profile.injury_flags?.length)reasons.push('Limitações selecionadas: '+profile.injury_flags.join(', ')+'. Exercícios de alto impacto foram reduzidos; isso não é avaliação clínica.');
-  if(profile.dominant_hand!=='both')reasons.push('Incluído trabalho adicional de mão não dominante.');
-  reasons.push('Exercícios: '+blocks.map(b=>b.name).join('; ')+'.');return reasons.join(' ')
+ function buildRationale(stats,blocks){
+  const pos=positionMix().map(([p,w])=>p+' '+Math.round(w*100)+'%').join(' + ');
+  const reasons=['Treino exclusivamente técnico.','Posição considerada: '+pos+'.','Objetivo: '+(lastPlan?.title||$('trGoal')?.selectedOptions?.[0]?.textContent||'arremesso')+'.','Histórico consultado: '+stats.source+'.'];
+  Object.entries(stats.groups||{}).forEach(([k,g])=>{if(g?.n)reasons.push(k+': '+g.m+'/'+g.n+' ('+Math.round(g.m/g.n*100)+'%).')});
+  reasons.push('Exercícios técnicos: '+blocks.map(b=>b.name).join('; ')+'.');
+  return reasons.join(' ');
  }
- function renderPlan(){if(!lastPlan)return;const m=$('trAdaptiveDiagnosis');m.hidden=false;const totalShot=lastPlan.drill_blocks.reduce((a,b)=>a+b.target_attempts,0),totalReps=lastPlan.drill_blocks.reduce((a,b)=>a+b.target_reps,0);m.innerHTML='<div><small>TENTATIVAS DE ARREMESSO</small><b>'+totalShot+'</b><small>registráveis pela câmera</small></div><div><small>REPETIÇÕES TÉCNICAS</small><b>'+totalReps+'</b><small>não são arremessos</small></div><div><small>DURAÇÃO</small><b>'+lastPlan.duration_minutes+' min</b><small>estimativa</small></div><div><small>BLOCOS</small><b>'+lastPlan.drill_blocks.length+'</b><small>exercícios selecionados</small></div>';
-  $('trWorkoutBreakdown').innerHTML=lastPlan.drill_blocks.map((b,i)=>'<div class="trainer-block"><div><strong>'+(i+1)+'. '+esc(b.name)+'</strong><small>'+(b.shot?b.target_attempts+' tentativas de arremesso':b.target_reps+' repetições técnicas')+' · '+b.estimated_minutes+' min · pausa '+b.rest_seconds+' s</small><small>'+esc(b.detail)+'</small></div><span class="chip">'+(b.impact==='low'?'Baixo impacto':b.impact==='high'?'Alto impacto':'Impacto moderado')+'</span></div>').join('');
-  $('trAdaptiveRationale').textContent=lastPlan.rationale;$('trWorkoutStatus').textContent='Motor adaptativo calculou o plano sem IA. As metas de aproveitamento não são inventadas; só são exibidos resultados históricos observados.'
+ function renderPlan(){
+  if(!lastPlan)return;
+  const m=$('trAdaptiveDiagnosis'),list=$('trWorkoutBreakdown'),rationale=$('trAdaptiveRationale'),status=$('trStatus');
+  if(!m||!list||!rationale)throw new Error('A interface do diagnóstico técnico não foi montada corretamente.');
+  m.hidden=false;
+  const totalShot=lastPlan.drill_blocks.reduce((a,b)=>a+b.target_attempts,0);
+  m.innerHTML='<div><small>TENTATIVAS TÉCNICAS</small><b>'+totalShot+'</b><small>registráveis pela câmera</small></div><div><small>EXERCÍCIOS</small><b>'+lastPlan.drill_blocks.length+'</b><small>fundamentos específicos</small></div><div><small>DURAÇÃO</small><b>'+lastPlan.duration_minutes+' min</b><small>estimativa</small></div><div><small>FOCO</small><b>'+(lastPlan.event_type==='layup'?'Finalização':'Arremesso')+'</b><small>sem preparação física</small></div>';
+  list.innerHTML=lastPlan.drill_blocks.map((b,i)=>'<div class="trainer-block"><div><strong>'+(i+1)+'. '+esc(b.name)+'</strong><small>'+b.target_attempts+' tentativas · '+b.estimated_minutes+' min · pausa '+b.rest_seconds+' s</small><small>'+esc(b.detail)+'</small></div><span class="chip">Técnico</span></div>').join('');
+  rationale.textContent=lastPlan.rationale;
+  if(status)status.textContent='Treino técnico gerado. Preparação física e exercícios de estabilidade não fazem parte desta sessão.';
  }
-
- function renderExecution(){
-  const cam=$('cameraPanel'),sid=localStorage.getItem('court-active-training-session');if(!cam||!sid)return;let saved;try{saved=JSON.parse(localStorage.getItem('court_active_drill_plan')||'null')}catch(_){saved=null}if(!saved?.drill_blocks?.length)return;
-  let progress={};try{progress=JSON.parse(localStorage.getItem('court_drill_progress:'+sid)||'{}')}catch(_){}
-  let panel=$('trLiveDrillPanel');if(!panel){panel=document.createElement('section');panel.id='trLiveDrillPanel';panel.className='panel';cam.insertAdjacentElement('afterend',panel)}panel.replaceChildren();
-  const h=document.createElement('h2');h.textContent='Execução do treino';panel.append(h);const intro=document.createElement('p');intro.className='muted';intro.textContent='Siga os exercícios na ordem. Marque cada bloco quando concluir. A câmera registra arremessos; os demais exercícios são autodeclarados.';panel.append(intro);
-  saved.drill_blocks.forEach((b,i)=>{const row=document.createElement('div');row.className='trainer-block';const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small'),detail=document.createElement('small');strong.textContent=(i+1)+'. '+b.name;small.textContent=b.shot?b.target_attempts+' tentativas · '+b.estimated_minutes+' min':b.target_reps+' repetições · '+b.estimated_minutes+' min · descanso '+b.rest_seconds+' s';detail.textContent=b.detail||'';left.append(strong,small,detail);const label=document.createElement('label');label.className='tr-live-check';const check=document.createElement('input');check.type='checkbox';check.checked=!!progress[b.id];check.dataset.drillDone=b.id;const t=document.createElement('span');t.textContent='Concluído';label.append(check,t);row.append(left,label);panel.append(row);check.addEventListener('change',async()=>{progress[b.id]=check.checked;localStorage.setItem('court_drill_progress:'+sid,JSON.stringify(progress));await saveAdaptiveProgress(saved,sid,progress)})});
-  const selected=new Set([...(saved.profile?.physical_goals||[]),...(saved.profile?.physical_weaknesses||[]),...(saved.profile?.technical_goals||[]),...(saved.profile?.technical_weaknesses||[]),saved.profile?.primary_goal].filter(Boolean)),defs=[['vertical_jump_cm','Impulsão (cm)','vertical_jump'],['sprint_10m_seconds','Tempo nos 10 m (segundos)','speed']],shown=defs.filter(x=>selected.has(x[2]));
-  if(shown.length){const mh=document.createElement('h3');mh.textContent='Registrar evolução desta sessão';mh.style.marginTop='22px';panel.append(mh);const grid=document.createElement('div');grid.className='tr-metric-grid';shown.forEach(([key,label])=>{const card=document.createElement('div');card.className='tr-metric';const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.placeholder='Informe o resultado';input.dataset.metric=key;const base=saved.profile?.baseline_metrics?.[key];const small=document.createElement('small');small.textContent=base!==''&&base!==undefined?'Referência inicial: '+base:'Sem medida inicial';l.append(input);card.append(l,small);grid.append(card)});panel.append(grid);const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='Salvar medidas da sessão';save.addEventListener('click',async()=>{const values={};panel.querySelectorAll('[data-metric]').forEach(i=>{if(i.value!==''&&Number.isFinite(Number(i.value))&&Number(i.value)>=0)values[i.dataset.metric]=Number(i.value)});if(!Object.keys(values).length){intro.textContent='Informe pelo menos uma medida válida.';return}const userId=saved.profile?.user_id||'local',key='court_player_metrics:'+userId;let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}const entry={session_id:sid,recorded_at:new Date().toISOString(),values};rows.push(entry);localStorage.setItem(key,JSON.stringify(rows));const planId=localStorage.getItem('court-active-training-plan');if(sb&&planId){try{const {data:{user}}=await sb.auth.getUser();if(user){const {data,error}=await sb.from('training_plans').select('plan_data').eq('id',planId).eq('user_id',user.id).maybeSingle();if(!error&&data){const pd={...(data.plan_data||{}),performance_measurements:[...(data.plan_data?.performance_measurements||[]),entry]};await sb.from('training_plans').update({plan_data:pd}).eq('id',planId).eq('user_id',user.id)}}}catch(err){console.warn('Metric sync:',err.message)}}intro.textContent='Medidas registradas. Compare os próximos resultados com esta sessão.';save.disabled=true;save.textContent='Medidas salvas'});panel.append(save)}
- }
- async function saveAdaptiveProgress(saved,sid,progress){const planId=localStorage.getItem('court-active-training-plan');if(!sb||!planId)return;try{const {data:{user}}=await sb.auth.getUser();if(!user)return;const {data,error}=await sb.from('training_plans').select('plan_data').eq('id',planId).eq('user_id',user.id).maybeSingle();if(error||!data)return;const pd={...(data.plan_data||{}),adaptive_engine:{...(data.plan_data?.adaptive_engine||saved),drill_progress:progress}};await sb.from('training_plans').update({plan_data:pd}).eq('id',planId).eq('user_id',user.id)}catch(err){console.warn('Progress sync:',err.message)}}
- // Persist deterministic plan metadata through the existing atomic RPC; keep its transaction and arguments.
- if(sb&&typeof sb.rpc==='function'&&!sb.rpc.__adaptiveEngineWrapped){const original=sb.rpc.bind(sb),wrapped=function(name,args,...rest){if(name==='create_trainer_session'&&lastPlan){const enriched={...args,p_plan_data:{...(args?.p_plan_data||{}),adaptive_engine:lastPlan,player_profile:lastPlan.profile,profile_schema_version:2}};return original(name,enriched,...rest)}return original(name,args,...rest)};wrapped.__adaptiveEngineWrapped=true;sb.rpc=wrapped}
- const observer=new MutationObserver(()=>mount());observer.observe(document.documentElement,{childList:true,subtree:true});mount();
- window.addEventListener('court-screen-change',e=>{if(e.detail?.screen==='trainer')mount();if(e.detail?.screen==='camera')setTimeout(renderExecution,0)});
- window.addEventListener('court-camera-events-synced',()=>{});
-})();
-</script>
-
-<script>
-/* COURT ANALYTICS — INDEPENDENT PHYSICAL TRAINING */
-(()=> {
- 'use strict';
- const $=id=>document.getElementById(id), nav=document.querySelector('.appnav'), main=document.querySelector('main.wrap'), sb=window.courtSupabase; let physicalUserId='local';
- if(!nav||!main||$('screen-physical-training'))return;
- const screen=document.createElement('section');screen.className='screen';screen.id='screen-physical-training';
- screen.innerHTML=`<div class="screen-title"><div><div class="section-kicker">PREPARAÇÃO FÍSICA</div><h1>Treino físico</h1><p class="muted">Planeje força, potência, velocidade, agilidade, mobilidade e capacidades específicas do basquete. Esta área funciona sem abrir a câmera e não cria registros de arremesso.</p></div></div>
- <section class="panel"><h2>Monte sua sessão</h2><p class="muted">Selecione os focos que deseja treinar. O sistema monta uma sessão com exercícios, séries, repetições, descanso e instruções práticas.</p><div id="physicalFocuses" class="physical-focus-grid"></div><div id="physicalReboundMetric" class="physical-rebound-metric" hidden><label for="physicalReboundBaselineValue">Quantos rebotes você costuma pegar por sessão? <span class="muted">(opcional)</span></label><input id="physicalReboundBaselineValue" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="Ex.: 6"><small>Essa pergunta aparece apenas quando você seleciona o foco de rebote. A resposta será usada como referência de evolução.</small></div><div class="physical-controls"><label>Duração<select id="physicalDuration"><option value="20">20 minutos</option><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option></select></label><label>Nível<select id="physicalLevel"><option value="beginner">Iniciante</option><option value="intermediate" selected>Intermediário</option><option value="advanced">Avançado</option></select></label><label>Quantas vezes repetir esta sessão por semana?<select id="physicalFrequency"><option value="2">2 sessões</option><option value="3" selected>3 sessões</option><option value="4">4 sessões</option></select></label></div><div class="camctl"><button class="btn" id="physicalGenerate" type="button">Montar treino físico</button></div><p id="physicalStatus" class="trainer-status" aria-live="polite">Escolha pelo menos um foco para montar sua sessão.</p></section>
- <section class="panel" id="physicalPlanPanel" hidden><div class="physical-plan-head"><div><div class="section-kicker">SESSÃO PROPOSTA</div><h2 id="physicalPlanTitle">Seu treino físico</h2><p class="muted" id="physicalPlanMeta"></p></div><button class="btn" id="physicalStart" type="button">Iniciar treino</button></div><div id="physicalPlanBlocks"></div><p class="muted" id="physicalSafety"></p></section>
- <section class="panel" id="physicalExecutionPanel" hidden><div class="physical-plan-head"><div><div class="section-kicker">SESSÃO EM ANDAMENTO</div><h2>Execução do treino</h2><p class="muted" id="physicalProgressText"></p></div><button class="btn ghost" id="physicalFinish" type="button">Finalizar sessão</button></div><div id="physicalExecutionBlocks"></div></section>
- <section class="panel"><h2>Histórico físico</h2><p class="muted">Sessões físicas são armazenadas separadamente das estatísticas de arremesso.</p><div id="physicalHistory" class="list"></div></section>`;
- main.append(screen);
- const navButton=document.createElement('button');navButton.type='button';navButton.textContent='Treino físico';navButton.dataset.screen='physical-training';nav.append(navButton);
- const focusDefs=[
-  ['strength','Força','Força geral e unilateral','▰'],
-  ['power','Potência e impulsão','Saltos, potência e aterrissagem','↟'],
-  ['speed','Velocidade','Aceleração curta de 5–10 m','⚡'],
-  ['agility','Agilidade','Desaceleração e mudança de direção','⤴'],
-  ['conditioning','Condicionamento','Repetir esforços com recuperação','◷'],
-  ['rebounding','Rebote','Box-out, leitura e disputa de posição','⬆'],
-  ['core','Estabilidade do tronco','Controle anti-rotação e quadril','◉'],
-  ['mobility','Mobilidade','Tornozelo, quadril e coluna torácica','◎']
- ];
- const exercises={
-  strength:[{name:'Agachamento com peso corporal ou carga leve',sets:3,reps:'8–10',rest:75,detail:'Pés firmes, joelhos acompanhando a direção dos pés e coluna neutra. Use carga que permita repetir com técnica.'},{name:'Afundo reverso',sets:2,reps:'8 por perna',rest:60,detail:'Passo para trás, tronco estável e descida controlada.'},{name:'Ponte de glúteos',sets:2,reps:'12',rest:45,detail:'Estenda o quadril sem hiperestender a lombar.'}],
-  power:[{name:'Salto vertical com aterrissagem estável',sets:3,reps:'4',rest:90,detail:'Saltos de alta intenção, poucas repetições e aterrissagem silenciosa. Interrompa se perder qualidade.'},{name:'Pogo jumps de baixa amplitude',sets:2,reps:'10',rest:60,detail:'Contato breve com o solo, tornozelos reativos e joelhos alinhados.'}],
-  speed:[{name:'Aceleração de 5–10 metros',sets:4,reps:'1 tiro',rest:90,detail:'Saída progressiva, inclinação corporal e aceleração máxima sem perder mecânica.'},{name:'Marcha A / skipping técnico',sets:2,reps:'15 m',rest:45,detail:'Trabalhe postura, ação coordenada dos braços e contato ativo do pé.'}],
-  agility:[{name:'Deslocamento lateral com parada',sets:3,reps:'4 por lado',rest:60,detail:'Desloque-se lateralmente e freie em base atlética, sem deixar os joelhos colapsarem.'},{name:'Corte de 45° e reaceleração',sets:3,reps:'3 por lado',rest:75,detail:'Reduza a velocidade antes do corte; empurre o solo para reacelerar.'}],
-  conditioning:[{name:'Shuttle curto controlado',sets:5,reps:'15 s',rest:45,detail:'Esforço forte, mas repetível. Preserve técnica e reduza intensidade se a velocidade cair muito.'}],
-  rebounding:[{name:'Box-out e selagem',sets:3,reps:'6 por lado',rest:45,detail:'Localize o adversário, estabeleça contato legal com quadril e tronco, gire e encontre a bola.'},{name:'Salto de rebote e proteção da bola',sets:3,reps:'5',rest:60,detail:'Leia a trajetória, salte no tempo correto e aterrisse protegendo a bola.'}],
-  core:[{name:'Dead bug',sets:3,reps:'8 por lado',rest:30,detail:'Mantenha a lombar estável enquanto alterna braço e perna.'},{name:'Prancha lateral',sets:2,reps:'20–30 s por lado',rest:30,detail:'Alinhe ombro, quadril e tornozelo sem rodar o tronco.'}],
-  mobility:[{name:'Mobilidade de tornozelo na parede',sets:2,reps:'10 por lado',rest:20,detail:'Leve o joelho à frente sem tirar o calcanhar do chão.'},{name:'Mobilidade 90/90 de quadril',sets:2,reps:'8 por lado',rest:20,detail:'Alterne rotações internas e externas sem forçar amplitude.'},{name:'Rotação torácica em quatro apoios',sets:2,reps:'8 por lado',rest:20,detail:'Gire pela região torácica mantendo a pelve estável.'}]
- };
- let plan=null,active=null;
- const key=()=> 'court_physical_training:'+physicalUserId;
- function renderFocuses(){const root=$('physicalFocuses');root.replaceChildren();focusDefs.forEach(([id,name,desc,ico])=>{const b=document.createElement('button');b.type='button';b.className='physical-choice';b.dataset.focus=id;b.setAttribute('aria-pressed','false');const i=document.createElement('span');i.textContent=ico;const t=document.createElement('strong');t.textContent=name;const d=document.createElement('small');d.textContent=desc;b.append(i,t,d);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));$('physicalReboundMetric').hidden=!root.querySelector('[data-focus="rebounding"][aria-pressed="true"]');$('physicalStatus').textContent='Focos selecionados: '+root.querySelectorAll('[aria-pressed="true"]').length});root.append(b)})}
- function selected(){return [...$('physicalFocuses').querySelectorAll('[aria-pressed="true"]')].map(x=>x.dataset.focus)}
- function profile(){try{return JSON.parse(localStorage.getItem('court_analytics_player_profile')||'{}')}catch(_){return {}}}
- function build(){const picks=selected();if(!picks.length){$('physicalStatus').textContent='Selecione pelo menos um foco.';return}const level=$('physicalLevel').value,limit=Number($('physicalDuration').value),p=profile(),restricted=(p.injury_flags||[]).length>0;let blocks=picks.flatMap(k=>(exercises[k]||[]).map(x=>({...x,id:k+'_'+x.name.toLowerCase().replace(/[^a-z0-9]+/g,'_')})));
- if(restricted){blocks=blocks.filter(x=>!['Salto vertical com aterrissagem estável','Pogo jumps de baixa amplitude','Aceleração de 5–10 metros','Salto de rebote e proteção da bola'].includes(x.name));}
- if(level==='beginner')blocks=blocks.map(x=>({...x,sets:Math.max(1,x.sets-1)}));
- if(level==='advanced')blocks=blocks.map(x=>({...x,sets:x.sets+1}));
- if(!blocks.length){$('physicalStatus').textContent='As limitações selecionadas exigem revisar os focos de impacto. Nenhum exercício foi prescrito automaticamente.';return}
- const estimate=blocks.reduce((n,x)=>n+x.sets*(Number.parseInt(x.reps,10)||8)*3/60+x.sets*x.rest/60,0);
- plan={kind:'physical',version:1,title:'Preparação física para basquete',focuses:picks,level,duration_minutes:Math.ceil(estimate),target_duration_minutes:limit,frequency:Number($('physicalFrequency').value),baseline_rebounds_per_session:picks.includes('rebounding')&&$('physicalReboundBaselineValue').value!==''?Number($('physicalReboundBaselineValue').value):null,created_at:new Date().toISOString(),profile_injury_flags:p.injury_flags||[],blocks};
- $('physicalPlanPanel').hidden=false;$('physicalExecutionPanel').hidden=true;$('physicalPlanMeta').textContent=picks.map(k=>focusDefs.find(x=>x[0]===k)?.[1]).join(' · ')+' | '+blocks.length+' exercícios | '+plan.frequency+' repetições da sessão/semana | estimativa '+Math.ceil(estimate)+' min (meta '+limit+' min)';
- const root=$('physicalPlanBlocks');root.replaceChildren();blocks.forEach((x,i)=>{const row=document.createElement('div');row.className='trainer-block';const d=document.createElement('div'),b=document.createElement('strong'),s=document.createElement('small'),p=document.createElement('p');b.textContent=(i+1)+'. '+x.name;s.textContent=x.sets+' séries × '+x.reps+' · descanso '+x.rest+' s';p.textContent=x.detail;d.append(b,s,p);row.append(d);root.append(row)});
- $('physicalSafety').textContent=restricted?'Foram excluídos alguns exercícios de alto impacto porque há limitações declaradas. Isso não substitui avaliação de profissional de saúde.':'Faça aquecimento antes da sessão. Interrompa se houver dor aguda, tontura ou perda de controle técnico. A carga deve permitir execução consistente.';
- $('physicalStatus').textContent=estimate>limit?'Plano montado, mas a duração estimada ('+Math.ceil(estimate)+' min) supera a meta de '+limit+' min. Reduza a quantidade de focos ou aumente a duração.':'Plano montado. Revise os exercícios antes de iniciar.';
- }
- async function persistPlan(){const data=plan;if(!data)return;if(sb){try{const {data:{user}}=await sb.auth.getUser();if(user){data.user_id=user.id;const {data:row,error}=await sb.from('training_plans').insert({user_id:user.id,title:data.title,objective:'physical_training',skill_level:data.level,duration_minutes:data.duration_minutes,target_attempts:1,status:'active',plan_data:data}).select('id').single();if(error)throw error;data.cloud_plan_id=row.id;if(active){active.cloud_plan_id=row.id;saveActive()}}}catch(e){$('physicalStatus').textContent='Treino iniciado localmente; sincronização na nuvem falhou: '+e.message;}}
- }
- function renderHistory(){const root=$('physicalHistory');root.replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem(key())||'[]')}catch(_){}if(!rows.length){root.textContent='Nenhuma sessão física salva neste dispositivo.';return}rows.slice(0,8).forEach(x=>{const row=document.createElement('div');row.className='trainer-block';const d=document.createElement('div'),b=document.createElement('strong'),s=document.createElement('small');b.textContent=x.title||'Treino físico';s.textContent=new Date(x.created_at).toLocaleString('pt-BR')+' · '+(x.focuses||[]).map(k=>focusDefs.find(f=>f[0]===k)?.[1]||k).join(', ');d.append(b,s);row.append(d);root.append(row)})}
- function renderActive(){if(!active)return;$('physicalExecutionPanel').hidden=false;$('physicalPlanPanel').hidden=true;const root=$('physicalExecutionBlocks');root.replaceChildren();active.blocks.forEach((x,i)=>{const row=document.createElement('div');row.className='trainer-block';const d=document.createElement('div'),b=document.createElement('strong'),s=document.createElement('small'),p=document.createElement('p'),label=document.createElement('label'),check=document.createElement('input'),txt=document.createElement('span');b.textContent=(i+1)+'. '+x.name;s.textContent=x.sets+' séries × '+x.reps+' · descanso '+x.rest+' s';p.textContent=x.detail;check.type='checkbox';check.checked=!!active.completed?.[x.id];check.addEventListener('change',()=>{active.completed[x.id]=check.checked;saveActive()});txt.textContent='Concluído';label.className='tr-live-check';label.append(check,txt);d.append(b,s,p);row.append(d,label);root.append(row)});saveActive()}
- async function start(){if(!plan)return;active={...plan,id:crypto.randomUUID(),started_at:new Date().toISOString(),completed:{}};renderActive();await persistPlan();saveActive()}
- function saveActive(){localStorage.setItem(key()+':active',JSON.stringify(active));const done=Object.values(active.completed).filter(Boolean).length;$('physicalProgressText').textContent=done+' de '+active.blocks.length+' exercícios concluídos.'}
- async function finish(){if(!active)return;active.ended_at=new Date().toISOString();active.status='completed';let rows=[];try{rows=JSON.parse(localStorage.getItem(key())||'[]')}catch(_){}rows.unshift(active);localStorage.setItem(key(),JSON.stringify(rows.slice(0,40)));localStorage.removeItem(key()+':active');if(sb&&active.cloud_plan_id){try{const {data:{user}}=await sb.auth.getUser();if(user){await sb.from('training_plans').update({status:'completed',plan_data:active}).eq('id',active.cloud_plan_id).eq('user_id',user.id)}}catch(e){console.warn('Physical session sync:',e.message)}}active=null;$('physicalExecutionPanel').hidden=true;renderHistory();$('physicalStatus').textContent='Sessão física finalizada e registrada separadamente das estatísticas de arremesso.'}
- navButton.addEventListener('click',()=>{document.querySelectorAll('.screen').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-hidden','true')});screen.classList.add('active');screen.setAttribute('aria-hidden','false');nav.querySelectorAll('button').forEach(x=>{const on=x===navButton;x.classList.toggle('active',on);x.setAttribute('aria-current',on?'page':'false')});window.dispatchEvent(new CustomEvent('court-screen-change',{detail:{screen:'physical-training'}}));window.scrollTo(0,0);renderHistory()});
- window.addEventListener('court-screen-change',e=>{if(e.detail?.screen!=='physical-training')screen.classList.remove('active')});
- $('physicalGenerate').addEventListener('click',build);$('physicalStart').addEventListener('click',start);$('physicalFinish').addEventListener('click',finish);
- async function initializePhysical(){if(sb){try{const {data:{user}}=await sb.auth.getUser();if(user)physicalUserId=user.id;sb.auth.onAuthStateChange((_event,session)=>{physicalUserId=session?.user?.id||'local';renderHistory()})}catch(e){console.warn('Physical training identity:',e.message)}}renderFocuses();renderHistory();try{active=JSON.parse(localStorage.getItem(key()+':active')||'null');if(active&&!active.ended_at){renderActive();$('physicalStatus').textContent='Sessão física anterior recuperada. Continue de onde parou.'}}catch(e){console.warn('Physical session restore:',e.message)}}
- initializePhysical();
-})();
-</script>
-</body></html>
+>
