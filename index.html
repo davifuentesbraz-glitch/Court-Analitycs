@@ -1977,6 +1977,10 @@ async function refreshProgress(){const sid=localStorage.getItem('court-active-tr
   $('trSaveProfile').onclick=saveProfile;
   $('trResetProfile').onclick=()=>{profile={...defaults};['trPName','trPAge','trPHeight','trPWeight','trPObjective','trPStrengths','trPWeaknesses','trPNotes'].forEach(id=>$(id).value='');$('trPPosition').value=defaults.position;$('trPHand').value=defaults.dominant_hand;$('trPLevel').value=defaults.level;$('trPArchetype').value=defaults.archetype;saveProfile()};
   $('trAskLari').onclick=askLari;
+  const archetypeShares={sharpshooter:[10,35,20,15,15,5],scoring_guard:[10,25,15,20,20,10],playmaking_guard:[10,15,15,25,15,20],two_way_guard:[10,25,15,20,10,20],slashing_guard:[10,15,10,20,10,35],three_and_d:[10,35,20,15,10,10],complete_wing:[15,25,15,20,10,15],point_forward:[10,20,15,20,15,20],power_wing:[10,20,15,20,10,25],stretch_four:[10,30,15,20,15,10],dominant_big:[20,10,5,15,5,45],stretch_five:[10,30,15,20,15,10],two_way_big:[15,20,10,15,10,30]};
+  const applyArchetypeShares=()=>{const shares=archetypeShares[$('trPArchetype').value]||archetypeShares.complete_wing;DRILLS.forEach((d,i)=>{const field=document.querySelector('.trDrillShare[data-drill="'+d.id+'"]');if(field)field.value=shares[i]})};
+  $('trPArchetype').addEventListener('change',applyArchetypeShares);
+  applyArchetypeShares();
   $('trGenerate').addEventListener('click',()=>setTimeout(buildWorkoutPlan,0));
   $('trDuration').addEventListener('change',()=>{if(lastPlan)buildWorkoutPlan()});
   hydrateCloudProfile();
