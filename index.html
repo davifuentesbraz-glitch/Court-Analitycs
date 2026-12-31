@@ -1041,7 +1041,7 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 <script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});</script>
 <script>
 (async()=>{const $=id=>document.getElementById(id);const {data:{session:initialSession}}=await window.courtSupabase.auth.getSession();const ownerId=initialSession?.user?.id||'local';const KEY='court-analytics-sessions:'+ownerId;// Legacy unscoped browser data is intentionally not imported into any account.
-let sessions=[];let events=[];let eventTypes=[];let stream=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let directionBottomAt=0;let directionTopStreak=0;let lastBall=null;let lastCount=0;let analysisStartedAt=0;let lastProcessedAt=0;let trackPoints=[];let trackLastSeen=0;let trackId=1;let shotCandidate=null;let unknownEvents=0;let lastClassifiedAt=0;let ballHistory=[];
+let sessions=[];let events=[];let eventTypes=[];let stream=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let rim=null;let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let countCooldownUntil=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let directionBottomAt=0;let directionTopStreak=0;let trackPoints=[];let unknownEvents=0;
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const focusLabel=v=>({mixed:'Treino misto',layup:'Bandejas',midrange:'Média distância',three_point:'Três pontos',free_throw:'Lances livres'}[v]||'Não classificado');const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -1118,20 +1118,19 @@ $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
  events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionBottomAt=0;directionTopStreak=0;lastMotionSample=0;
- motionCanvas=document.createElement('canvas');motionCanvas.width=320;motionCanvas.height=180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
+ motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
  aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem óptica ativa · sensibilidade elevada · confirmação direcional de cima para baixo.');
  detectLoop();
 };
-let rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
-let videoObjectUrl=null,processedFrames=0;
+let videoObjectUrl=null;
 function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionBottomAt=0;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
   const now=performance.now();
-  if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused&&!video.ended&&now-lastMotionSample>=60){
+  if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused&&!video.ended&&now-lastMotionSample>=80){
    lastMotionSample=now;
    motionCtx.drawImage(video,0,0,motionCanvas.width,motionCanvas.height);
    const frame=motionCtx.getImageData(0,0,motionCanvas.width,motionCanvas.height);
