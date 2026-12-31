@@ -1166,21 +1166,14 @@ function detectMotionComponents(zone,frame,previous){
   }
   const cellW=maxX-minX+1,cellH=maxY-minY+1,width=cellW*step,height=cellH*step,area=width*height;
   const compactness=pixels/Math.max(1,cellW*cellH),aspect=Math.min(width,height)/Math.max(width,height);
-  if(pixels<3||width<2||height<2||width>44||height>44||area>1800||compactness<.025)continue;
+  if(pixels<3||width<2||height<2||width>48||height>48||area>2304||compactness<.025)continue;
   found.push({x:b.left+(sumX/pixels)*step,y:b.top+(sumY/pixels)*step,width,height,area,pixels,compactness,aspect,source:'motion'});
  }
- return found;
+ return found.sort((a,b)=>b.pixels-a.pixels).slice(0,8);
 }
 function bestMotionObject(zone,frame,previous){
  const candidates=detectMotionComponents(zone,frame,previous);
- if(!candidates.length)return null;
- candidates.forEach(candidate=>{
-  const sizeScore=1-Math.min(1,Math.abs(Math.log(Math.max(1,candidate.area)/120))/3);
-  const shapeScore=candidate.aspect*.55+candidate.compactness*.45;
-  candidate.score=shapeScore*.65+sizeScore*.35;
- });
- candidates.sort((x,y)=>y.score-x.score);
- return candidates[0];
+ return candidates[0]||null;
 }
 function expandDetectionZone(zone,factor=2.4){
  const cx=(zone.x1+zone.x2)/2,cy=(zone.y1+zone.y2)/2;
