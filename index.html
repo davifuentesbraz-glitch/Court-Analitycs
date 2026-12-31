@@ -1120,7 +1120,7 @@ $('clearRim').onclick=()=>{setCalibrationActive(false);rim=null;approachZone=nul
 $('aiOn').onclick=async()=>{
  if(calibrating){setStatus('Finalize ou cancele a marcação das zonas antes de iniciar a contagem.');return}
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
- if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
+ if(!successZone){setStatus('Marque a zona verde sobre o aro antes de iniciar. A zona laranja é opcional e serve para detectar tentativas que não chegam ao aro.');return}if(approachZone&&approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
  events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionTopAt=0;directionBottomAt=0;directionTopStreak=0;successBallTrack=null;lastMotionSample=0;
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
@@ -1197,8 +1197,10 @@ function detectMotionComponents(zone,frame,previous){
  }
  return found.sort((x,y)=>y.pixels-x.pixels).slice(0,12);
 }
-function expandDetectionZone(zone,factor=1.7){
- const cx=(zone.x1+zone.x2)/2,cy=(zone.y1+zone.y2)/2,w=(zone.x2-zone.x1)*factor,h=(zone.y2-zone.y1)*factor;
+function expandDetectionZone(zone,factor=2.4){
+ const cx=(zone.x1+zone.x2)/2,cy=(zone.y1+zone.y2)/2;
+ const w=Math.max((zone.x2-zone.x1)*factor,video.videoWidth*.20);
+ const h=Math.max((zone.y2-zone.y1)*factor,video.videoHeight*.34);
  return {x1:Math.max(0,cx-w/2),x2:Math.min(video.videoWidth,cx+w/2),y1:Math.max(0,cy-h/2),y2:Math.min(video.videoHeight,cy+h/2)};
 }
 function bestMotionObject(zone,frame,previous){
@@ -1227,7 +1229,7 @@ async function detectLoop(){
      }
      return changed/Math.max(1,total/4);
     };
-    const approachObject=bestMotionObject(approachZone,frame,previousMotionFrame);
+    const approachObject=approachZone?bestMotionObject(approachZone,frame,previousMotionFrame):null;
     // Expande a zona verde para tolerar marcações estreitas em torno do aro.
     // A trajetória é validada pelo deslocamento real do mesmo componente entre frames.
     const successObject=bestMotionObject(expandDetectionZone(successZone,1.7),frame,previousMotionFrame);
@@ -1300,7 +1302,7 @@ async function detectLoop(){
   }
  }
 }
-$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.preload='metadata';video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('calibrateSuccess').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto e pausado. Marque a zona laranja de aproximação e a zona verde sobre o aro. A passagem descendente na zona verde pode confirmar o acerto mesmo se a bola não aparecer na zona laranja.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{video.playbackRate=1;if(aiRunning)return;count();$('aiOn').textContent='Analisar novamente';setStatus('Vídeo finalizado · '+events.filter(Boolean).length+' acertos · '+(events.length-events.filter(Boolean).length)+' erros · '+events.length+' tentativas.');};video.onerror=()=>{aiRunning=false;video.playbackRate=1;setStatus('Erro ao ler o vídeo. Tente um MP4 H.264 com áudio opcional e resolução 720p ou 1080p.')};};
+$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.preload='metadata';video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('calibrateSuccess').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto e pausado. Marque a zona verde sobre o aro. A zona laranja é opcional e ajuda a registrar erros; a passagem descendente na região verde confirma acertos.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{video.playbackRate=1;if(aiRunning)return;count();$('aiOn').textContent='Analisar novamente';setStatus('Vídeo finalizado · '+events.filter(Boolean).length+' acertos · '+(events.length-events.filter(Boolean).length)+' erros · '+events.length+' tentativas.');};video.onerror=()=>{aiRunning=false;video.playbackRate=1;setStatus('Erro ao ler o vídeo. Tente um MP4 H.264 com áudio opcional e resolução 720p ou 1080p.')};};
 window.addEventListener('beforeunload',stop);render();
 })();
 </script>
