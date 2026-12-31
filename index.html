@@ -1200,7 +1200,7 @@ function detectMotionComponents(zone,frame,previous){
 function expandDetectionZone(zone,factor=2.4){
  const cx=(zone.x1+zone.x2)/2,cy=(zone.y1+zone.y2)/2;
  const w=Math.max((zone.x2-zone.x1)*factor,video.videoWidth*.20);
- const h=Math.max((zone.y2-zone.y1)*factor,video.videoHeight*.34);
+ const h=Math.max((zone.y2-zone.y1)*factor,video.videoHeight*.18);
  return {x1:Math.max(0,cx-w/2),x2:Math.min(video.videoWidth,cx+w/2),y1:Math.max(0,cy-h/2),y2:Math.min(video.videoHeight,cy+h/2)};
 }
 function bestMotionObject(zone,frame,previous){
@@ -1232,11 +1232,14 @@ async function detectLoop(){
     const approachObject=approachZone?bestMotionObject(approachZone,frame,previousMotionFrame):null;
     // Expande a zona verde para tolerar marcações estreitas em torno do aro.
     // A trajetória é validada pelo deslocamento real do mesmo componente entre frames.
-    const successObject=bestMotionObject(expandDetectionZone(successZone,1.7),frame,previousMotionFrame);
-    const approachAbove=!!approachObject,successAbove=!!successObject;
+    const successObject=bestMotionObject(expandDetectionZone(successZone,2.4),frame,previousMotionFrame);
+    const coreCenterX=((successZone.x1+successZone.x2)/2)*motionCanvas.width/video.videoWidth;
+    const coreTolerance=Math.min(15,Math.max(12,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.45));
+    const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance;
+    const approachAbove=!!approachObject,successAbove=inRimCorridor;
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
     let directionDownTriggered=false;
-    if(successObject){
+    if(inRimCorridor){
      const prior=successBallTrack,dx=prior?Math.abs(successObject.x-prior.x):Infinity,dy=prior?successObject.y-prior.y:0;
      const maxDx=Math.max(18,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.5);
      const maxDy=Math.max(70,(successZone.y2-successZone.y1)*motionCanvas.height/video.videoHeight*1.5);
@@ -1245,7 +1248,7 @@ async function detectLoop(){
      }else if(!prior||now-prior.at>500||dy< -5||dx>maxDx){
       successBallTrack={x:successObject.x,y:successObject.y,at:now};
      }else successBallTrack={x:successObject.x,y:successObject.y,at:now};
-    }else if(successBallTrack&&now-successBallTrack.at>500)successBallTrack=null;
+    }else if(successBallTrack&&(now-successBallTrack.at>500||successObject))successBallTrack=null;
     // Require two consecutive active samples, but re-arm after two quiet samples.
     // The previous decay-based streak could take many frames to re-arm after a
     // long movement, suppressing the second green-zone pulse of a layup.
