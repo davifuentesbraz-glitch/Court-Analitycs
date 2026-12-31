@@ -1234,7 +1234,7 @@ async function detectLoop(){
     // A trajetória é validada pelo deslocamento real do mesmo componente entre frames.
     const successObject=bestMotionObject(expandDetectionZone(successZone,2.4),frame,previousMotionFrame);
     const coreCenterX=((successZone.x1+successZone.x2)/2)*motionCanvas.width/video.videoWidth;
-    const coreTolerance=Math.min(15,Math.max(12,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.45));
+    const coreTolerance=Math.min(12.5,Math.max(9,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.38));
     const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance;
     const approachAbove=!!approachObject,successAbove=inRimCorridor;
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
