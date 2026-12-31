@@ -1135,7 +1135,7 @@ let videoObjectUrl=null,processedFrames=0;
 // Filtro de dimensão do objeto em pixels do canvas de análise (não da resolução original).
 // A caixa de movimento é rejeitada quando parece ocupar uma parte excessiva da zona.
 // Componentes conectados isolam objetos em movimento; a cor não participa da detecção.
-const BALL_SAMPLE_STEP=2;
+const BALL_SAMPLE_STEP=1;
 function zoneBounds(zone){
  const sx=motionCanvas.width/video.videoWidth,sy=motionCanvas.height/video.videoHeight;
  return {left:Math.max(0,Math.floor(zone.x1*sx)),right:Math.min(motionCanvas.width,Math.ceil(zone.x2*sx)),top:Math.max(0,Math.floor(zone.y1*sy)),bottom:Math.min(motionCanvas.height,Math.ceil(zone.y2*sy))};
@@ -1148,7 +1148,7 @@ function detectMotionComponents(zone,frame,previous){
  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
   const i=((b.top+gy*step)*motionCanvas.width+b.left+gx*step)*4;
   const diff=Math.abs(frame.data[i]-previous.data[i])+Math.abs(frame.data[i+1]-previous.data[i+1])+Math.abs(frame.data[i+2]-previous.data[i+2]);
-  if(diff>48)mask[gy*gw+gx]=1;
+  if(diff>36)mask[gy*gw+gx]=1;
  }
  const queue=new Int32Array(mask.length),found=[];
  for(let seed=0;seed<mask.length;seed++){
@@ -1172,11 +1172,11 @@ function detectMotionComponents(zone,frame,previous){
   // mas componentes muito alongados/grandes (pessoas e oclusões) continuam rejeitados.
   const zoneW=b.right-b.left,zoneH=b.bottom-b.top;
   const maxWidth=Math.min(72,Math.max(28,zoneW*.62)),maxHeight=Math.min(72,Math.max(28,zoneH*.62));
-  if(pixels<3||width<2||height<2||width>maxWidth||height>maxHeight||area>4096||compactness<.035||aspect<.18)continue;
+  if(pixels<2||width<2||height<2||width>maxWidth||height>maxHeight||area>4096||compactness<.025||aspect<.14)continue;
   found.push({x:b.left+(sumX/pixels)*step,y:b.top+(sumY/pixels)*step,width,height,area,pixels,compactness,aspect,source:'motion'});
  }
  return found.sort((a,b)=>{
-  const score=o=>o.compactness*2.2+o.aspect*2.0+Math.min(1,o.pixels/18)*.35-Math.abs(Math.log(Math.max(1,o.area)/180))*.12;
+  const score=o=>o.compactness*2.0+o.aspect*1.8+Math.min(1,o.pixels/12)*.35-Math.abs(Math.log(Math.max(1,o.area)/100))*.10;
   return score(b)-score(a);
  }).slice(0,8);
 }
@@ -1275,7 +1275,8 @@ async function detectLoop(runId=detectionRunId){
    }
    previousMotionFrame=frame;
    const m=events.filter(Boolean).length;
-   $('aiStatus').textContent='Contagem óptica ativa · '+video.playbackRate.toFixed(1)+'x · '+m+' acertos / '+(events.length-m)+' erros';
+   $('aiStatus').textContent='Análise ativa · '+processedFrames+' quadros · laranja: '+(approachObject?'objeto':'—')+' · verde: '+(successObject?'objeto':'—')+' · tentativa pendente: '+(pendingRimEvent?'sim':'não')+' · '+m+' acertos / '+(events.length-m)+' erros';
+   processedFrames++;
   }
  }catch(err){aiRunning=false;analysisPaused=false;cancelDetectionLoop();video.pause();$('aiOn').textContent='Retomar contagem';setStatus('Falha na análise óptica: '+err.message)}
  finally{
