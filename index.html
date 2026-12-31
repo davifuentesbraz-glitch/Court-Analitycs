@@ -1162,8 +1162,9 @@ async function detectLoop(){
     const successObjects=detectMotionComponents(expandDetectionZone(successZone),frame,previousMotionFrame);
     const successObject=successObjects.reduce((best,object)=>!best||object.y>best.y?object:best,null);
     const coreCenterX=((successZone.x1+successZone.x2)/2)*motionCanvas.width/video.videoWidth;
+    const coreTop=successZone.y1*motionCanvas.height/video.videoHeight,coreBottom=successZone.y2*motionCanvas.height/video.videoHeight;
     const coreTolerance=Math.min(15,Math.max(12,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.45));
-    const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance;
+    const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance&&successObject.y>=coreTop-6&&successObject.y<=coreBottom+6;
     const approachAbove=!!approachObject,successAbove=inRimCorridor;
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
     let directionDownTriggered=false;
