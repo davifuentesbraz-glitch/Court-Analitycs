@@ -1171,7 +1171,7 @@ function detectMotionComponents(zone,frame,previous){
   // Tolerância proporcional à região: a redução do vídeo não pode eliminar a bola,
   // mas componentes muito alongados/grandes (pessoas e oclusões) continuam rejeitados.
   const zoneW=b.right-b.left,zoneH=b.bottom-b.top;
-  const maxWidth=Math.min(72,Math.max(28,zoneW*.62)),maxHeight=Math.min(72,Math.max(28,zoneH*.62));
+  const maxWidth=Math.min(72,Math.max(28,zoneW*.95)),maxHeight=Math.min(72,Math.max(28,zoneH*.95));
   if(pixels<2||width<2||height<2||width>maxWidth||height>maxHeight||area>4096||compactness<.025||aspect<.14)continue;
   found.push({x:b.left+(sumX/pixels)*step,y:b.top+(sumY/pixels)*step,width,height,area,pixels,compactness,aspect,source:'motion'});
  }
@@ -1180,9 +1180,17 @@ function detectMotionComponents(zone,frame,previous){
   return score(b)-score(a);
  }).slice(0,8);
 }
-function bestMotionObject(zone,frame,previous){
+function bestMotionObject(zone,frame,previous,prior=null){
  const candidates=detectMotionComponents(zone,frame,previous);
- return candidates[0]||null;
+ if(!candidates.length)return null;
+ if(prior){
+  const base=o=>o.compactness*2.0+o.aspect*1.8+Math.min(1,o.pixels/12)*.35-Math.abs(Math.log(Math.max(1,o.area)/100))*.10;
+  candidates.sort((a,b)=>{
+   const continuity=o=>1-Math.min(1,Math.hypot(o.x-prior.x,o.y-prior.y)/48);
+   return (base(b)+continuity(b)*.55)-(base(a)+continuity(a)*.55);
+  });
+ }
+ return candidates[0];
 }
 function expandDetectionZone(zone,factor=2.4){
  const cx=(zone.x1+zone.x2)/2,cy=(zone.y1+zone.y2)/2;
@@ -1215,7 +1223,7 @@ async function detectLoop(runId=detectionRunId){
     const approachObject=approachZone?bestMotionObject(approachZone,frame,previousMotionFrame):null;
     // Expande a zona verde para tolerar marcações estreitas em torno do aro.
     // A trajetória é validada pelo deslocamento real do mesmo componente entre frames.
-    const successObject=bestMotionObject(expandDetectionZone(successZone,2.4),frame,previousMotionFrame);
+    const successObject=bestMotionObject(expandDetectionZone(successZone,2.4),frame,previousMotionFrame,successBallTrack);
     const coreCenterX=((successZone.x1+successZone.x2)/2)*motionCanvas.width/video.videoWidth;
     const coreTolerance=Math.min(28,Math.max(16,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.82));
     const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance;
