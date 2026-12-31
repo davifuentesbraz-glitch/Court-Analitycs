@@ -1124,11 +1124,11 @@ $('aiOn').onclick=async()=>{
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
- aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem óptica ativa · sensibilidade elevada · confirmação direcional de cima para baixo.');
+ aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem óptica ativa · movimento na zona laranja e confirmação descendente na zona verde.');
  detectLoop();
 };
 let videoObjectUrl=null;
-function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionBottomAt=0;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
+function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
@@ -1188,9 +1188,9 @@ async function detectLoop(){
     const eventNow=Date.now();
     // Máquina de estados:
     // LARANJA -> VERDE = arremesso convencional convertido.
-    // VERDE -> LARANJA -> VERDE = bandeja convertida.
+    // Bandejas seguem a mesma sequência laranja -> verde dos arremessos.
     // Verde isolado não é cesta nem erro: pode ser movimento do jogador.
-    // Bandeja: o ciclo inteiro verde -> laranja -> verde deve terminar em até 3 segundos, contados da primeira passagem verde. Arremesso convencional mantém 4 segundos.
+    // Todas as tentativas aguardam até 4 segundos pela confirmação descendente na zona verde.
     // Após iniciar uma sequência, a ausência da confirmação final vira erro.
     if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started>=4000){
      registerOpticalEvent(false);expiredNow=true;
