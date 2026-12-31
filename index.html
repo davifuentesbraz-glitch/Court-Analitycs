@@ -1146,7 +1146,7 @@ function measureMotionObject(zone,frame,previous){
  const valid=width>=BALL_SIZE_MIN_PX&&height>=BALL_SIZE_MIN_PX&&width<=BALL_SIZE_MAX_PX&&height<=BALL_SIZE_MAX_PX&&area<=BALL_MAX_BOX_AREA_PX;
  return {ratio:changed/Math.max(1,total),width,height,area,valid};
 }
-function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomAt=0;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
+function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
