@@ -1125,7 +1125,7 @@ $('aiOn').onclick=async()=>{
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
- aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem óptica ativa · filtro de tamanho da bola · confirmação de cima para baixo.');
+ aiRunning=true;$('aiOn').textContent='Pausar contagem';setStatus('Contagem óptica ativa · componentes de movimento isolados · trajetória descendente.');
  detectLoop();
 };
 let rimEventState={phase:'idle',started:0,lastSeen:0,observations:0,prev:null,enteredAbove:false,minY:0,maxY:0,history:[]};
@@ -1135,20 +1135,44 @@ let videoObjectUrl=null,processedFrames=0;
 const BALL_SIZE_MIN_PX=2;
 const BALL_SIZE_MAX_PX=24;
 const BALL_MAX_BOX_AREA_PX=360;
-function measureMotionObject(zone,frame,previous){
+// Componentes conectados isolam pequenos objetos em movimento e evitam que o bounding box
+// global da zona seja dominado por braços, tronco ou outros movimentos do jogador.
+const BALL_DIFF_THRESHOLD=55,BALL_SAMPLE_STEP=2,BALL_COMPONENT_MIN_PIXELS=2;
+const BALL_COMPONENT_MAX_WIDTH=32,BALL_COMPONENT_MAX_HEIGHT=32,BALL_COMPONENT_MAX_AREA=700;
+function detectMotionComponents(zone,frame,previous){
  const sx=motionCanvas.width/video.videoWidth,sy=motionCanvas.height/video.videoHeight;
- const x1=Math.max(0,Math.floor(zone.x1*sx)),x2=Math.min(motionCanvas.width,Math.ceil(zone.x2*sx));
- const y1=Math.max(0,Math.floor(zone.y1*sy)),y2=Math.min(motionCanvas.height,Math.ceil(zone.y2*sy));
- let changed=0,minX=x2,minY=y2,maxX=-1,maxY=-1,total=0;
- for(let y=y1;y<y2;y+=2)for(let x=x1;x<x2;x+=2){
-  const i=(y*motionCanvas.width+x)*4;
+ const left=Math.max(0,Math.floor(zone.x1*sx)),right=Math.min(motionCanvas.width,Math.ceil(zone.x2*sx));
+ const top=Math.max(0,Math.floor(zone.y1*sy)),bottom=Math.min(motionCanvas.height,Math.ceil(zone.y2*sy));
+ const step=BALL_SAMPLE_STEP,gw=Math.max(0,Math.ceil((right-left)/step)),gh=Math.max(0,Math.ceil((bottom-top)/step));
+ if(gw<1||gh<1)return [];
+ const mask=new Uint8Array(gw*gh),visited=new Uint8Array(gw*gh);
+ for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
+  const x=left+gx*step,y=top+gy*step,i=(y*motionCanvas.width+x)*4;
   const diff=Math.abs(frame.data[i]-previous.data[i])+Math.abs(frame.data[i+1]-previous.data[i+1])+Math.abs(frame.data[i+2]-previous.data[i+2]);
-  total++;
-  if(diff>75){changed++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
+  if(diff>=BALL_DIFF_THRESHOLD)mask[gy*gw+gx]=1;
  }
- const width=maxX>=minX?maxX-minX+1:0,height=maxY>=minY?maxY-minY+1:0,area=width*height;
- const valid=width>=BALL_SIZE_MIN_PX&&height>=BALL_SIZE_MIN_PX&&width<=BALL_SIZE_MAX_PX&&height<=BALL_SIZE_MAX_PX&&area<=BALL_MAX_BOX_AREA_PX;
- return {ratio:changed/Math.max(1,total),width,height,area,valid};
+ const components=[],queue=new Int32Array(gw*gh);
+ for(let seed=0;seed<mask.length;seed++){
+  if(!mask[seed]||visited[seed])continue;
+  let head=0,tail=0,minX=gw,minY=gh,maxX=-1,maxY=-1,sumX=0,sumY=0,pixels=0;
+  queue[tail++]=seed;visited[seed]=1;
+  while(head<tail){
+   const idx=queue[head++],x=idx%gw,y=(idx/gw)|0;
+   pixels++;sumX+=x;sumY+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+    if(!ox&&!oy)continue;const nx=x+ox,ny=y+oy;
+    if(nx<0||ny<0||nx>=gw||ny>=gh)continue;
+    const ni=ny*gw+nx;if(mask[ni]&&!visited[ni]){visited[ni]=1;queue[tail++]=ni}
+   }
+  }
+  const width=(maxX-minX+1)*step,height=(maxY-minY+1)*step,area=width*height;
+  if(pixels<BALL_COMPONENT_MIN_PIXELS||width>BALL_COMPONENT_MAX_WIDTH||height>BALL_COMPONENT_MAX_HEIGHT||area>BALL_COMPONENT_MAX_AREA)continue;
+  components.push({x:left+(sumX/pixels)*step,y:top+(sumY/pixels)*step,width,height,area,pixels,compactness:pixels/Math.max(1,(maxX-minX+1)*(maxY-minY+1))});
+ }
+ return components.sort((x,y)=>y.pixels-x.pixels).slice(0,8);
+}
+function bestMotionObject(zone,frame,previous){
+ return detectMotionComponents(zone,frame,previous).find(o=>o.compactness>=.08)||null;
 }
 function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
@@ -1172,27 +1196,25 @@ async function detectLoop(){
      }
      return changed/Math.max(1,total/4);
     };
-    const approachMotion=measureMotionObject(approachZone,frame,previousMotionFrame);
-    const successMotion=measureMotionObject(successZone,frame,previousMotionFrame);
-    // Objetos muito pequenos ou grandes demais para uma bola não podem iniciar nem confirmar uma tentativa.
-    const approachAbove=approachMotion.ratio>=.05&&approachMotion.valid;
-    const successAbove=successMotion.ratio>=.05&&successMotion.valid;
-    // A confirmação exige movimento observado primeiro na metade superior e depois na inferior da zona verde.
+    const approachObject=bestMotionObject(approachZone,frame,previousMotionFrame);
+    const successObject=bestMotionObject(successZone,frame,previousMotionFrame);
+    const approachAbove=!!approachObject,successAbove=!!successObject;
+    // A trajetória só é confirmada quando um componente pequeno cruza a metade superior
+    // e depois a metade inferior da região verde.
     const measureSuccessHalves=()=>{
-     const sx=motionCanvas.width/video.videoWidth,sy=motionCanvas.height/video.videoHeight;
-     const x1=Math.max(0,Math.floor(successZone.x1*sx)),x2=Math.min(motionCanvas.width,Math.ceil(successZone.x2*sx));
-     const y1=Math.max(0,Math.floor(successZone.y1*sy)),y2=Math.min(motionCanvas.height,Math.ceil(successZone.y2*sy)),mid=Math.floor((y1+y2)/2);
-     const density=(from,to)=>{let changed=0,total=0,sumX=0;for(let y=from;y<to;y+=2)for(let x=x1;x<x2;x+=2){const i=(y*motionCanvas.width+x)*4;const diff=Math.abs(frame.data[i]-previousMotionFrame.data[i])+Math.abs(frame.data[i+1]-previousMotionFrame.data[i+1])+Math.abs(frame.data[i+2]-previousMotionFrame.data[i+2]);if(diff>75){changed++;sumX+=x}total++;}return {ratio:changed/Math.max(1,total),centerX:changed?sumX/changed:null}};
-     return {top:density(y1,mid),bottom:density(mid,y2)};
+     const mid=(successZone.y1+successZone.y2)/2;
+     const topObject=bestMotionObject({x1:successZone.x1,y1:successZone.y1,x2:successZone.x2,y2:mid},frame,previousMotionFrame);
+     const bottomObject=bestMotionObject({x1:successZone.x1,y1:mid,x2:successZone.x2,y2:successZone.y2},frame,previousMotionFrame);
+     return {top:{object:topObject,centerX:topObject?.x??null},bottom:{object:bottomObject,centerX:bottomObject?.x??null}};
     };
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
     const halves=hasPendingApproach?measureSuccessHalves():{top:{ratio:0,centerX:null},bottom:{ratio:0,centerX:null}};
     if(!hasPendingApproach){directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;}
     else{
-     if(halves.top.ratio>=.05&&directionTopAt===0){directionTopAt=now;directionTopX=halves.top.centerX;directionTopStreak=1;}
+     if(halves.top.object&&directionTopAt===0){directionTopAt=now;directionTopX=halves.top.centerX;directionTopStreak=1;}
      const directionXLimit=Math.max(2,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.15);
-     if(halves.bottom.ratio>=.05&&directionTopAt>0&&now>directionTopAt&&now-directionTopAt<=900&&directionTopX!==null&&halves.bottom.centerX!==null&&Math.abs(halves.bottom.centerX-directionTopX)<=directionXLimit)directionBottomAt=now;
-     if(directionTopAt>0&&now-directionTopAt>900){directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;}
+     if(halves.bottom.object&&directionTopAt>0&&now>directionTopAt&&now-directionTopAt<=1200&&directionTopX!==null&&halves.bottom.centerX!==null&&Math.abs(halves.bottom.centerX-directionTopX)<=Math.max(directionXLimit,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.25))directionBottomAt=now;
+     if(directionTopAt>0&&now-directionTopAt>1200){directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;}
     }
     const directionDownTriggered=hasPendingApproach&&directionTopStreak>=1&&directionBottomAt>directionTopAt;
     if(directionDownTriggered){directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;}
