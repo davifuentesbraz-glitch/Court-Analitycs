@@ -1120,7 +1120,7 @@ $('clearRim').onclick=()=>{setCalibrationActive(false);rim=null;approachZone=nul
 $('aiOn').onclick=async()=>{
  if(calibrating){setStatus('Finalize ou cancele a marcação das zonas antes de iniciar a contagem.');return}
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
- if(!successZone){setStatus('Marque a zona verde sobre o aro antes de iniciar. A zona laranja é opcional e serve para detectar tentativas que não chegam ao aro.');return}if(approachZone&&approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
+ if(!approachZone||!successZone){setStatus('Marque as duas zonas obrigatórias: primeiro a zona laranja de detecção e depois a zona verde de confirmação no aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
  events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionTopAt=0;directionBottomAt=0;directionTopStreak=0;successBallTrack=null;lastMotionSample=0;
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
@@ -1259,23 +1259,22 @@ async function detectLoop(){
     if(zoneMotionQuiet.approach>=2)zoneMotionLatched.approach=false;
     if(zoneMotionQuiet.success>=2)zoneMotionLatched.success=false;
     const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
-    const successTriggered=directionDownTriggered&&successAbove&&!zoneMotionLatched.success&&Date.now()>=countCooldownUntil;
+    const successTriggered=hasPendingApproach&&directionDownTriggered&&successAbove&&!zoneMotionLatched.success&&Date.now()>=countCooldownUntil;
     if(approachTriggered){zoneMotionLatched.approach=true;zoneMotionQuiet.approach=0;}
     if(successTriggered){zoneMotionLatched.success=true;zoneMotionQuiet.success=0;}
     let expiredNow=false;
     const eventNow=Date.now();
     // Máquina de estados:
-    // LARANJA -> VERDE = arremesso convencional convertido.
-    // VERDE -> LARANJA -> VERDE = bandeja convertida.
-    // Verde isolado não é cesta nem erro: pode ser movimento do jogador.
+    // LARANJA -> VERDE = tentativa válida convertida.
+    // LARANJA sem confirmação VERDE dentro do prazo = erro.
+    // Verde isolado nunca gera tentativa, acerto ou erro.
     // Bandeja: o ciclo inteiro verde -> laranja -> verde deve terminar em até 3 segundos, contados da primeira passagem verde. Arremesso convencional mantém 4 segundos.
     // Após iniciar uma sequência, a ausência da confirmação final vira erro.
     if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started>=4000){
      registerOpticalEvent(false);expiredNow=true;
      setStatus('ERRO registrado: a sequência foi iniciada, mas não recebeu a confirmação final na zona verde.');
     }
-    // A passagem descendente pela zona do aro confirma o acerto mesmo quando
-    // a bola não foi vista na zona laranja (ex.: bola parcialmente fora do enquadramento).
+    // A sequência é obrigatória: primeiro detecção na zona laranja, depois passagem descendente na zona verde.
     if(successTriggered&&!expiredNow){
      registerOpticalEvent(true);
      setStatus('ACERTO registrado: bola identificada e trajetória descendente confirmada na região do aro.');
@@ -1305,7 +1304,7 @@ async function detectLoop(){
   }
  }
 }
-$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.preload='metadata';video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('calibrateSuccess').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto e pausado. Marque a zona verde sobre o aro. A zona laranja é opcional e ajuda a registrar erros; a passagem descendente na região verde confirma acertos.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{video.playbackRate=1;if(aiRunning)return;count();$('aiOn').textContent='Analisar novamente';setStatus('Vídeo finalizado · '+events.filter(Boolean).length+' acertos · '+(events.length-events.filter(Boolean).length)+' erros · '+events.length+' tentativas.');};video.onerror=()=>{aiRunning=false;video.playbackRate=1;setStatus('Erro ao ler o vídeo. Tente um MP4 H.264 com áudio opcional e resolução 720p ou 1080p.')};};
+$('vidIn').onchange=()=>{const f=$('vidIn').files[0];if(!f)return;stop();if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);video.srcObject=null;videoObjectUrl=URL.createObjectURL(f);video.src=videoObjectUrl;video.preload='metadata';video.hidden=false;canvas.hidden=false;video.onloadedmetadata=()=>{syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('calibrateSuccess').disabled=false;$('clearRim').disabled=false;drawOverlay();setStatus('Vídeo pronto e pausado. Marque obrigatoriamente as duas zonas: laranja para detectar o início da tentativa e verde para confirmar a passagem pelo aro. A ordem exigida é laranja → verde.');$('aiOn').textContent='Analisar vídeo completo'};video.onended=()=>{video.playbackRate=1;if(aiRunning)return;count();$('aiOn').textContent='Analisar novamente';setStatus('Vídeo finalizado · '+events.filter(Boolean).length+' acertos · '+(events.length-events.filter(Boolean).length)+' erros · '+events.length+' tentativas.');};video.onerror=()=>{aiRunning=false;video.playbackRate=1;setStatus('Erro ao ler o vídeo. Tente um MP4 H.264 com áudio opcional e resolução 720p ou 1080p.')};};
 window.addEventListener('beforeunload',stop);render();
 })();
 </script>
