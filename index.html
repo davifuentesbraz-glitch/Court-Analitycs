@@ -1174,12 +1174,10 @@ function detectMotionComponents(zone,frame,previous){
 function bestMotionObject(zone,frame,previous){
  const candidates=detectMotionComponents(zone,frame,previous);
  if(!candidates.length)return null;
- const prior=successBallTrack;
  candidates.forEach(candidate=>{
   const sizeScore=1-Math.min(1,Math.abs(Math.log(Math.max(1,candidate.area)/120))/3);
   const shapeScore=candidate.aspect*.55+candidate.compactness*.45;
-  const continuityScore=prior?1-Math.min(1,Math.hypot(candidate.x-prior.x,candidate.y-prior.y)/36):.5;
-  candidate.score=shapeScore*.55+sizeScore*.25+continuityScore*.20;
+  candidate.score=shapeScore*.65+sizeScore*.35;
  });
  candidates.sort((x,y)=>y.score-x.score);
  return candidates[0];
