@@ -1117,7 +1117,7 @@ $('clearRim').onclick=()=>{rim=null;approachZone=null;successZone=null;pendingRi
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent='Iniciar contagem';if(video.src)video.pause();setStatus('Contagem pausada.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
- events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionBottomAt=0;directionTopStreak=0;lastMotionSample=0;
+ events=[];eventTypes=[];unknownEvents=0;count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionTopAt=0;directionBottomAt=0;directionTopStreak=0;lastMotionSample=0;
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended||video.currentTime>0)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
@@ -1146,7 +1146,7 @@ function measureMotionObject(zone,frame,previous){
  const valid=width>=BALL_SIZE_MIN_PX&&height>=BALL_SIZE_MIN_PX&&width<=BALL_SIZE_MAX_PX&&height<=BALL_SIZE_MAX_PX&&area<=BALL_MAX_BOX_AREA_PX;
  return {ratio:changed/Math.max(1,total),width,height,area,valid};
 }
-function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionBottomAt=0;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
+function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomAt=0;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
@@ -1183,14 +1183,14 @@ async function detectLoop(){
     };
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
     const halves=hasPendingApproach?measureSuccessHalves():{top:0,bottom:0};
-    if(!hasPendingApproach){directionTopAt=0;directionBottomAt=0;directionTopStreak=0;}
+    if(!hasPendingApproach){directionTopAt=0;directionTopAt=0;directionBottomAt=0;directionTopStreak=0;}
     else{
-     if(halves.top>=.05){directionTopAt=now;directionTopStreak=Math.min(2,directionTopStreak+1);}
+     if(halves.top>=.05&&directionTopAt===0){directionTopAt=now;directionTopStreak=1;}
      if(halves.bottom>=.05&&directionTopAt>0&&now>directionTopAt&&now-directionTopAt<=900)directionBottomAt=now;
-     if(directionTopAt>0&&now-directionTopAt>900){directionTopAt=0;directionBottomAt=0;directionTopStreak=0;}
+     if(directionTopAt>0&&now-directionTopAt>900){directionTopAt=0;directionTopAt=0;directionBottomAt=0;directionTopStreak=0;}
     }
     const directionDownTriggered=hasPendingApproach&&directionTopStreak>=1&&directionBottomAt>directionTopAt;
-    if(directionDownTriggered){directionTopAt=0;directionBottomAt=0;directionTopStreak=0;}
+    if(directionDownTriggered){directionTopAt=0;directionTopAt=0;directionBottomAt=0;directionTopStreak=0;}
     // Require two consecutive active samples, but re-arm after two quiet samples.
     // The previous decay-based streak could take many frames to re-arm after a
     // long movement, suppressing the second green-zone pulse of a layup.
