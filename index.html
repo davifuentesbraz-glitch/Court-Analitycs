@@ -1166,10 +1166,17 @@ function detectMotionComponents(zone,frame,previous){
   }
   const cellW=maxX-minX+1,cellH=maxY-minY+1,width=cellW*step,height=cellH*step,area=width*height;
   const compactness=pixels/Math.max(1,cellW*cellH),aspect=Math.min(width,height)/Math.max(width,height);
-  if(pixels<3||width<2||height<2||width>48||height>48||area>2304||compactness<.025)continue;
+  // Tolerância proporcional à região: a redução do vídeo não pode eliminar a bola,
+  // mas componentes muito alongados/grandes (pessoas e oclusões) continuam rejeitados.
+  const zoneW=b.right-b.left,zoneH=b.bottom-b.top;
+  const maxWidth=Math.min(72,Math.max(28,zoneW*.62)),maxHeight=Math.min(72,Math.max(28,zoneH*.62));
+  if(pixels<3||width<2||height<2||width>maxWidth||height>maxHeight||area>4096||compactness<.035||aspect<.18)continue;
   found.push({x:b.left+(sumX/pixels)*step,y:b.top+(sumY/pixels)*step,width,height,area,pixels,compactness,aspect,source:'motion'});
  }
- return found.sort((a,b)=>b.pixels-a.pixels).slice(0,8);
+ return found.sort((a,b)=>{
+  const score=o=>o.compactness*2.2+o.aspect*2.0+Math.min(1,o.pixels/18)*.35-Math.abs(Math.log(Math.max(1,o.area)/180))*.12;
+  return score(b)-score(a);
+ }).slice(0,8);
 }
 function bestMotionObject(zone,frame,previous){
  const candidates=detectMotionComponents(zone,frame,previous);
@@ -1208,30 +1215,31 @@ async function detectLoop(){
     // A trajetória é validada pelo deslocamento real do mesmo componente entre frames.
     const successObject=bestMotionObject(expandDetectionZone(successZone,2.4),frame,previousMotionFrame);
     const coreCenterX=((successZone.x1+successZone.x2)/2)*motionCanvas.width/video.videoWidth;
-    const coreTolerance=Math.min(12.5,Math.max(9,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.38));
+    const coreTolerance=Math.min(28,Math.max(16,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.82));
     const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance;
     const approachAbove=!!approachObject,successAbove=inRimCorridor;
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
     let directionDownTriggered=false;
     if(inRimCorridor){
      const prior=successBallTrack,dx=prior?Math.abs(successObject.x-prior.x):Infinity,dy=prior?successObject.y-prior.y:0;
-     const maxDx=Math.max(18,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.5);
-     const maxDy=Math.max(70,(successZone.y2-successZone.y1)*motionCanvas.height/video.videoHeight*1.5);
-     if(prior&&now-prior.at<=500&&dy>=2&&dy<=maxDy&&dx<=maxDx){
+     const maxDx=Math.max(26,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.9);
+     const maxDy=Math.max(100,(successZone.y2-successZone.y1)*motionCanvas.height/video.videoHeight*2.1);
+     if(prior&&now-prior.at<=900&&dy>=1.5&&dy<=maxDy&&dx<=maxDx){
       directionDownTriggered=true;successBallTrack=null;
-     }else if(!prior||now-prior.at>500||dy< -5||dx>maxDx){
+     }else if(!prior||now-prior.at>900||dy< -8||dx>maxDx){
       successBallTrack={x:successObject.x,y:successObject.y,at:now};
      }else successBallTrack={x:successObject.x,y:successObject.y,at:now};
     }else if(successBallTrack&&(now-successBallTrack.at>500||successObject))successBallTrack=null;
     // Require two consecutive active samples, but re-arm after two quiet samples.
     // The previous decay-based streak could take many frames to re-arm after a
     // long movement, suppressing the second green-zone pulse of a layup.
-    zoneMotionStreak.approach=approachAbove?zoneMotionStreak.approach+1:0;
-    zoneMotionStreak.success=successAbove?zoneMotionStreak.success+1:0;
+    // Permite uma amostra perdida sem zerar imediatamente a persistência do objeto.
+    zoneMotionStreak.approach=approachAbove?Math.min(3,zoneMotionStreak.approach+1):Math.max(0,zoneMotionStreak.approach-1);
+    zoneMotionStreak.success=successAbove?Math.min(3,zoneMotionStreak.success+1):Math.max(0,zoneMotionStreak.success-1);
     zoneMotionQuiet.approach=approachAbove?0:zoneMotionQuiet.approach+1;
     zoneMotionQuiet.success=successAbove?0:zoneMotionQuiet.success+1;
-    if(zoneMotionQuiet.approach>=2)zoneMotionLatched.approach=false;
-    if(zoneMotionQuiet.success>=2)zoneMotionLatched.success=false;
+    if(zoneMotionQuiet.approach>=3)zoneMotionLatched.approach=false;
+    if(zoneMotionQuiet.success>=3)zoneMotionLatched.success=false;
     const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
     const successTriggered=hasPendingApproach&&directionDownTriggered&&successAbove&&!zoneMotionLatched.success&&Date.now()>=countCooldownUntil;
     if(approachTriggered){zoneMotionLatched.approach=true;zoneMotionQuiet.approach=0;}
@@ -1244,7 +1252,7 @@ async function detectLoop(){
     // Verde isolado nunca gera tentativa, acerto ou erro.
     // Bandeja: o ciclo inteiro verde -> laranja -> verde deve terminar em até 3 segundos, contados da primeira passagem verde. Arremesso convencional mantém 4 segundos.
     // Após iniciar uma sequência, a ausência da confirmação final vira erro.
-    if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started>=4000){
+    if(pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started>=5500){
      registerOpticalEvent(false);expiredNow=true;
      setStatus('ERRO registrado: a sequência foi iniciada, mas não recebeu a confirmação final na zona verde.');
     }
