@@ -1120,7 +1120,7 @@ $('calibrateSuccess').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câme
 $('clearRim').onclick=()=>{setCalibrationActive(false);rim=null;approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;successBallTrack=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
 $('aiOn').onclick=async()=>{
  if(calibrating){setStatus('Finalize ou cancele a marcação das zonas antes de iniciar a contagem.');return}
- if(aiRunning){aiRunning=false;analysisPaused=true;cancelDetectionLoop();$('aiOn').textContent='Retomar contagem';if(video.src)video.pause();setStatus('Contagem pausada. As tentativas já registradas foram preservadas.');return}
+ if(aiRunning){aiRunning=false;analysisPaused=true;cancelDetectionLoop();$('aiOn').textContent='Retomar contagem';video.pause();setStatus('Contagem pausada. As tentativas já registradas foram preservadas.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas obrigatórias: primeiro a zona laranja de detecção e depois a zona verde de confirmação no aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
  const resuming=analysisPaused&&!video.ended;
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
@@ -1244,12 +1244,12 @@ async function detectLoop(runId=detectionRunId){
     // The previous decay-based streak could take many frames to re-arm after a
     // long movement, suppressing the second green-zone pulse of a layup.
     // Permite uma amostra perdida sem zerar imediatamente a persistência do objeto.
-    zoneMotionStreak.approach=approachAbove?Math.min(3,zoneMotionStreak.approach+1):Math.max(0,zoneMotionStreak.approach-1);
-    zoneMotionStreak.success=successAbove?Math.min(3,zoneMotionStreak.success+1):Math.max(0,zoneMotionStreak.success-1);
+    zoneMotionStreak.approach=approachAbove?Math.min(3,zoneMotionStreak.approach+1):zoneMotionStreak.approach;
+    zoneMotionStreak.success=successAbove?Math.min(3,zoneMotionStreak.success+1):zoneMotionStreak.success;
     zoneMotionQuiet.approach=approachAbove?0:zoneMotionQuiet.approach+1;
     zoneMotionQuiet.success=successAbove?0:zoneMotionQuiet.success+1;
-    if(zoneMotionQuiet.approach>=3)zoneMotionLatched.approach=false;
-    if(zoneMotionQuiet.success>=3)zoneMotionLatched.success=false;
+    if(zoneMotionQuiet.approach>=3){zoneMotionLatched.approach=false;zoneMotionStreak.approach=0}
+    if(zoneMotionQuiet.success>=3){zoneMotionLatched.success=false;zoneMotionStreak.success=0}
     const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
     const successTriggered=hasPendingApproach&&directionDownTriggered&&successAbove&&!zoneMotionLatched.success&&Date.now()>=countCooldownUntil;
     if(approachTriggered){zoneMotionLatched.approach=true;zoneMotionQuiet.approach=0;}
