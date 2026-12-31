@@ -1146,7 +1146,7 @@ function detectMotionComponents(zone,frame,previous){
  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
   const i=((b.top+gy*step)*motionCanvas.width+b.left+gx*step)*4;
   const diff=Math.abs(frame.data[i]-previous.data[i])+Math.abs(frame.data[i+1]-previous.data[i+1])+Math.abs(frame.data[i+2]-previous.data[i+2]);
-  if(diff>75)mask[gy*gw+gx]=1;
+  if(diff>48)mask[gy*gw+gx]=1;
  }
  const queue=new Int32Array(mask.length),found=[];
  for(let seed=0;seed<mask.length;seed++){
@@ -1166,7 +1166,7 @@ function detectMotionComponents(zone,frame,previous){
   }
   const cellW=maxX-minX+1,cellH=maxY-minY+1,width=cellW*step,height=cellH*step,area=width*height;
   const compactness=pixels/Math.max(1,cellW*cellH),aspect=Math.min(width,height)/Math.max(width,height);
-  if(pixels<2||width<2||height<2||width>24||height>24||area>360||aspect<.42||compactness<.06)continue;
+  if(pixels<3||width<2||height<2||width>44||height>44||area>1800||compactness<.025)continue;
   found.push({x:b.left+(sumX/pixels)*step,y:b.top+(sumY/pixels)*step,width,height,area,pixels,compactness,aspect,source:'motion'});
  }
  return found;
@@ -1187,10 +1187,6 @@ function expandDetectionZone(zone,factor=2.4){
  const w=Math.max((zone.x2-zone.x1)*factor,video.videoWidth*.20);
  const h=Math.max((zone.y2-zone.y1)*factor,video.videoHeight*.18);
  return {x1:Math.max(0,cx-w/2),x2:Math.min(video.videoWidth,cx+w/2),y1:Math.max(0,cy-h/2),y2:Math.min(video.videoHeight,cy+h/2)};
-}
-function bestMotionObject(zone,frame,previous){
- const colored=detectOrangeBall(zone,frame);
- return colored[0]||detectMotionComponents(zone,frame,previous)[0]||null;
 }
 function registerOpticalEvent(made){countCooldownUntil=Date.now()+1200;successBallTrack=null;const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomAt=0;directionTopX=null;directionTopStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
