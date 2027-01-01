@@ -1041,7 +1041,7 @@ main.wrap{display:block!important;width:100%!important;max-width:1400px!importan
 <script>window.courtSupabase=window.supabase.createClient('https://tcxarrizpixjgjlihqpj.supabase.co','sb_publishable_Huw_F92uzu-eiyfNkkaR0w_K8o7S5nb',{auth:{storage:window.sessionStorage}});</script>
 <script>
 (async()=>{const $=id=>document.getElementById(id);const {data:{session:initialSession}}=await window.courtSupabase.auth.getSession();const ownerId=initialSession?.user?.id||'local';const KEY='court-analytics-sessions:'+ownerId;// Legacy unscoped browser data is intentionally not imported into any account.
-let sessions=[];let events=[];let eventTypes=[];let stream=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let successBallTrack=null;
+let sessions=[];let events=[];let eventTypes=[];let stream=null;let aiRunning=false;let calibrating=false;let calibrationMode="approach";let approachZone=null;let successZone=null;let motionCanvas=null;let motionCtx=null;let previousMotionFrame=null;let pendingRimEvent=null;let lastMotionSample=0;let zoneMotionStreak={approach:0,success:0};let zoneMotionQuiet={approach:0,success:0};let zoneMotionLatched={approach:false,success:false};let directionTopAt=0;let directionBottomStreak=0;
 try{sessions=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){sessions=[]}
 const today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 $('date').value=today();const focusLabel=v=>({mixed:'Treino misto',layup:'Bandejas',midrange:'Média distância',three_point:'Três pontos',free_throw:'Lances livres'}[v]||'Não classificado');const pct=s=>s.att?s.made/s.att*100:0,fmt=n=>n.toFixed(1).replace('.',',')+'%';
@@ -1117,11 +1117,11 @@ async function stop(){aiRunning=false;setCalibrationActive(false);video.playback
 $('camOn').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível. Use HTTPS.');await stop();video.srcObject=null;video.removeAttribute('src');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.hidden=false;canvas.hidden=false;await video.play();syncCanvas();$('aiOn').disabled=false;$('calibrate').disabled=false;$('clearRim').disabled=false;$('calibrateSuccess').disabled=false;$('camErr').textContent='Câmera ativa.';setStatus('Câmera pronta. Marque a zona laranja na aproximação da bola e depois a zona verde na passagem pelo aro.');drawOverlay()}catch(e){$('camErr').textContent='Não foi possível abrir a câmera: '+e.message+' Verifique a permissão do navegador.'}};
 $('calibrate').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}if(calibrating&&calibrationMode==='approach'){setCalibrationActive(false);setStatus('Marcação laranja cancelada.');return}setCalibrationActive(true,'approach');setStatus('Arraste uma vez para marcar ou ajustar a zona laranja. A marcação termina ao soltar.');};
 $('calibrateSuccess').onclick=()=>{if(!video.videoWidth){setStatus('Abra a câmera ou carregue um vídeo primeiro.');return}if(calibrating&&calibrationMode==='success'){setCalibrationActive(false);setStatus('Marcação verde cancelada.');return}setCalibrationActive(true,'success');setStatus('Arraste uma vez para marcar ou ajustar a zona verde. A marcação termina ao soltar.');};
-$('clearRim').onclick=()=>{setCalibrationActive(false);approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;successBallTrack=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
+$('clearRim').onclick=()=>{setCalibrationActive(false);approachZone=null;successZone=null;pendingRimEvent=null;previousMotionFrame=null;directionTopAt=0;directionBottomStreak=0;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};setStatus('Zonas removidas. Marque novamente as duas regiões.');drawOverlay()};
 $('aiOn').onclick=async()=>{
  if(aiRunning){aiRunning=false;$('aiOn').textContent=video.src?'Retomar análise':'Retomar contagem';if(video.src)video.pause();setStatus('Contagem pausada. O vídeo será retomado do ponto atual.');return}
  if(!approachZone||!successZone){setStatus('Marque as duas zonas antes de iniciar: verificação e passagem pelo aro.');return}if(approachZone.x1<successZone.x2&&approachZone.x2>successZone.x1&&approachZone.y1<successZone.y2&&approachZone.y2>successZone.y1){setStatus('As zonas estão sobrepostas. Ajuste os retângulos para que a zona verde fique separada da zona laranja antes de iniciar.');return}
- events=[];eventTypes=[];count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};successBallTrack=null;lastMotionSample=0;
+ events=[];eventTypes=[];count();pendingRimEvent=null;countCooldownUntil=0;previousMotionFrame=null;zoneMotionStreak={approach:0,success:0};zoneMotionQuiet={approach:0,success:0};zoneMotionLatched={approach:false,success:false};directionTopAt=0;directionBottomStreak=0;lastMotionSample=0;
  motionCanvas=document.createElement('canvas');const portrait=video.videoHeight>video.videoWidth;motionCanvas.width=portrait?180:320;motionCanvas.height=portrait?320:180;motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
  if(video.src){video.pause();if(video.ended)video.currentTime=0;try{video.playbackRate=1;await video.play()}catch(err){setStatus('Não foi possível reproduzir o vídeo: '+err.message);return}}
  else if(video.paused){try{await video.play()}catch(err){setStatus('Não foi possível iniciar a câmera: '+err.message);return}}
@@ -1129,26 +1129,7 @@ $('aiOn').onclick=async()=>{
  detectLoop();
 };
 let videoObjectUrl=null;
-function zoneBounds(zone){const sx=motionCanvas.width/video.videoWidth,sy=motionCanvas.height/video.videoHeight;return{left:Math.max(0,Math.floor(zone.x1*sx)),right:Math.min(motionCanvas.width,Math.ceil(zone.x2*sx)),top:Math.max(0,Math.floor(zone.y1*sy)),bottom:Math.min(motionCanvas.height,Math.ceil(zone.y2*sy))}}
-function detectMotionComponents(zone,frame,previous){
- const b=zoneBounds(zone),step=2,gw=Math.max(0,Math.ceil((b.right-b.left)/step)),gh=Math.max(0,Math.ceil((b.bottom-b.top)/step));
- if(!previous||gw<1||gh<1)return[];
- const mask=new Uint8Array(gw*gh),visited=new Uint8Array(gw*gh);
- for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const i=((b.top+gy*step)*motionCanvas.width+b.left+gx*step)*4,d=Math.abs(frame.data[i]-previous.data[i])+Math.abs(frame.data[i+1]-previous.data[i+1])+Math.abs(frame.data[i+2]-previous.data[i+2]);if(d>=48)mask[gy*gw+gx]=1}
- const queue=new Int32Array(mask.length),found=[];
- for(let seed=0;seed<mask.length;seed++){
-  if(!mask[seed]||visited[seed])continue;
-  let head=0,tail=0,minX=gw,minY=gh,maxX=-1,maxY=-1,sumX=0,sumY=0,pixels=0;
-  queue[tail++]=seed;visited[seed]=1;
-  while(head<tail){const idx=queue[head++],x=idx%gw,y=(idx/gw)|0;pixels++;sumX+=x;sumY+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const ni=ny*gw+nx;if(mask[ni]&&!visited[ni]){visited[ni]=1;queue[tail++]=ni}}}
-  const width=(maxX-minX+1)*step,height=(maxY-minY+1)*step,boxPixels=(maxX-minX+1)*(maxY-minY+1),compactness=pixels/Math.max(1,boxPixels);
-  if(pixels<3||width>44||height>44||width*height>1800||compactness<.025)continue;
-  found.push({x:b.left+(sumX/pixels)*step,y:b.top+(sumY/pixels)*step,width,height,pixels,compactness});
- }
- return found.sort((a,b)=>b.pixels-a.pixels).slice(0,12)
-}
-function expandDetectionZone(zone,factor=2.4){const cx=(zone.x1+zone.x2)/2,cy=(zone.y1+zone.y2)/2,w=Math.max((zone.x2-zone.x1)*factor,video.videoWidth*.20),h=Math.max((zone.y2-zone.y1)*factor,video.videoHeight*.18);return{x1:Math.max(0,cx-w/2),x2:Math.min(video.videoWidth,cx+w/2),y1:Math.max(0,cy-h/2),y2:Math.min(video.videoHeight,cy+h/2)}}
-function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;successBallTrack=null;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
+function registerOpticalEvent(made){const plannedType=localStorage.getItem('court-active-plan-event-type');const isLayup=plannedType==='layup'||(plannedType!=='shot'&&$('camFocus')?.value==='layup');events.push(made);eventTypes.push(isLayup?'layup':'shot');count();pendingRimEvent=null;directionTopAt=0;directionBottomStreak=0;setStatus((made?'ACERTO':'ERRO')+(isLayup?' de bandeja':'')+' registrado. Pronto para a próxima tentativa.');}
 async function detectLoop(){
  if(!aiRunning)return;
  try{
@@ -1158,24 +1139,37 @@ async function detectLoop(){
    motionCtx.drawImage(video,0,0,motionCanvas.width,motionCanvas.height);
    const frame=motionCtx.getImageData(0,0,motionCanvas.width,motionCanvas.height);
    if(previousMotionFrame){
-    const approachObject=detectMotionComponents(approachZone,frame,previousMotionFrame)[0];
-    const successObjects=detectMotionComponents(expandDetectionZone(successZone),frame,previousMotionFrame);
-    const successObject=successObjects.reduce((best,object)=>!best||object.y>best.y?object:best,null);
-    const coreCenterX=((successZone.x1+successZone.x2)/2)*motionCanvas.width/video.videoWidth;
-    const coreTop=successZone.y1*motionCanvas.height/video.videoHeight,coreBottom=successZone.y2*motionCanvas.height/video.videoHeight;
-    const coreTolerance=Math.min(15,Math.max(12,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.45));
-    const inRimCorridor=!!successObject&&Math.abs(successObject.x-coreCenterX)<=coreTolerance&&successObject.y>=coreTop-6&&successObject.y<=coreBottom+6;
-    const approachAbove=!!approachObject,successAbove=inRimCorridor;
+    const measure=zone=>{
+     const sx=motionCanvas.width/video.videoWidth,sy=motionCanvas.height/video.videoHeight;
+     const x1=Math.max(0,Math.floor(zone.x1*sx)),x2=Math.min(motionCanvas.width,Math.ceil(zone.x2*sx));
+     const y1=Math.max(0,Math.floor(zone.y1*sy)),y2=Math.min(motionCanvas.height,Math.ceil(zone.y2*sy));
+     let changed=0,total=Math.max(1,(x2-x1)*(y2-y1));
+     for(let y=y1;y<y2;y+=2)for(let x=x1;x<x2;x+=2){
+      const i=(y*motionCanvas.width+x)*4;
+      const diff=Math.abs(frame.data[i]-previousMotionFrame.data[i])+Math.abs(frame.data[i+1]-previousMotionFrame.data[i+1])+Math.abs(frame.data[i+2]-previousMotionFrame.data[i+2]);
+      if(diff>75)changed++;
+     }
+     return changed/Math.max(1,total/4);
+    };
+    const approachMotion=measure(approachZone),successMotion=measure(successZone);
+    const approachAbove=approachMotion>=.05,successAbove=successMotion>=.05;
+    const measureSuccessHalves=()=>{
+     const sx=motionCanvas.width/video.videoWidth,sy=motionCanvas.height/video.videoHeight;
+     const x1=Math.max(0,Math.floor(successZone.x1*sx)),x2=Math.min(motionCanvas.width,Math.ceil(successZone.x2*sx));
+     const y1=Math.max(0,Math.floor(successZone.y1*sy)),y2=Math.min(motionCanvas.height,Math.ceil(successZone.y2*sy)),mid=Math.floor((y1+y2)/2);
+     const density=(from,to)=>{let changed=0,total=0;for(let y=from;y<to;y+=2)for(let x=x1;x<x2;x+=2){const i=(y*motionCanvas.width+x)*4;const diff=Math.abs(frame.data[i]-previousMotionFrame.data[i])+Math.abs(frame.data[i+1]-previousMotionFrame.data[i+1])+Math.abs(frame.data[i+2]-previousMotionFrame.data[i+2]);if(diff>75)changed++;total++;}return changed/Math.max(1,total)};
+     return {top:density(y1,mid),bottom:density(mid,y2)};
+    };
     const hasPendingApproach=pendingRimEvent?.kind==='approach';
-    let directionDownTriggered=false;
-    if(inRimCorridor){
-     const prior=successBallTrack,dx=prior?Math.abs(successObject.x-prior.x):Infinity,dy=prior?successObject.y-prior.y:0;
-     const maxDx=Math.max(18,(successZone.x2-successZone.x1)*motionCanvas.width/video.videoWidth*.5);
-     const maxDy=Math.max(70,(successZone.y2-successZone.y1)*motionCanvas.height/video.videoHeight*1.5);
-     if(prior&&now-prior.at<=500&&dy>=2&&dy<=maxDy&&dx<=maxDx){directionDownTriggered=true;successBallTrack=null}
-     else if(!prior||now-prior.at>500||dy< -5||dx>maxDx)successBallTrack={x:successObject.x,y:successObject.y,at:now};
-     else successBallTrack={x:successObject.x,y:successObject.y,at:now};
-    }else if(successBallTrack&&(now-successBallTrack.at>500||successObject))successBallTrack=null;
+    const halves=hasPendingApproach?measureSuccessHalves():{top:0,bottom:0};
+    if(!hasPendingApproach){directionTopAt=0;directionBottomStreak=0;}
+    else if(!directionTopAt&&halves.top>=.05){directionTopAt=now;directionBottomStreak=0;}
+    else if(directionTopAt&&now-directionTopAt<=900){
+     if(halves.bottom>=.05)directionBottomStreak++;
+     else directionBottomStreak=0;
+    }else{directionTopAt=0;directionBottomStreak=0;}
+    const directionDownTriggered=hasPendingApproach&&directionBottomStreak>=2;
+    if(directionDownTriggered){directionTopAt=0;directionBottomStreak=0;}
     // Require two consecutive active samples, but re-arm after two quiet samples.
     // The previous decay-based streak could take many frames to re-arm after a
     // long movement, suppressing the second green-zone pulse of a layup.
@@ -1186,7 +1180,7 @@ async function detectLoop(){
     if(zoneMotionQuiet.approach>=2)zoneMotionLatched.approach=false;
     if(zoneMotionQuiet.success>=2)zoneMotionLatched.success=false;
     const approachTriggered=zoneMotionStreak.approach>=2&&!zoneMotionLatched.approach;
-    const successTriggered=hasPendingApproach&&directionDownTriggered&&successAbove&&!zoneMotionLatched.success;
+    const successTriggered=hasPendingApproach&&directionDownTriggered&&!zoneMotionLatched.success;
     if(approachTriggered){zoneMotionLatched.approach=true;zoneMotionQuiet.approach=0;}
     if(successTriggered){zoneMotionLatched.success=true;zoneMotionQuiet.success=0;}
     let expiredNow=false;
