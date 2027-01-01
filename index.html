@@ -1194,17 +1194,11 @@ async function detectLoop(){
     // Two zones firing in the same sample have no reliable temporal order.
     // Ignore that sample instead of fabricating a make from simultaneous motion.
     if(!(approachTriggered&&successTriggered)){
-     if(approachTriggered){
-      if(pendingRimEvent?.kind==='approach'){
-       registerOpticalEvent(false);
-       pendingRimEvent={kind:'approach',started:eventNow};
-       setStatus('Nova aproximação laranja detectada. A tentativa anterior terminou sem confirmação e foi registrada como erro.');
-      }else if(!pendingRimEvent){
-       pendingRimEvent={kind:'approach',started:eventNow};
-       setStatus('Arremesso iniciado na zona laranja. Aguardando confirmação na zona verde.');
-      }
-      // Repeated orange pulses during a layup do not restart its timer.
+     if(approachTriggered&&!pendingRimEvent){
+      pendingRimEvent={kind:'approach',started:eventNow};
+      setStatus('Arremesso iniciado na zona laranja. Aguardando confirmação na zona verde.');
      }
+     // Ignore repeated orange pulses while the same attempt awaits green confirmation.
      if(successTriggered&&!expiredNow&&pendingRimEvent?.kind==='approach'&&eventNow-pendingRimEvent.started<4000){
       registerOpticalEvent(true);
       setStatus('ACERTO registrado: sequência laranja → verde com trajetória descendente confirmada.');
